@@ -1,10 +1,9 @@
-import { CircleHelp, FolderOpen, MoreHorizontal, PanelRight, Share2 } from "lucide-react"
+import { FolderOpen, PanelRight } from "lucide-react"
 import { StatusDot } from "../../components/ui/status-dot"
 import { Tooltip } from "../../components/ui/tooltip"
 import type { Task, TaskStatus } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
-import { ModelPicker } from "./ModelPicker"
 
 function tone(status: TaskStatus) {
   if (status === "running") return "running" as const
@@ -33,32 +32,7 @@ export function TaskHeader({ task }: { task: Task }) {
         <h1 className="truncate text-ui-base font-medium text-foreground">{task.title}</h1>
       </div>
 
-      <button
-        aria-label="Task actions"
-        className="grid size-7 place-items-center rounded-md text-foreground-subtlest transition-colors hover:bg-surface hover:text-foreground-subtle"
-      >
-        <MoreHorizontal className="size-4" />
-      </button>
-
-      <ModelPicker compact />
-
-      <div className="flex items-center gap-0.5 border-l border-border pl-1">
-        <Tooltip content="Share task">
-          <button
-            aria-label="Share task"
-            className="grid size-7 place-items-center rounded-md text-foreground-subtlest transition-colors hover:bg-surface hover:text-foreground-subtle"
-          >
-            <Share2 className="size-3.5" />
-          </button>
-        </Tooltip>
-        <Tooltip content="Help">
-          <button
-            aria-label="Help"
-            className="grid size-7 place-items-center rounded-md text-foreground-subtlest transition-colors hover:bg-surface hover:text-foreground-subtle"
-          >
-            <CircleHelp className="size-3.5" />
-          </button>
-        </Tooltip>
+      <div className="flex items-center">
         <Tooltip content={workbenchOpen ? "Hide workbench" : "Show workbench"}>
           <button
             aria-label="Toggle workbench"

@@ -4,6 +4,7 @@ import { Tooltip } from "../../components/ui/tooltip"
 import type { Task } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
+import { ModelPicker } from "../layout/ModelPicker"
 
 export function Composer({ task }: { task: Task }) {
   const sendMessage = useVulcanStore((state) => state.sendMessage)
@@ -71,6 +72,7 @@ export function Composer({ task }: { task: Task }) {
             </button>
 
             <div className="ml-auto flex items-center gap-1">
+              <ModelPicker compact />
               {running && (
                 <Tooltip content="Stop">
                   <button
