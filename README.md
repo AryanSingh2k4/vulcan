@@ -1,83 +1,54 @@
 # Vulcan
 
-Vulcan is a desktop coding-agent workspace built on top of **OpenCode 2**. OpenCode owns the agent engine: sessions, tools, permissions, models, MCP, and file operations. Vulcan owns the surface: how you direct agents, watch them work, and review what needs you.
+A desktop coding-agent harness. Vulcan owns the workspace, the conversation, and
+the side-pane tools; OpenCode is the engine underneath.
 
-The defining surface is the **Needs you** queue: approvals, questions, failed runs, and completed work waiting for review in one flat inbox.
+Built with Tauri 2, React 19, TypeScript, Vite, and Tailwind CSS 4.
 
-## Status
+## What it does
 
-The shell and design system are built. The UI currently runs on mock session data so the interaction model can be iterated quickly. OpenCode 2.5.1 is installed and its local API has been verified against `GET /api/info` and `GET /api/agent`.
+- Runs an isolated OpenCode engine on a private port with its own config, data,
+  state, cache, database, and password. Your existing OpenCode app is never
+  touched (see `docs/ENGINE_ISOLATION.md`).
+- Streams real sessions, prompts, model output, tool calls, permissions, and
+  diffs from that engine.
+- Ports ZCode's workspace UI: a 264px sidebar rail, 6px panel geometry, the
+  floating top overlay, the 48px workspace header, the 480px side pane, the
+  composer, settings, and the conversation surface.
+- Ships working side-pane tools: a real PTY terminal, a workspace file tree and
+  viewer, diffs, plan/task views, and an embedded browser preview.
 
-Next: wire the engine adapter to real sessions and events.
-
-## Stack
-
-- **Desktop:** Tauri 2 (Rust), custom window chrome
-- **Interface:** React, TypeScript, Vite, Tailwind v4, Radix primitives
-- **State:** Zustand for live UI state; SQLite for durable queue/review state
-- **Code and diffs:** Monaco
-- **Terminal:** xterm.js
-- **Tests:** Vitest and Playwright (planned)
-- **Packaging:** Tauri bundler/updater
-
-## Design
-
-The visual language follows the references we chose:
-
-- **ZCode:** near-monochrome Zai Dark surfaces (`#161616`, `#202020`, `#2b2b2b`), hairline borders, compact 13px UI type, flat task rows, a quiet composer.
-- **Antigravity:** a third workbench pane for plan, tasks, diff, terminal, and review.
-- **ChatGPT desktop:** light theme parity, document-style conversation, one restrained accent, no dashboard cards.
-
-Dark is the default. Light and system themes are available in Settings.
-
-## Run
+## Development
 
 ```bash
 npm install
-npm run dev          # browser UI on http://localhost:5173
-npm run desktop      # Tauri desktop app
+npm run dev        # browser preview (uses VITE_OPENCODE_URL when set)
 npm run typecheck
 npm run build
-npm run desktop:build
+npm run desktop    # Tauri window; starts the private engine itself
 ```
 
-The OpenCode engine is optional while the UI uses mock data. To point the browser UI at a local engine:
+The desktop build expects the OpenCode CLI binary at
+`node_modules/@opencode/cli/bin/opencode.exe`; bundled builds map it to
+`opencode.exe` in the app resources.
 
-```bash
-VITE_OPENCODE_URL=http://127.0.0.1:4096 npm run dev
+## Layout
+
+```
+src/features/layout      workspace shell, sidebar, header, top overlay
+src/features/chat        conversation, composer, markdown, tool calls
+src/features/workbench   side pane, launcher, files, browser, terminal
+src/features/settings    ZCode settings surface
+src/lib/engine           isolated OpenCode client and adapter
+src/lib/terminal         PTY transport
+src-tauri/src/engine.rs  private engine supervisor
+docs/port                per-surface ZCode port specs
 ```
 
-The local engine uses Basic auth (`opencode:<password>`); the password is printed by `opencode serve`.
+## Conventions
 
-## Structure
+- Conventional Commits, Semantic Versioning (starting at `0.1.0`).
+- All interface typography uses the `text-ui-*` scale; colours come from the
+  Zai Dark / Zai Light tokens in `src/index.css`.
 
-```text
-src/
-  App.tsx                 app shell and routes
-  features/
-    chat/                 transcript, tool rows, approvals, composer
-    needs-you/            flat "Needs you" inbox
-    workbench/            plan, tasks, diff, terminal
-    layout/               titlebar, sidebar, task header, model picker
-    command-palette/      ⌘K palette
-    settings/             appearance, engine, providers, permissions
-  components/             brand and UI primitives
-  lib/
-    data/                 types and mock engine data
-    engine/               OpenCode adapter and status probe
-    store/                Zustand store
-    tauri.ts              desktop bridge
-src-tauri/                Tauri 2 shell, SQLite migrations, engine status
-docs/                     plan and ZCode design reference
-```
-
-## Engine boundary
-
-- OpenCode owns session history and agent execution.
-- Vulcan owns queue state, review decisions, pins, and UI preferences.
-- No Vulcan package may import OpenCode internals into the renderer; the engine adapter is the only seam.
-- The UI should remain useful with the engine offline, clearly labeled as mock mode.
-
-## License
-
-MIT. OpenCode is MIT-licensed; keep its copyright and permission notice in distributions. “Vulcan” needs a trademark check before a commercial release.
+See `NOTICE.md` for third-party attribution.
