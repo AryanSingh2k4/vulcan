@@ -78,12 +78,9 @@ export function ModelPicker({ compact = false }: { compact?: boolean }) {
                 <DropdownMenu.Item
                   key={`${option.providerID}:${option.id}`}
                   onSelect={() => setModel(option.id)}
-                  className="relative flex min-h-8 w-full cursor-default items-center gap-2 rounded-md py-1.5 pl-2 pr-8 text-left text-ui-base text-foreground outline-none data-[highlighted]:bg-menu-hover"
+                  className="relative flex min-h-8 w-full cursor-default items-center gap-2 rounded-md py-1.5 pl-2 pr-7 text-left text-ui-base text-foreground outline-none data-[highlighted]:bg-menu-hover"
                 >
                   <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                  <span className="max-w-48 shrink-0 truncate rounded-full bg-surface px-1 py-px text-ui-xs font-medium leading-normal text-foreground-subtle">
-                    {option.provider}
-                  </span>
                   {active ? (
                     <Check className="absolute right-2 size-4 text-foreground-subtle" />
                   ) : null}
