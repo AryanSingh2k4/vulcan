@@ -231,6 +231,27 @@ Inner: `pointer-events-auto relative z-10 w-full shrink-0` + width class + `px-2
 
 ---
 
+### 1.6 `use-stick-to-bottom` (present in the repo, NOT used by the v4 chat)
+
+Dependency: `use-stick-to-bottom ^1.1.3` (`packages/ui/package.json:97`), used only by the generic
+`components/ai-elements/conversation.tsx` primitive:
+
+```
+Conversation        = <StickToBottom class="relative flex-1 overflow-y-hidden"
+                      initial="instant" resize="instant" role="log">
+ConversationContent = <StickToBottom.Content class="w-full shrink-0 px-4">
+ConversationScrollButton = Button size="icon" variant="outline"
+                      class="absolute bottom-4 left-[50%] translate-x-[-50%] rounded-full"
+                      visible only when !isAtBottom, calls scrollToBottom("instant")
+ConversationEmptyState / ConversationDownload (markdown export)
+```
+
+The shipping v4 conversation does **not** mount this primitive. `ConversationTimeline` owns scrolling itself
+(`v4/timelineScrollAnchor.ts` + `@tanstack/react-virtual`) because stick-to-bottom cannot coordinate virtual row
+measurement, prepend anchoring, and the 48px following epsilon. Port the v4 state machine, not the primitive.
+
+---
+
 ## 2. User message presentation
 
 Entry: `SingleUserInputRowView` (`v4/ConversationRowView.tsx:1166-1338`).
@@ -699,7 +720,7 @@ Mode-switch placeholder (when the allow option will switch permission mode):
 ```
 flex items-center gap-2 text-ui-base text-foreground
 <LoaderCircle class="size-4 shrink-0 animate-spin text-foreground-subtle">
-<span class="animated-gradient-text font-medium">Switching mode…</span>
+<span class="animated-gradient-text font-medium">Implementation plan</span>   (i18n id `chat.permission.switchMode.placeholder`)
 ```
 
 Permission block: `PermissionBlock` renders the tool preview via the normal tool renderer inside
@@ -714,7 +735,7 @@ Options (Radix-less `role="listbox"`, `space-y-1`):
 - label `text-ui-base font-medium text-foreground`; description `text-ui-base leading-4 text-foreground-subtle`
   (`Allow once` / `Always allow in this project` / `Deny`, localised)
 - optional rule-scope chips for "always allow" options
-- keyboard: ↑/↓ (and Tab / Shift+Tab) move, 1–3 jump to an option, Enter confirm, Esc cancel; focus stays inside the card while it is open.
+- keyboard: Arrow Up / Arrow Down (and Tab / Shift+Tab) move, 1-3 jump to an option, Enter confirm, Esc cancel; focus stays inside the card while it is open.
 
 Feedback row (the "No, and tell the model what to do instead" option):
 ```
@@ -729,7 +750,7 @@ max 5 lines, then internal scroll.
 Error line: `shrink-0 text-ui-base text-destructive`.
 
 Footer: `flex shrink-0 items-center justify-between gap-2 px-1`
-- hint: `flex gap-2 text-ui-base items-center text-foreground-subtle` + `Info` 16px + "↑↓ to choose · Enter to confirm"
+- hint: `flex gap-2 text-ui-base items-center text-foreground-subtle` + `Info` 16px + `chat.permission.keyboardHint` = "Use Tab / arrow keys to choose, then press Enter to confirm"
 - confirm: `Button size="lg"` `h-8 rounded-lg px-2.5` `bg-brand text-foreground-inverse hover:bg-brand/80`,
   disabled while responding.
 
@@ -1125,7 +1146,7 @@ v4/ConversationDraftEmptyState.tsx, v4/ConversationDraftSuggestedPrompts.tsx
 v4/ConversationQueuePanel.tsx, v4/ConversationPendingGuideList.tsx, v4/ConversationStatusPanel.tsx
 v4/ConversationHeader.tsx, v4/V4InteractionDialogs.tsx, PermissionDialog.tsx, ElicitationDialog.tsx
 v4/messageTimeLabel.ts, v4/conversationRowContext.ts
-components/ai-elements/message.tsx, reasoning.tsx, chat-loading.tsx, shimmer.tsx, code-block.tsx,
+components/ai-elements/message.tsx, reasoning.tsx, chat-loading.tsx, shimmer.tsx, code-block.tsx, conversation.tsx,
   markdown-list.tsx, markdown-blockquote.tsx, markdown-table.tsx, tool.tsx, plan.tsx
 ToolCallBlocks.tsx, ToolCallBlocks/ToolLayout.tsx, ToolSummaryRow.tsx, ToolCallBody.tsx,
   ToolCallProgressIndicator.tsx, ToolSnapshotFieldNotice.tsx, renderers.tsx, shared.tsx, resolveRenderer.ts,
