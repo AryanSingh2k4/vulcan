@@ -41,7 +41,9 @@ export function ModelPicker({ compact = false }: { compact?: boolean }) {
           )}
         >
           <Package className="size-4 shrink-0 text-foreground-subtle" />
-          <span className="block min-w-0 truncate text-left">{selected?.label ?? "Select model"}</span>
+          <span className="hidden min-w-0 truncate text-left @min-[30rem]/composer:block">
+            {selected?.label ?? "Select model"}
+          </span>
           <ChevronDown className="size-3.5 shrink-0 text-foreground-subtle" />
         </button>
       </DropdownMenu.Trigger>
