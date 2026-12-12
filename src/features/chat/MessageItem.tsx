@@ -1,133 +1,131 @@
-import ReactMarkdown from "react-markdown"
-import remarkGfm from "remark-gfm"
+import { Check, Copy } from "lucide-react"
+import { useState } from "react"
 import type { Message, Task } from "../../lib/data/types"
 import { ApprovalCard } from "./ApprovalCard"
+import { Markdown } from "./Markdown"
+import { ReasoningBlock } from "./ReasoningBlock"
 import { ToolCallCard } from "./ToolCallCard"
 
-function Markdown({ children }: { children: string }) {
+function formatMessageTime(value: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ""
+  const now = new Date()
+  const time = date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
+  if (date.toDateString() === now.toDateString()) return time
+  const sameYear = date.getFullYear() === now.getFullYear()
+  const day = date.toLocaleDateString(
+    undefined,
+    sameYear
+      ? { month: "numeric", day: "numeric" }
+      : { year: "numeric", month: "numeric", day: "numeric" },
+  )
+  return `${day} ${time}`
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1200)
+    } catch {
+      // Clipboard access can be denied; leave the control unchanged.
+    }
+  }
+
   return (
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      components={{
-        p: ({ children }) => (
-          <p className="my-2 text-ui-base leading-[1.65] text-foreground">{children}</p>
-        ),
-        strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
-        em: ({ children }) => <em className="italic text-foreground-subtle">{children}</em>,
-        a: ({ href, children }) => (
-          <a
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            className="text-info underline decoration-info/30 underline-offset-2 hover:decoration-info"
-          >
-            {children}
-          </a>
-        ),
-        ul: ({ children }) => (
-          <ul className="my-2 list-disc space-y-1 pl-5 text-ui-base leading-[1.65] text-foreground">
-            {children}
-          </ul>
-        ),
-        ol: ({ children }) => (
-          <ol className="my-2 list-decimal space-y-1 pl-5 text-ui-base leading-[1.65] text-foreground">
-            {children}
-          </ol>
-        ),
-        li: ({ children }) => <li className="leading-[1.65]">{children}</li>,
-        h1: ({ children }) => (
-          <h1 className="mb-2 mt-4 text-ui-xl font-semibold text-foreground">{children}</h1>
-        ),
-        h2: ({ children }) => (
-          <h2 className="mb-2 mt-4 text-ui-lg font-semibold text-foreground">{children}</h2>
-        ),
-        h3: ({ children }) => (
-          <h3 className="mb-1.5 mt-3 text-ui-base font-semibold text-foreground">{children}</h3>
-        ),
-        blockquote: ({ children }) => (
-          <blockquote className="my-3 border-l border-border-strong pl-3 text-foreground-subtle">
-            {children}
-          </blockquote>
-        ),
-        code: ({ className, children }) => {
-          if (className) {
-            return <code className="font-mono text-ui-sm text-foreground-subtle">{children}</code>
-          }
-          return (
-            <code className="rounded bg-tag px-1 py-0.5 font-mono text-ui-sm text-foreground">
-              {children}
-            </code>
-          )
-        },
-        pre: ({ children }) => (
-          <pre className="my-3 overflow-x-auto rounded-lg border border-border bg-background p-3 font-mono text-ui-sm leading-5">
-            {children}
-          </pre>
-        ),
-        table: ({ children }) => (
-          <div className="my-3 overflow-x-auto rounded-lg border border-border">
-            <table className="w-full border-collapse text-ui-sm">{children}</table>
-          </div>
-        ),
-        th: ({ children }) => (
-          <th className="border-b border-border bg-surface px-2.5 py-1.5 text-left text-ui-xs font-medium text-foreground">
-            {children}
-          </th>
-        ),
-        td: ({ children }) => (
-          <td className="border-b border-border-subtle px-2.5 py-1.5 text-foreground-subtle">{children}</td>
-        ),
-        hr: () => <hr className="my-4 border-border-subtle" />,
-      }}
+    <button
+      type="button"
+      aria-label={copied ? "Copied" : "Copy message"}
+      onClick={copy}
+      className="grid size-6 place-items-center rounded-md text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
     >
-      {children}
-    </ReactMarkdown>
+      {copied ? (
+        <Check className="size-3 text-success" aria-hidden="true" />
+      ) : (
+        <Copy className="size-3" aria-hidden="true" />
+      )}
+    </button>
+  )
+}
+
+function UserMessage({ message }: { message: Message }) {
+  const time = formatMessageTime(message.createdAt)
+  if (!message.content) return null
+
+  return (
+    <div className="group/user-row flex flex-col items-end">
+      <div className="ml-auto max-w-[80%] whitespace-pre-wrap break-words rounded-xl bg-user-message-bubble px-4 py-2.5 text-ui-base leading-6 text-foreground">
+        {message.content}
+      </div>
+
+      <div className="mt-1 flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/user-row:opacity-100">
+        {time && (
+          <span className="select-none px-1 text-ui-xs text-foreground-subtlest">{time}</span>
+        )}
+        <CopyButton text={message.content} />
+      </div>
+    </div>
+  )
+}
+
+function AssistantMessage({ message, taskId }: { message: Message; taskId: string }) {
+  const thoughtTools = (message.tools ?? []).filter((tool) => (tool.kind as string) === "thought")
+  const tools = (message.tools ?? []).filter((tool) => (tool.kind as string) !== "thought")
+  const reasoning =
+    message.reasoning?.trim() ||
+    thoughtTools
+      .map((tool) => tool.detail ?? tool.target ?? tool.title)
+      .filter(Boolean)
+      .join("\n\n")
+
+  return (
+    <div className="group/assistant-row flex w-full min-w-0 flex-col gap-1">
+      {reasoning && (
+        <ReasoningBlock text={reasoning} streaming={message.streaming} />
+      )}
+
+      {message.content && (
+        <div className="w-full min-w-0 text-foreground">
+          <Markdown>{message.content}</Markdown>
+        </div>
+      )}
+
+      {tools.length > 0 && (
+        <div
+          className={
+            message.content ? "mt-5 flex w-full flex-col gap-1" : "flex w-full flex-col gap-1"
+          }
+        >
+          {tools.map((tool) => (
+            <ToolCallCard key={tool.id} tool={tool} />
+          ))}
+        </div>
+      )}
+
+      {message.approval && (
+        <div className="mt-3">
+          <ApprovalCard approval={message.approval} taskId={taskId} />
+        </div>
+      )}
+    </div>
   )
 }
 
 export function MessageItem({ message, task }: { message: Message; task: Task }) {
   if (message.role === "system") {
     return (
-      <div className="flex justify-center">
-        <span className="text-ui-xs text-foreground-subtlest">{message.content}</span>
+      <div className="flex justify-center px-4 py-1">
+        <span className="text-center text-ui-xs text-foreground-subtlest">{message.content}</span>
       </div>
     )
   }
 
   if (message.role === "user") {
-    return (
-      <div className="flex justify-end">
-        <div className="max-w-[82%] rounded-2xl rounded-br-md bg-user-bubble px-3.5 py-2.5">
-          <p className="whitespace-pre-wrap text-ui-base leading-[1.65] text-foreground">
-            {message.content}
-          </p>
-        </div>
-      </div>
-    )
+    return <UserMessage message={message} />
   }
 
-  return (
-    <div className="min-w-0">
-      {message.content ? (
-        <div className="text-foreground">
-          <Markdown>{message.content}</Markdown>
-          {message.streaming && (
-            <span className="ml-0.5 inline-block h-3.5 w-1 translate-y-0.5 rounded-sm bg-foreground align-baseline animate-vulcan-caret" />
-          )}
-        </div>
-      ) : message.streaming ? (
-        <div className="py-1 text-ui-sm text-foreground-subtlest">Thinking…</div>
-      ) : null}
-
-      {message.tools && message.tools.length > 0 && (
-        <div className="mt-1.5 space-y-px">
-          {message.tools.map((tool) => (
-            <ToolCallCard key={tool.id} tool={tool} />
-          ))}
-        </div>
-      )}
-
-      {message.approval && <ApprovalCard approval={message.approval} taskId={task.id} />}
-    </div>
-  )
+  return <AssistantMessage message={message} taskId={task.id} />
 }

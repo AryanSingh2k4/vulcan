@@ -41,7 +41,7 @@ export function Composer({ task }: { task: Task }) {
           <div className="chat-composer-input-surface relative w-full">
             <div
               className={cn(
-                "relative flex flex-col gap-3 overflow-hidden rounded-2xl border-[0.5px] border-input-border bg-input p-3",
+                "@container/composer relative flex flex-col gap-3 overflow-hidden rounded-2xl border-[0.5px] border-input-border bg-input p-3",
                 "shadow-(--shadow-composer-soft) transition-colors",
                 "hover:border-input-border-hover focus-within:border-input-border-focused focus-within:bg-input-focused",
               )}
@@ -83,19 +83,19 @@ export function Composer({ task }: { task: Task }) {
                     onClick={() => setAskBefore((current) => !current)}
                     aria-label={askBefore ? "Ask before changes" : "Full access"}
                     className={cn(
-                      "group/mode flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-ui-base transition-colors hover:bg-hover",
+                      "group/mode flex h-7 min-w-0 shrink items-center gap-1 rounded-lg px-2 text-ui-base transition-colors hover:bg-hover",
                       askBefore ? "text-icon-blue" : "text-warning",
                     )}
                   >
                     {askBefore ? (
-                      <ShieldCheck className="size-4" />
+                      <ShieldCheck className="size-4 shrink-0" />
                     ) : (
-                      <ShieldAlert className="size-4" />
+                      <ShieldAlert className="size-4 shrink-0" />
                     )}
-                    <span className="truncate">
+                    <span className="hidden truncate @min-[26rem]/composer:inline">
                       {askBefore ? "Ask before changes" : "Full access"}
                     </span>
-                    <ChevronDown className="size-3.5 text-foreground-subtle" />
+                    <ChevronDown className="size-3.5 shrink-0 text-foreground-subtle" />
                   </button>
                 </div>
 

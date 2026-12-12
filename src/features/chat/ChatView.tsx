@@ -2,9 +2,25 @@ import { Plus } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { VulcanMark } from "../../components/brand/VulcanMark"
 import { taskTemplates } from "../../lib/data/mock"
+import type { Message } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { Composer } from "./Composer"
 import { MessageItem } from "./MessageItem"
+
+const BOTTOM_ANCHOR_EPSILON_PX = 48
+
+/** A turn starts at a user message; assistant/system rows attach to it. */
+function groupTurns(messages: Message[]) {
+  const turns: { id: string; messages: Message[] }[] = []
+  for (const message of messages) {
+    if (message.role === "user" || turns.length === 0) {
+      turns.push({ id: message.id, messages: [message] })
+      continue
+    }
+    turns[turns.length - 1].messages.push(message)
+  }
+  return turns
+}
 
 export function ChatView() {
   const tasks = useVulcanStore((state) => state.tasks)
@@ -12,66 +28,113 @@ export function ChatView() {
   const messagesByTask = useVulcanStore((state) => state.messages)
   const sendMessage = useVulcanStore((state) => state.sendMessage)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const followingRef = useRef(true)
 
   const task = tasks.find((item) => item.id === activeTaskId) ?? tasks[0]
   const messages = task ? (messagesByTask[task.id] ?? []) : []
+  const turns = groupTurns(messages)
   const last = messages[messages.length - 1]
 
+  // Switching tasks always lands at the newest message.
+  useEffect(() => {
+    followingRef.current = true
+    const element = scrollRef.current
+    if (element) element.scrollTop = element.scrollHeight
+  }, [task?.id])
+
+  // Stick to the bottom only while the reader is already near it (48px).
   useEffect(() => {
     const element = scrollRef.current
     if (!element) return
-    const scrollToBottom = () => {
+    const handleScroll = () => {
+      followingRef.current =
+        element.scrollHeight - element.scrollTop - element.clientHeight <=
+        BOTTOM_ANCHOR_EPSILON_PX
+    }
+    element.addEventListener("scroll", handleScroll, { passive: true })
+    return () => element.removeEventListener("scroll", handleScroll)
+  }, [])
+
+  useEffect(() => {
+    const element = scrollRef.current
+    if (!element || !followingRef.current) return
+    const stick = () => {
       element.scrollTop = element.scrollHeight
     }
-    scrollToBottom()
-    const frame = window.requestAnimationFrame(scrollToBottom)
-    const timeout = window.setTimeout(scrollToBottom, 80)
+    stick()
+    const frame = window.requestAnimationFrame(stick)
+    const timeout = window.setTimeout(stick, 80)
     return () => {
       window.cancelAnimationFrame(frame)
       window.clearTimeout(timeout)
     }
-  }, [messages.length, last?.content])
+  }, [
+    messages.length,
+    last?.content,
+    last?.reasoning,
+    last?.tools?.length,
+    last?.approval?.status,
+  ])
 
   if (!task) {
     return (
-      <div className="grid h-full place-items-center text-ui-sm text-foreground-subtle">
-        Create a task to get started.
+      <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+        <VulcanMark size="xl" />
+        <p className="text-ui-sm text-foreground-subtle">Create a task to get started.</p>
       </div>
     )
   }
 
   return (
     <div className="flex h-full min-w-0 flex-col">
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[760px] px-6 py-5">
+      <div
+        ref={scrollRef}
+        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable_both_edges]"
+      >
+        <div className="flex min-h-full flex-col">
           {messages.length === 0 ? (
-            <div className="flex min-h-[420px] flex-col items-center justify-center text-center">
-              <VulcanMark size="lg" />
-              <h2 className="mt-4 text-ui-xl font-medium tracking-[-0.01em] text-foreground">
-                What should we build?
-              </h2>
-              <p className="mt-1 max-w-sm text-ui-sm leading-6 text-foreground-subtle">
+            <div className="mx-auto flex w-full max-w-[1152px] flex-1 flex-col items-center justify-center px-4 pb-6 pt-10 text-center">
+              <VulcanMark size="xl" />
+              <h2 className="mt-4 text-ui-lg font-medium text-foreground">What should we build?</h2>
+              <p className="mt-1 max-w-sm text-ui-sm text-foreground-subtle">
                 Describe the outcome. Vulcan will plan, edit, test, and surface anything that needs
                 your approval.
               </p>
-              <div className="mt-5 flex flex-col items-stretch gap-0.5">
+              <div className="mt-5 flex w-full max-w-sm flex-col items-stretch gap-0.5">
                 {taskTemplates.map((template) => (
                   <button
                     key={template}
+                    type="button"
                     onClick={() => sendMessage(task.id, template)}
-                    className="flex items-center gap-2 rounded-md px-3 py-1.5 text-left text-ui-sm text-foreground-subtle transition-colors hover:bg-surface hover:text-foreground"
+                    className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-left text-ui-sm text-foreground-subtle transition-colors hover:bg-surface-hover"
                   >
-                    <Plus className="size-3.5 text-foreground-subtlest" />
+                    <Plus className="size-3.5 shrink-0 text-foreground-subtlest" aria-hidden="true" />
                     {template}
                   </button>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="space-y-5">
-              {messages.map((message) => (
-                <MessageItem key={message.id} message={message} task={task} />
-              ))}
+            <div className="mx-auto w-full max-w-[1152px] px-4 pb-6">
+              <div className="flex flex-col">
+                {turns.map((turn) => {
+                  const systemOnly = turn.messages.every((message) => message.role === "system")
+                  return (
+                    <section
+                      key={turn.id}
+                      className={
+                        systemOnly
+                          ? "flex w-full flex-col gap-5 py-2"
+                          : "flex w-full flex-col gap-5 pb-5 pt-14"
+                      }
+                    >
+                      {turn.messages.map((message) => (
+                        <MessageItem key={message.id} message={message} task={task} />
+                      ))}
+                    </section>
+                  )
+                })}
+              </div>
             </div>
           )}
         </div>
