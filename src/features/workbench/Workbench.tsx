@@ -62,7 +62,7 @@ export function Workbench() {
 
   return (
     <aside
-      className="flex h-full w-full min-w-0 flex-col border-l border-border bg-panel"
+      className="flex h-full w-full min-w-0 flex-col bg-panel"
       aria-label="Workbench"
     >
       <div className="flex h-12 shrink-0 items-stretch border-b border-border">

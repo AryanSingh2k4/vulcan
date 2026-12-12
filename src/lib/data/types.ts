@@ -1,6 +1,7 @@
 export type View = "task" | "needs" | "settings"
 
 export type TaskStatus =
+  | "idle"
   | "running"
   | "needs_approval"
   | "needs_input"
@@ -35,6 +36,8 @@ export interface Task {
   tokens: number
   updatedAt: string
   unread?: number
+  sessionId?: string
+  directory?: string
 }
 
 export interface Need {
@@ -71,6 +74,7 @@ export interface Approval {
   additions?: number
   deletions?: number
   status: "pending" | "allowed" | "denied"
+  permissionId?: string
 }
 
 export interface Message {
@@ -118,4 +122,20 @@ export interface EngineStatus {
   mode: "mock" | "opencode"
   version?: string
   baseUrl?: string
+  password?: string
+  pid?: number
+}
+
+export interface ModelChoice {
+  id: string
+  providerID: string
+  label: string
+  provider: string
+}
+
+export interface AgentChoice {
+  id: string
+  name: string
+  mode: string
+  description?: string
 }

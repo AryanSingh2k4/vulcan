@@ -14,7 +14,6 @@ import { useState } from "react"
 import { VulcanMark } from "../../components/brand/VulcanMark"
 import { StatusDot } from "../../components/ui/status-dot"
 import { Tooltip } from "../../components/ui/tooltip"
-import { workspaces } from "../../lib/data/mock"
 import type { TaskStatus } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn, timeAgo } from "../../lib/utils"
@@ -39,6 +38,7 @@ function StatusIcon({ status }: { status: TaskStatus }) {
 export function Sidebar() {
   const view = useVulcanStore((state) => state.view)
   const tasks = useVulcanStore((state) => state.tasks)
+  const workspaces = useVulcanStore((state) => state.workspaces)
   const needs = useVulcanStore((state) => state.needs)
   const activeTaskId = useVulcanStore((state) => state.activeTaskId)
   const openTask = useVulcanStore((state) => state.openTask)
@@ -55,7 +55,7 @@ export function Sidebar() {
     .filter((group) => group.tasks.length > 0)
 
   return (
-    <aside className="flex w-[288px] shrink-0 flex-col border-r border-border bg-sidebar">
+    <aside className="flex h-full w-[264px] shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-sidebar">
       <div className="flex h-11 items-center justify-between px-3">
         <VulcanMark size="sm" />
         <div className="flex items-center gap-0.5">

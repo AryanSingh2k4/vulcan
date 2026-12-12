@@ -10,59 +10,59 @@
     "Liberation Mono", "Courier New", monospace;
 
   --color-background: #161616;
-  --color-background-alt: #1b1b1b;
-  --color-panel: #1b1b1b;
+  --color-background-alt: #202020;
+  --color-panel: #202020;
   --color-sidebar: #161616;
-  --color-surface: #232323;
-  --color-surface-hover: #2d2d2d;
-  --color-surface-active: #343434;
+  --color-surface: rgb(255 255 255 / 0.05);
+  --color-surface-hover: rgb(255 255 255 / 0.1);
+  --color-surface-active: rgb(255 255 255 / 0.12);
   --color-card: #2b2b2b;
   --color-card-hover: #333333;
   --color-popover: #2b2b2b;
   --color-menu: #2b2b2b;
   --color-menu-hover: #363636;
-  --color-border: #2e2e2e;
-  --color-border-strong: #3d3d3d;
-  --color-border-subtle: #252525;
+  --color-border: rgb(255 255 255 / 0.1);
+  --color-border-strong: rgb(255 255 255 / 0.15);
+  --color-border-subtle: rgb(255 255 255 / 0.06);
 
-  --color-foreground: #ededed;
-  --color-foreground-subtle: #a3a3a3;
-  --color-foreground-subtlest: #737373;
-  --color-foreground-inverse: #111111;
+  --color-foreground: #f5f5f5;
+  --color-foreground-subtle: rgb(212 212 212 / 0.6);
+  --color-foreground-subtlest: rgb(212 212 212 / 0.3);
+  --color-foreground-inverse: #000000;
 
-  --color-brand: #f2f2f2;
+  --color-brand: #ffffff;
   --color-brand-hover: #ffffff;
-  --color-brand-soft: #2a2a2a;
-  --color-accent: #d9d9d9;
-  --color-accent-soft: #2a2a2a;
-  --color-ember: #ff7a18;
-  --color-ember-soft: rgb(255 122 24 / 0.12);
+  --color-brand-soft: rgb(255 255 255 / 0.08);
+  --color-accent: #80beff;
+  --color-accent-soft: #001d3d;
+  --color-ember: #ff8a30;
+  --color-ember-soft: rgb(255 138 48 / 0.16);
 
   --color-success: #46bf72;
-  --color-success-soft: #1a2b20;
+  --color-success-soft: rgb(70 191 114 / 0.16);
   --color-warning: #ff8a30;
-  --color-warning-soft: #2d2117;
+  --color-warning-soft: rgb(255 138 48 / 0.16);
   --color-destructive: #ff5c5c;
-  --color-destructive-soft: #2c1919;
+  --color-destructive-soft: rgb(255 92 92 / 0.16);
   --color-info: #4099ff;
-  --color-info-soft: #172436;
+  --color-info-soft: rgb(64 153 255 / 0.16);
 
   --color-diff-added: #46bf72;
-  --color-diff-added-soft: #16271d;
+  --color-diff-added-soft: rgb(70 191 114 / 0.16);
   --color-diff-removed: #ff5c5c;
-  --color-diff-removed-soft: #2a1919;
+  --color-diff-removed-soft: rgb(255 92 92 / 0.16);
 
   --color-tag: #363636;
   --color-terminal: #161616;
-  --color-user-bubble: #2b2b2b;
+  --color-user-bubble: rgb(255 255 255 / 0.08);
 
-  --text-ui-2xs: 10px;
-  --text-ui-xs: 11px;
+  --text-ui-2xs: 9px;
+  --text-ui-xs: 10px;
   --text-ui-sm: 12px;
-  --text-ui-caption: 12px;
-  --text-ui-base: 13px;
-  --text-ui-lg: 15px;
-  --text-ui-xl: 17px;
+  --text-ui-caption: 13px;
+  --text-ui-base: 14px;
+  --text-ui-lg: 16px;
+  --text-ui-xl: 18px;
   --text-ui-2xl: 20px;
   --text-ui-3xl: 24px;
 

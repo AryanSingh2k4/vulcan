@@ -6,7 +6,6 @@ import { TitleBar } from "./features/layout/TitleBar"
 import { NeedsYouView } from "./features/needs-you"
 import { SettingsView } from "./features/settings"
 import { Workbench } from "./features/workbench"
-import { detectEngine } from "./lib/engine/opencode"
 import { useVulcanStore } from "./lib/store/useVulcanStore"
 
 export default function App() {
@@ -17,7 +16,7 @@ export default function App() {
   const setView = useVulcanStore((state) => state.setView)
   const toggleWorkbench = useVulcanStore((state) => state.toggleWorkbench)
   const createTask = useVulcanStore((state) => state.createTask)
-  const setEngine = useVulcanStore((state) => state.setEngine)
+  const bootstrapEngine = useVulcanStore((state) => state.bootstrapEngine)
   const setWorkbenchOpen = useVulcanStore((state) => state.setWorkbenchOpen)
   const [narrow, setNarrow] = useState(() => window.innerWidth < 1280)
 
@@ -34,14 +33,8 @@ export default function App() {
   }, [narrow, setWorkbenchOpen])
 
   useEffect(() => {
-    let cancelled = false
-    void detectEngine().then((status) => {
-      if (!cancelled) setEngine(status)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [setEngine])
+    void bootstrapEngine()
+  }, [bootstrapEngine])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -74,9 +67,9 @@ export default function App() {
     <div className="relative flex h-screen flex-col overflow-hidden bg-background text-foreground">
       <TitleBar />
 
-      <div className="relative z-10 flex min-h-0 flex-1">
+      <div className="relative z-10 flex min-h-0 flex-1 gap-1 p-1">
         <Sidebar />
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background">
           {view === "task" && <ChatView />}
           {view === "needs" && <NeedsYouView />}
           {view === "settings" && <SettingsView />}
@@ -93,8 +86,8 @@ export default function App() {
             <div
               className={
                 narrow
-                  ? "fixed bottom-0 right-0 top-8 z-40 h-auto w-[min(420px,92vw)] shadow-panel animate-vulcan-slide-up"
-                  : "h-full w-[420px] shrink-0"
+                  ? "fixed bottom-1 right-1 top-9 z-40 h-auto w-[min(480px,92vw)] overflow-hidden rounded-xl border border-border shadow-panel animate-vulcan-slide-up"
+                  : "h-full w-[480px] shrink-0 overflow-hidden rounded-xl border border-border"
               }
             >
               <Workbench />

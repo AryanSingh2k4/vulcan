@@ -1,42 +1,6 @@
+mod engine;
+
 use tauri_plugin_sql::{Migration, MigrationKind};
-
-use serde::Serialize;
-use std::net::{SocketAddr, TcpStream};
-use std::time::Duration;
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct EngineStatus {
-  connected: bool,
-  mode: String,
-  version: Option<String>,
-  base_url: Option<String>,
-}
-
-#[tauri::command]
-fn engine_status() -> EngineStatus {
-  let base_url = std::env::var("VULCAN_OPENCODE_URL")
-    .unwrap_or_else(|_| "http://127.0.0.1:4096".to_string());
-  let port = base_url
-    .rsplit(':')
-    .next()
-    .and_then(|value| value.trim_end_matches('/').parse::<u16>().ok())
-    .unwrap_or(4096);
-
-  let address = SocketAddr::from(([127, 0, 0, 1], port));
-  let connected = TcpStream::connect_timeout(&address, Duration::from_millis(350)).is_ok();
-
-  EngineStatus {
-    connected,
-    mode: if connected {
-      "opencode".to_string()
-    } else {
-      "mock".to_string()
-    },
-    version: None,
-    base_url: Some(base_url),
-  }
-}
 
 #[tauri::command]
 fn app_version() -> String {
@@ -86,7 +50,13 @@ pub fn run() {
         .add_migrations("sqlite:vulcan.db", migrations)
         .build(),
     )
-    .invoke_handler(tauri::generate_handler![engine_status, app_version])
+    .manage(engine::EngineState::default())
+    .invoke_handler(tauri::generate_handler![
+      engine::engine_start,
+      engine::engine_stop,
+      engine::engine_status,
+      app_version
+    ])
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(

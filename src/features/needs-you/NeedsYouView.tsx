@@ -1,7 +1,6 @@
 import { Inbox } from "lucide-react"
 import { useState } from "react"
 import { StatusDot, type DotTone } from "../../components/ui/status-dot"
-import { workspaces } from "../../lib/data/mock"
 import type { Need, Urgency } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
@@ -33,6 +32,7 @@ export function NeedsYouView() {
   const [filter, setFilter] = useState<FilterId>("all")
   const needs = useVulcanStore((state) => state.needs)
   const tasks = useVulcanStore((state) => state.tasks)
+  const workspaces = useVulcanStore((state) => state.workspaces)
   const setView = useVulcanStore((state) => state.setView)
 
   const taskById = new Map(tasks.map((task) => [task.id, task]))

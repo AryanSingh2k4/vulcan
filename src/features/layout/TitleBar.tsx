@@ -32,7 +32,18 @@ function WindowButton({
 
 export function TitleBar() {
   const engine = useVulcanStore((state) => state.engine)
+  const engineBusy = useVulcanStore((state) => state.engineBusy)
+  const engineError = useVulcanStore((state) => state.engineError)
   const desktop = inTauri()
+
+  const label = engineBusy
+    ? "Starting engine"
+    : engine.connected
+      ? "OpenCode connected"
+      : engineError
+        ? "Engine error"
+        : "Mock engine"
+  const tone = engineBusy ? "warning" : engine.connected ? "success" : engineError ? "danger" : "neutral"
 
   return (
     <header
@@ -41,13 +52,11 @@ export function TitleBar() {
     >
       <div className="flex items-center gap-2 pl-1" data-tauri-drag-region>
         <StatusDot
-          tone={engine.connected ? "success" : "neutral"}
-          pulse={!engine.connected}
+          tone={tone}
+          pulse={engineBusy}
           className="size-1"
         />
-        <span className="text-ui-2xs text-foreground-subtlest">
-          {engine.connected ? "OpenCode connected" : "Mock engine"}
-        </span>
+        <span className="text-ui-2xs text-foreground-subtlest">{label}</span>
       </div>
 
       {desktop && (

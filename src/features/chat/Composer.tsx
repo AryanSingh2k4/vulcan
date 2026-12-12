@@ -30,7 +30,7 @@ export function Composer({ task }: { task: Task }) {
 
   return (
     <div className="px-6 pb-4 pt-2">
-      <div className="mx-auto w-full max-w-[760px]">
+      <div className="mx-auto w-full max-w-[720px]">
         <div className="rounded-2xl border border-border bg-card p-2.5 transition-colors focus-within:border-border-strong">
           <textarea
             ref={ref}
