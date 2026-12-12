@@ -9,14 +9,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Ported the ZCode Zai Dark / Zai Light token layer, UI type scale, and Windows
-  panel geometry (6px panels, 4px inset, 264px rail).
-- Vulcan symbol mark from `public/brand`, used as the application icon.
+- Full ZCode settings surface: grouped navigation for every section, settings
+  search, working theme and UI font size controls, real model and subagent
+  lists, usage metrics, and the shortcut table.
+- Files side-pane tool: a lazy 28px-row workspace tree backed by the engine's
+  filesystem API, git decorations, search, changed-only mode, and a text/image
+  viewer.
+- Browser side-pane tool with a ZCode-style address bar, history, and an
+  embedded preview.
+- Real PTY terminal: xterm.js connected to the isolated engine's `/api/pty`
+  socket, with resizing, copy/paste, theme tokens, and cleanup.
+- ZCode conversation rendering: grouped turns, user bubbles, markdown,
+  reasoning rows, flat tool calls, and approval cards.
+- ZCode workspace composition: 264px sidebar, 6px inset, 6px panel radius,
+  floating top overlay, 48px header, 480px side pane, and window controls.
+- Vulcan symbol mark and generated application icons; the wordmark treatment
+  is removed.
+- Per-surface port specifications in `docs/port/`.
 
 ### Changed
 
-- UI typography now uses the platform system stack, matching ZCode.
-- Removed the previous wordmark treatment; only the symbol mark is used.
+- The token layer now matches Zai Dark / Zai Light exactly, including
+  `color-mix` derivations and the `text-ui-*` scale.
+- Typography uses the platform system stack instead of bundled webfonts.
+- The composer uses ZCode's 0.5px input shell, permission chip, and model menu.
+
+### Fixed
+
+- Side-pane tabs scroll instead of overlapping in a narrow pane.
+- The composer collapses the model label before it collides with the
+  permission chip.
+- Settings and Needs you keep window controls reachable.
 
 ## [0.1.0] - 2026-12-12
 
@@ -27,5 +50,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   data, state, cache, and database.
 - Live OpenCode adapter: sessions, messages, streaming prompts, interrupts,
   permissions, models, agents, diffs, and PTY metadata.
-- ZCode-style workspace shell, sidebar, composer, and side-pane launcher.
 - SQLite persistence helpers and a unified-diff parser.
+- A first ZCode-inspired shell, sidebar, composer, and side-pane launcher.
