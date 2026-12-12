@@ -49,7 +49,7 @@ export function ChatView() {
         <div className="mx-auto w-full max-w-[760px] px-6 py-5">
           {messages.length === 0 ? (
             <div className="flex min-h-[420px] flex-col items-center justify-center text-center">
-              <VulcanMark size="lg" withWordmark={false} />
+              <VulcanMark size="lg" />
               <h2 className="mt-4 text-ui-xl font-medium tracking-[-0.01em] text-foreground">
                 What should we build?
               </h2>

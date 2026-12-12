@@ -1,32 +1,44 @@
-import { Anvil } from "lucide-react"
 import { cn } from "../../lib/utils"
 
+/**
+ * Vulcan symbol mark. Symbol only — never render a wordmark next to it.
+ * Source of truth: /public/brand/vulcan-mark.svg (same paths).
+ */
 export function VulcanMark({
   size = "md",
-  withWordmark = true,
   className,
+  title,
 }: {
-  size?: "sm" | "md" | "lg"
-  withWordmark?: boolean
+  size?: "sm" | "md" | "lg" | "xl"
   className?: string
+  title?: string
 }) {
   const box =
-    size === "sm" ? "size-6 rounded-[6px]" : size === "lg" ? "size-9 rounded-[10px]" : "size-7 rounded-[8px]"
-  const icon = size === "sm" ? "size-3" : size === "lg" ? "size-4" : "size-3.5"
+    size === "sm"
+      ? "size-5"
+      : size === "lg"
+        ? "size-9"
+        : size === "xl"
+          ? "size-12"
+          : "size-7"
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
-      <div
-        className={cn(
-          "grid shrink-0 place-items-center border border-border-strong bg-surface text-foreground",
-          box,
-        )}
-      >
-        <Anvil className={icon} strokeWidth={2} />
-      </div>
-      {withWordmark && (
-        <span className="text-ui-base font-medium tracking-[-0.01em] text-foreground">Vulcan</span>
-      )}
-    </div>
+    <svg
+      viewBox="0 0 200 200"
+      className={cn("shrink-0 text-foreground", box, className)}
+      fill="none"
+      role={title ? "img" : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
+    >
+      <path
+        fill="currentColor"
+        d="M18 36H62L97 126V184ZM182 36H138L103 126V184Z"
+      />
+      <path
+        fill="currentColor"
+        d="M100 14C103 46 109 60 122 68C108 76 103 90 100 116C97 90 92 76 78 68C91 60 97 46 100 14Z"
+      />
+    </svg>
   )
 }
