@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from "react"
 import {
   GitCompareArrows,
+  Globe2,
   ListChecks,
   PanelRightClose,
   Plus,
@@ -13,6 +14,7 @@ import type { WorkbenchTab } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
 import { ChangesPanel } from "./ChangesPanel"
+import { BrowserPanel } from "./browser/BrowserPanel"
 import { LauncherPanel } from "./LauncherPanel"
 import { PlanPanel } from "./PlanPanel"
 import { TasksPanel } from "./TasksPanel"
@@ -23,6 +25,7 @@ const TABS = [
   { id: "tasks", label: "Tasks", icon: ListChecks },
   { id: "changes", label: "Diff", icon: GitCompareArrows },
   { id: "terminal", label: "Terminal", icon: SquareTerminal },
+  { id: "browser", label: "Browser", icon: Globe2 },
 ] as const
 
 export function Workbench() {
@@ -72,17 +75,17 @@ export function Workbench() {
 
   return (
     <aside
-      className="flex h-full w-full min-w-0 flex-col bg-panel"
+      className="flex h-full w-full min-w-0 flex-col bg-background"
       aria-label="Workbench"
     >
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2">
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border/50 px-2 [app-region:drag] [&_button]:[app-region:no-drag]">
         {isLauncher ? (
-          <div className="flex h-7 items-center gap-2 rounded-md bg-surface px-2.5 text-ui-sm text-foreground">
+          <div className="flex h-7 items-center gap-2 rounded-lg bg-selected px-2.5 text-ui-base font-medium text-foreground">
             <span>New tab</span>
             <button
-              aria-label="Close workbench"
+              aria-label="Close side pane"
               onClick={() => setWorkbenchOpen(false)}
-              className="grid size-4 place-items-center rounded text-foreground-subtlest hover:bg-surface-hover hover:text-foreground"
+              className="grid size-4 place-items-center rounded text-foreground-subtle hover:bg-hover hover:text-foreground"
             >
               <X className="size-3" />
             </button>
@@ -109,20 +112,20 @@ export function Workbench() {
                   tabIndex={active ? 0 : -1}
                   onClick={() => setWorkbenchTab(tab.id)}
                   className={cn(
-                    "flex h-7 min-w-0 items-center gap-1.5 rounded-md px-2.5 text-ui-sm transition-colors",
+                    "inline-flex h-7 max-w-39 min-w-0 flex-none shrink-0 items-center justify-start gap-1 overflow-hidden whitespace-nowrap rounded-lg border border-transparent px-2 text-ui-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused",
                     active
-                      ? "bg-surface text-foreground"
-                      : "text-foreground-subtle hover:bg-surface/50 hover:text-foreground",
+                      ? "bg-selected text-foreground"
+                      : "text-foreground-subtle hover:bg-hover hover:text-foreground",
                   )}
                 >
                   <Icon
                     aria-hidden="true"
                     strokeWidth={1.8}
-                    className="size-3.5 shrink-0 text-foreground-subtlest"
+                    className="size-4 shrink-0 text-foreground-subtle"
                   />
                   <span className="truncate">{tab.label}</span>
                   {count ? (
-                    <span className="font-mono text-ui-2xs tabular-nums text-foreground-subtlest">
+                    <span className="shrink-0 font-mono text-ui-xs tabular-nums text-foreground-subtlest">
                       {count}
                     </span>
                   ) : null}
@@ -139,7 +142,7 @@ export function Workbench() {
             size="icon-sm"
             aria-label="New tab"
             onClick={() => setWorkbenchTab("launcher")}
-            className="text-foreground-subtlest hover:text-foreground"
+            className="text-foreground-subtle hover:text-foreground"
           >
             <Plus aria-hidden="true" className="size-4" />
           </Button>
@@ -147,9 +150,9 @@ export function Workbench() {
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label="Close workbench"
+            aria-label="Close side pane"
             onClick={() => setWorkbenchOpen(false)}
-            className="text-foreground-subtlest hover:text-foreground"
+            className="text-foreground-subtle hover:text-foreground"
           >
             <PanelRightClose aria-hidden="true" className="size-4" />
           </Button>
@@ -175,6 +178,7 @@ export function Workbench() {
         {workbenchTab === "terminal" ? (
           <TerminalPanel lines={lines} cwd={cwd} />
         ) : null}
+        {workbenchTab === "browser" ? <BrowserPanel /> : null}
       </div>
     </aside>
   )
