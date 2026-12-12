@@ -422,6 +422,9 @@ fn spawn_engine(
     )
   })?;
 
+  #[cfg(windows)]
+  attach_kill_on_close_job(child.id());
+
   let stdout = child.stdout.take();
   let stderr = child.stderr.take();
   let (sender, receiver) = mpsc::channel::<String>();
@@ -529,6 +532,51 @@ fn wait_for_ready(
 fn terminate(child: &mut Child) {
   let _ = child.kill();
   let _ = child.wait();
+}
+
+/// Windows: put the engine in a job object with KILL_ON_JOB_CLOSE so the OS
+/// reaps it even if the app is force-killed or crashes, not just on a clean
+/// `Drop`. The job handle is intentionally kept open for the app's lifetime.
+#[cfg(windows)]
+fn attach_kill_on_close_job(pid: u32) {
+  use std::mem::{size_of, zeroed};
+  use windows_sys::Win32::Foundation::CloseHandle;
+  use windows_sys::Win32::System::JobObjects::{
+    AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
+    SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+  };
+  use windows_sys::Win32::System::Threading::{
+    OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE,
+  };
+
+  unsafe {
+    let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+    if job.is_null() {
+      return;
+    }
+
+    let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = zeroed();
+    info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    let configured = SetInformationJobObject(
+      job,
+      JobObjectExtendedLimitInformation,
+      &info as *const _ as *const _,
+      size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+    );
+    if configured == 0 {
+      CloseHandle(job);
+      return;
+    }
+
+    let process = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, 0, pid);
+    if process.is_null() {
+      CloseHandle(job);
+      return;
+    }
+    let _ = AssignProcessToJobObject(job, process);
+    CloseHandle(process);
+  }
 }
 
 fn stderr_suffix(buffer: &Arc<Mutex<VecDeque<String>>>) -> String {

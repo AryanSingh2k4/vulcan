@@ -82,27 +82,40 @@ export function ChatView() {
 
   if (!task) {
     const offline = !engine.connected
+    const detail = engineError ?? "The isolated OpenCode engine is not running."
+    const portConflict = /port 4319.*in use|4319.*in use/i.test(detail)
+    const summary = engineBusy
+      ? "Vulcan is starting its private OpenCode engine."
+      : portConflict
+        ? "Another Vulcan engine is still running on port 4319. Close the other window, then retry."
+        : offline
+          ? "Vulcan could not start its private engine."
+          : "Create a task to get started."
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
         <VulcanMark size="xl" />
         <h2 className="mt-2 text-ui-lg font-medium text-foreground">
           {engineBusy ? "Starting the engine…" : offline ? "Engine offline" : "No task selected"}
         </h2>
-        <p className="max-w-md text-ui-sm leading-5 text-foreground-subtle">
-          {engineBusy
-            ? "Vulcan is starting its private OpenCode engine."
-            : offline
-              ? (engineError ?? "The isolated OpenCode engine is not running.")
-              : "Create a task to get started."}
-        </p>
+        <p className="max-w-md text-ui-sm leading-5 text-foreground-subtle">{summary}</p>
         {!engineBusy && offline ? (
-          <button
-            type="button"
-            onClick={() => void bootstrapEngine()}
-            className="mt-3 rounded-lg border border-border bg-surface px-3 py-1.5 text-ui-sm text-foreground transition-colors hover:bg-surface-hover"
-          >
-            Retry connection
-          </button>
+          <>
+            <details className="mt-2 w-full max-w-xl text-left">
+              <summary className="cursor-pointer text-ui-sm text-foreground-subtlest hover:text-foreground-subtle">
+                Show details
+              </summary>
+              <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-surface p-2 font-mono text-ui-xs text-foreground-subtle">
+                {detail}
+              </pre>
+            </details>
+            <button
+              type="button"
+              onClick={() => void bootstrapEngine()}
+              className="mt-3 rounded-lg border border-border bg-surface px-3 py-1.5 text-ui-sm text-foreground transition-colors hover:bg-surface-hover"
+            >
+              Retry connection
+            </button>
+          </>
         ) : null}
       </div>
     )
