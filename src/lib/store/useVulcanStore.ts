@@ -649,7 +649,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
           engineBusy: false,
           engine: { connected: false, mode: "mock" },
           engineError:
-            "No engine is configured. Start the desktop app or set VITE_OPENCODE_URL.",
+            "This browser preview is not connected to an engine. Run `npm run desktop` to launch Vulcan, or set VITE_OPENCODE_URL and VITE_OPENCODE_PASSWORD.",
         })
         return
       }

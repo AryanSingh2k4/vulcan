@@ -312,6 +312,22 @@ fn resolve_binary(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     candidates.push(current_dir.join("../node_modules/@opencode/cli/bin/opencode.exe"));
   }
 
+  // A raw `target/release/app.exe` or `target/debug/app.exe` lives several
+  // directories below the repo root; walk up so it can still find the CLI.
+  if let Ok(current_exe) = std::env::current_exe() {
+    if let Some(exe_dir) = current_exe.parent() {
+      candidates.push(exe_dir.join("opencode.exe"));
+      candidates.push(exe_dir.join("resources/opencode.exe"));
+      let mut cursor = Some(exe_dir);
+      for _ in 0..5 {
+        if let Some(base) = cursor {
+          candidates.push(base.join("node_modules/@opencode/cli/bin/opencode.exe"));
+          cursor = base.parent();
+        }
+      }
+    }
+  }
+
   if let Ok(resource_dir) = app.path().resource_dir() {
     candidates.push(resource_dir.join("opencode.exe"));
   }

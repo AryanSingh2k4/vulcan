@@ -77,7 +77,7 @@ export function WorkspaceShell() {
                 <Group orientation="vertical" className="h-full min-h-0">
                   <Panel id="conversation" minSize="35%" className="min-h-0 min-w-0">
                     <section className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-md border-[0.5px] border-border bg-background shadow-xs">
-                      {task && view === "task" ? <WorkspaceHeader task={task} /> : null}
+                      {view === "task" ? <WorkspaceHeader task={task} /> : null}
                       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
                         {view === "task" ? <ChatView /> : null}
                         {view === "needs" ? <NeedsYouView /> : null}

@@ -116,13 +116,19 @@ export async function startLocalEngine(): Promise<EngineConnection | null> {
     let result: EngineStartResult
     try {
       result = await invoke<EngineStartResult>("engine_start")
-    } catch (error) {
-      console.warn("[engine] engine_start failed", error)
-      return null
+    } catch (cause) {
+      throw new Error(
+        `Could not start the Vulcan engine: ${messageOf(cause)}`,
+        { cause },
+      )
     }
 
     const baseUrl = result.baseUrl ?? result.base_url
-    if (!result.connected || !baseUrl) return null
+    if (!result.connected || !baseUrl) {
+      throw new Error(
+        "The Vulcan engine started but did not report a connection. Check the engine log for details.",
+      )
+    }
 
     return {
       baseUrl: normalizeBaseUrl(baseUrl),

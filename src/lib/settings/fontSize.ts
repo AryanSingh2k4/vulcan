@@ -1,6 +1,6 @@
 export const UI_FONT_SIZE_STORAGE_KEY = "vulcan:ui-font-size"
 export const DEFAULT_UI_FONT_SIZE = 14
-export const MIN_UI_FONT_SIZE = 10
+export const MIN_UI_FONT_SIZE = 12
 export const MAX_UI_FONT_SIZE = 20
 
 export function normalizeUiFontSize(value: unknown): number {
@@ -12,10 +12,13 @@ export function normalizeUiFontSize(value: unknown): number {
 export function readStoredUiFontSize(): number {
   try {
     const raw = window.localStorage.getItem(UI_FONT_SIZE_STORAGE_KEY)
-    // `Number(null)` is 0, which used to clamp a fresh profile down to 10px.
     if (raw === null || raw.trim() === "") return DEFAULT_UI_FONT_SIZE
     const stored = Number(raw)
-    return normalizeUiFontSize(Number.isFinite(stored) ? stored : undefined)
+    if (!Number.isFinite(stored)) return DEFAULT_UI_FONT_SIZE
+    // Legacy builds clamped a fresh profile to 10px. Treat anything below the
+    // readable floor as that bug and migrate it to the default.
+    if (stored < MIN_UI_FONT_SIZE) return DEFAULT_UI_FONT_SIZE
+    return normalizeUiFontSize(stored)
   } catch {
     return DEFAULT_UI_FONT_SIZE
   }

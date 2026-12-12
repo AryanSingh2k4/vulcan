@@ -21,13 +21,13 @@ const iconButton =
  * ZCode workspace header: 48px, hairline bottom border, drag region,
  * title on the left, panel controls on the right.
  */
-export function WorkspaceHeader({ task }: { task: Task }) {
+export function WorkspaceHeader({ task }: { task?: Task }) {
   const workbenchOpen = useVulcanStore((state) => state.workbenchOpen)
   const terminalOpen = useVulcanStore((state) => state.terminalOpen)
   const toggleWorkbench = useVulcanStore((state) => state.toggleWorkbench)
   const toggleTerminal = useVulcanStore((state) => state.toggleTerminal)
-  const branch = useVulcanStore(
-    (state) => state.workspaces.find((item) => item.id === task.workspaceId)?.branch,
+  const branch = useVulcanStore((state) =>
+    task ? state.workspaces.find((item) => item.id === task.workspaceId)?.branch : undefined,
   )
 
   return (
@@ -39,15 +39,19 @@ export function WorkspaceHeader({ task }: { task: Task }) {
       </Tooltip>
 
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <span
-          className={cn(
-            "size-1.5 shrink-0 rounded-full",
-            tone(task.status),
-            task.status === "running" && "animate-vulcan-pulse",
-          )}
-        />
-        <h1 className="truncate text-ui-base font-medium text-foreground">{task.title}</h1>
-        {task.agent ? (
+        {task ? (
+          <span
+            className={cn(
+              "size-1.5 shrink-0 rounded-full",
+              tone(task.status),
+              task.status === "running" && "animate-vulcan-pulse",
+            )}
+          />
+        ) : null}
+        <h1 className="truncate text-ui-base font-medium text-foreground">
+          {task?.title ?? "New task"}
+        </h1>
+        {task?.agent ? (
           <span className="hidden shrink-0 truncate text-ui-sm text-foreground-subtlest sm:block">
             {task.agent}
           </span>
