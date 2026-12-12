@@ -523,7 +523,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
   view: "task",
   activeTaskId: "auth-refresh",
   workbenchOpen: true,
-  workbenchTab: "plan",
+  workbenchTab: "launcher",
   commandOpen: false,
   model: modelOptions[0].id,
   modelProvider: "mock",

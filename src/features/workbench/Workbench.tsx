@@ -1,10 +1,19 @@
 import type { KeyboardEvent } from "react"
-import { GitCompareArrows, ListChecks, PanelRightClose, SquareTerminal, Workflow } from "lucide-react"
+import {
+  GitCompareArrows,
+  ListChecks,
+  PanelRightClose,
+  Plus,
+  SquareTerminal,
+  Workflow,
+  X,
+} from "lucide-react"
 import { Button } from "../../components/ui/button"
 import type { WorkbenchTab } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
 import { ChangesPanel } from "./ChangesPanel"
+import { LauncherPanel } from "./LauncherPanel"
 import { PlanPanel } from "./PlanPanel"
 import { TasksPanel } from "./TasksPanel"
 import { TerminalPanel } from "./TerminalPanel"
@@ -41,16 +50,17 @@ export function Workbench() {
   }
 
   const cwd = task ? `~/src/${task.workspaceId}` : "~"
+  const isLauncher = workbenchTab === "launcher"
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return
     event.preventDefault()
 
     const currentIndex = TABS.findIndex((tab) => tab.id === workbenchTab)
-    let nextIndex = currentIndex
+    let nextIndex = currentIndex < 0 ? 0 : currentIndex
 
-    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % TABS.length
-    if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + TABS.length) % TABS.length
+    if (event.key === "ArrowRight") nextIndex = (nextIndex + 1) % TABS.length
+    if (event.key === "ArrowLeft") nextIndex = (nextIndex - 1 + TABS.length) % TABS.length
     if (event.key === "Home") nextIndex = 0
     if (event.key === "End") nextIndex = TABS.length - 1
 
@@ -65,76 +75,81 @@ export function Workbench() {
       className="flex h-full w-full min-w-0 flex-col bg-panel"
       aria-label="Workbench"
     >
-      <div className="flex h-12 shrink-0 items-stretch border-b border-border">
-        <div
-          role="tablist"
-          aria-label="Workbench sections"
-          className="flex min-w-0 flex-1 items-stretch px-1"
-          onKeyDown={handleTabKeyDown}
-        >
-          {TABS.map((tab) => {
-            const active = tab.id === workbenchTab
-            const count = counts[tab.id]
-            const Icon = tab.icon
-
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                id={`workbench-tab-${tab.id}`}
-                aria-selected={active}
-                aria-controls="workbench-panel"
-                tabIndex={active ? 0 : -1}
-                onClick={() => setWorkbenchTab(tab.id)}
-                className={cn(
-                  "relative flex min-w-0 flex-1 items-center justify-center gap-1.5 text-ui-sm transition-colors",
-                  active
-                    ? "bg-surface/70 text-foreground"
-                    : "text-foreground-subtle hover:bg-surface/40 hover:text-foreground",
-                )}
-              >
-                <Icon
-                  aria-hidden="true"
-                  strokeWidth={1.8}
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2">
+        {isLauncher ? (
+          <div className="flex h-7 items-center gap-2 rounded-md bg-surface px-2.5 text-ui-sm text-foreground">
+            <span>New tab</span>
+            <button
+              aria-label="Close workbench"
+              onClick={() => setWorkbenchOpen(false)}
+              className="grid size-4 place-items-center rounded text-foreground-subtlest hover:bg-surface-hover hover:text-foreground"
+            >
+              <X className="size-3" />
+            </button>
+          </div>
+        ) : (
+          <div
+            role="tablist"
+            aria-label="Workbench sections"
+            className="flex min-w-0 flex-1 items-center gap-0.5"
+            onKeyDown={handleTabKeyDown}
+          >
+            {TABS.map((tab) => {
+              const active = tab.id === workbenchTab
+              const count = counts[tab.id]
+              const Icon = tab.icon
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  id={`workbench-tab-${tab.id}`}
+                  aria-selected={active}
+                  aria-controls="workbench-panel"
+                  tabIndex={active ? 0 : -1}
+                  onClick={() => setWorkbenchTab(tab.id)}
                   className={cn(
-                    "size-3.5 shrink-0",
-                    active ? "text-brand" : "text-foreground-subtlest",
+                    "flex h-7 min-w-0 items-center gap-1.5 rounded-md px-2.5 text-ui-sm transition-colors",
+                    active
+                      ? "bg-surface text-foreground"
+                      : "text-foreground-subtle hover:bg-surface/50 hover:text-foreground",
                   )}
-                />
-                <span className="truncate">{tab.label}</span>
-                {count ? (
-                  <span
-                    className={cn(
-                      "ml-0.5 rounded px-1 py-px font-mono text-ui-2xs leading-none tabular-nums",
-                      active
-                        ? "bg-brand-soft text-accent"
-                        : "bg-tag text-foreground-subtlest",
-                    )}
-                  >
-                    {count}
-                  </span>
-                ) : null}
-                {active ? (
-                  <span
+                >
+                  <Icon
                     aria-hidden="true"
-                    className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-t-full bg-brand"
+                    strokeWidth={1.8}
+                    className="size-3.5 shrink-0 text-foreground-subtlest"
                   />
-                ) : null}
-              </button>
-            )
-          })}
-        </div>
+                  <span className="truncate">{tab.label}</span>
+                  {count ? (
+                    <span className="font-mono text-ui-2xs tabular-nums text-foreground-subtlest">
+                      {count}
+                    </span>
+                  ) : null}
+                </button>
+              )
+            })}
+          </div>
+        )}
 
-        <div className="flex items-center pl-1 pr-2">
-          <span aria-hidden="true" className="mr-1.5 h-5 w-px bg-border" />
+        <div className="ml-auto flex items-center gap-0.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="New tab"
+            onClick={() => setWorkbenchTab("launcher")}
+            className="text-foreground-subtlest hover:text-foreground"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+          </Button>
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
             aria-label="Close workbench"
             onClick={() => setWorkbenchOpen(false)}
-            className="text-foreground-subtle hover:text-foreground"
+            className="text-foreground-subtlest hover:text-foreground"
           >
             <PanelRightClose aria-hidden="true" className="size-4" />
           </Button>
@@ -144,9 +159,10 @@ export function Workbench() {
       <div
         role="tabpanel"
         id="workbench-panel"
-        aria-labelledby={`workbench-tab-${workbenchTab}`}
+        aria-labelledby={isLauncher ? undefined : `workbench-tab-${workbenchTab}`}
         className="min-h-0 flex-1"
       >
+        {isLauncher ? <LauncherPanel /> : null}
         {workbenchTab === "plan" ? (
           <PlanPanel goal={task?.goal} progress={task?.progress ?? 0} steps={steps} />
         ) : null}

@@ -7,6 +7,7 @@ import { NeedsYouView } from "./features/needs-you"
 import { SettingsView } from "./features/settings"
 import { Workbench } from "./features/workbench"
 import { useVulcanStore } from "./lib/store/useVulcanStore"
+import { inTauri } from "./lib/tauri"
 
 export default function App() {
   const view = useVulcanStore((state) => state.view)
@@ -19,6 +20,7 @@ export default function App() {
   const bootstrapEngine = useVulcanStore((state) => state.bootstrapEngine)
   const setWorkbenchOpen = useVulcanStore((state) => state.setWorkbenchOpen)
   const [narrow, setNarrow] = useState(() => window.innerWidth < 1280)
+  const desktop = inTauri()
 
   useEffect(() => {
     function onResize() {
@@ -65,7 +67,7 @@ export default function App() {
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden bg-background text-foreground">
-      <TitleBar />
+      {desktop && <TitleBar />}
 
       <div className="relative z-10 flex min-h-0 flex-1 gap-1 p-1">
         <Sidebar />
@@ -80,13 +82,13 @@ export default function App() {
               <button
                 aria-label="Close workbench"
                 onClick={() => setWorkbenchOpen(false)}
-                className="fixed inset-x-0 bottom-0 top-8 z-30 bg-black/45 backdrop-blur-[2px]"
+                className={`fixed inset-x-0 bottom-0 z-30 bg-black/45 backdrop-blur-[2px] ${desktop ? "top-8" : "top-0"}`}
               />
             )}
             <div
               className={
                 narrow
-                  ? "fixed bottom-1 right-1 top-9 z-40 h-auto w-[min(480px,92vw)] overflow-hidden rounded-xl border border-border shadow-panel animate-vulcan-slide-up"
+                  ? `fixed bottom-1 right-1 z-40 h-auto w-[min(480px,92vw)] overflow-hidden rounded-xl border border-border shadow-panel animate-vulcan-slide-up ${desktop ? "top-9" : "top-1"}`
                   : "h-full w-[480px] shrink-0 overflow-hidden rounded-xl border border-border"
               }
             >

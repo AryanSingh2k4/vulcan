@@ -115,7 +115,7 @@ export interface TerminalLine {
   content: string
 }
 
-export type WorkbenchTab = "plan" | "tasks" | "changes" | "terminal"
+export type WorkbenchTab = "launcher" | "plan" | "tasks" | "changes" | "terminal"
 
 export interface EngineStatus {
   connected: boolean

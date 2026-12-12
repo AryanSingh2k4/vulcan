@@ -68,7 +68,7 @@ export function Composer({ task }: { task: Task }) {
               )}
             >
               <ShieldCheck className="size-3.5" />
-              {askBefore ? "Ask before changes" : "Auto-approve"}
+              {askBefore ? "Ask before changes" : "Full access"}
             </button>
 
             <div className="ml-auto flex items-center gap-1">
