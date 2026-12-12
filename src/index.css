@@ -1,147 +1,412 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@theme {
-  --font-sans:
-    "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-  --font-mono:
-    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
-    "Liberation Mono", "Courier New", monospace;
+/*
+ * Vulcan design tokens — ported verbatim from ZCode's Zai Dark / Zai Light themes.
+ * Source: ZCode packages/ui/src/styles.css (@theme, .dark, .theme-zai-light, .theme-zai-dark)
+ * and packages/ui/src/app-shell/workspaceShellWindowChrome.ts.
+ *
+ * Rules: use semantic utilities only (bg-background, bg-panel, text-foreground-subtle,
+ * text-ui-base, ...). Never hard-code a hex in a component.
+ */
 
+@theme {
+  /* ZCode uses the platform UI font, not a bundled webfont. */
+  --font-sans:
+    ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", monospace;
+
+  /* ZCode UI type scale: every token follows the interface font size setting. */
+  --text-ui-settings-title: calc(var(--ui-font-size) + 10px);
+  --text-ui-settings-title--line-height: calc(4 / 3);
+  --text-ui-settings-title-lg: calc(var(--ui-font-size) + 16px);
+  --text-ui-settings-title-lg--line-height: 1.2;
+  --text-ui-xl: calc(var(--ui-font-size) + 4px);
+  --text-ui-lg: calc(var(--ui-font-size) + 2px);
+  --text-ui-base: var(--ui-font-size);
+  --text-ui-caption: calc(var(--ui-font-size) - 1px);
+  --text-ui-sm: calc(var(--ui-font-size) - 2px);
+  --text-ui-xs: calc(var(--ui-font-size) - 4px);
+  --text-ui-2xs: calc(var(--ui-font-size) - 5px);
+
+  /* Radius ladder (ZCode DESIGN.md). */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+
+  /* Zai Dark is Vulcan's default theme. */
   --color-background: #161616;
-  --color-background-alt: #202020;
+  --color-background-win-alt: #2b2b2b;
+  --color-background-alt: color-mix(in oklab, #2b2b2b 60%, transparent);
+  --color-brand: #ffffff;
+  --color-resize-handle: #38bdf8;
+  --color-workspace-admission-unread: #38bdf8;
+  --color-accent: #001d3d;
+  --color-find-highlight: #542500;
+  --color-find-highlight-active: #ff8a30;
+  --color-border: rgba(255, 255, 255, 0.1);
+  --color-border-hover: rgba(255, 255, 255, 0.15);
+  --color-hover: rgba(255, 255, 255, 0.05);
+  --color-selected: rgba(255, 255, 255, 0.1);
+  --color-header: #202020;
   --color-panel: #202020;
   --color-sidebar: #161616;
-  --color-surface: rgb(255 255 255 / 0.05);
-  --color-surface-hover: rgb(255 255 255 / 0.1);
-  --color-surface-active: rgb(255 255 255 / 0.12);
+  --color-surface: rgba(255, 255, 255, 0.05);
+  --color-user-message-bubble: rgba(255, 255, 255, 0.08);
+  --color-surface-hover: rgba(255, 255, 255, 0.1);
   --color-card: #2b2b2b;
-  --color-card-hover: #333333;
+  --color-card-selected: #2b2b2b;
+  --color-card-border: rgba(255, 255, 255, 0.1);
   --color-popover: #2b2b2b;
+  --color-popover-foreground: #f5f5f5;
+  --color-popover-header: #202020;
+  --color-popover-border: rgba(255, 255, 255, 0.1);
+  --color-input: #2b2b2b;
+  --color-input-focused: #2b2b2b;
+  --color-input-border: rgba(255, 255, 255, 0.1);
+  --color-input-border-hover: rgba(255, 255, 255, 0.15);
+  --color-input-border-focused: rgba(255, 255, 255, 0.15);
+  --color-terminal-bg: #161616;
+  --color-terminal-fg: #f5f5f5;
+  --color-terminal-cursor: #f8f8f8;
+  --color-terminal-cursor-accent: #161616;
+  --color-terminal-selection: rgba(64, 153, 255, 0.28);
+  --color-terminal-selection-inactive: rgba(255, 255, 255, 0.1);
+  --color-terminal-black: #363636;
+  --color-terminal-red: #ff5c5c;
+  --color-terminal-green: #46bf72;
+  --color-terminal-yellow: #ff8a30;
+  --color-terminal-blue: #4099ff;
+  --color-terminal-magenta: #7b5ce5;
+  --color-terminal-cyan: #42c8c8;
+  --color-terminal-white: #adadad;
+  --color-terminal-bright-black: #747474;
+  --color-terminal-bright-red: #ff9999;
+  --color-terminal-bright-green: #87d9a4;
+  --color-terminal-bright-yellow: #ffb26b;
+  --color-terminal-bright-blue: #80beff;
+  --color-terminal-bright-magenta: #a888f2;
+  --color-terminal-bright-cyan: #8ee5e5;
+  --color-terminal-bright-white: #f8f8f8;
+  --color-tab: #202020;
+  --color-tab-active: #161616;
+  --color-tab-border: rgba(255, 255, 255, 0.1);
   --color-menu: #2b2b2b;
   --color-menu-hover: #363636;
-  --color-border: rgb(255 255 255 / 0.1);
-  --color-border-strong: rgb(255 255 255 / 0.15);
-  --color-border-subtle: rgb(255 255 255 / 0.06);
-
+  --color-primary: #ffffff;
+  --color-primary-foreground: #000000;
+  --color-secondary: #363636;
+  --color-secondary-foreground: #f5f5f5;
+  --color-interaction-ask-surface: #001d3d;
+  --color-interaction-ask-foreground: #80beff;
+  --color-interaction-ask-fill: rgba(70, 191, 114, 0.24);
+  --color-interaction-confirmation-surface: rgba(70, 191, 114, 0.16);
+  --color-interaction-confirmation-foreground: #87d9a4;
+  --color-success-surface: rgba(70, 191, 114, 0.16);
+  --color-success-surface-foreground: #87d9a4;
+  --color-progress-surface: rgba(70, 130, 240, 0.16);
+  --color-progress-surface-foreground: #93c5fd;
   --color-foreground: #f5f5f5;
-  --color-foreground-subtle: rgb(212 212 212 / 0.6);
-  --color-foreground-subtlest: rgb(212 212 212 / 0.3);
+  --color-foreground-subtle: color-mix(in oklab, #d4d4d4 60%, transparent);
+  --color-foreground-subtlest: color-mix(in oklab, #d4d4d4 30%, transparent);
   --color-foreground-inverse: #000000;
+  --color-success: #46bf72;
+  --color-success-foreground: #000000;
+  --color-idle-task: #7b5ce5;
+  --color-idle-task-surface: #160d38;
+  --color-destructive: #ff5c5c;
+  --color-destructive-foreground: #ffffff;
+  --color-warning: #ff8a30;
+  --color-feedback-privacy-hint: #fde047;
+  --color-warning-foreground: #000000;
+  --color-warning-surface: color-mix(in srgb, #ff8a30 16%, transparent);
+  --color-warning-surface-foreground: #ffa159;
+  --color-destructive-surface: color-mix(in srgb, #ff5c5c 16%, transparent);
+  --color-destructive-surface-foreground: #ff8585;
+  --color-diff-added: #46bf72;
+  --color-diff-added-foreground: #000000;
+  --color-diff-removed: #ff5c5c;
+  --color-diff-removed-foreground: #000000;
+  --color-git-none: #f5f5f5;
+  --color-git-modified: #ff8a30;
+  --color-git-added: #46bf72;
+  --color-git-deleted: #ff5c5c;
+  --color-git-renamed: #4099ff;
+  --color-git-untracked: #46bf72;
+  --color-git-ignored: color-mix(in oklab, #d4d4d4 30%, transparent);
+  --color-git-descendant: #ff8a30;
+  --color-toast: #2b2b2b;
+  --color-tooltip: #2b2b2b;
+  --color-tooltip-foreground: #f8f8f8;
+  --color-tooltip-tag: #363636;
+  --color-tooltip-tag-foreground: #adadad;
+  --color-tag: #363636;
+  --color-remote-ssh-surface: rgba(64, 153, 255, 0.16);
+  --color-remote-ssh-foreground: #8fc0ff;
+  --color-remote-ssh-border: rgba(64, 153, 255, 0.42);
+  --color-remote-wsl-surface: rgba(70, 191, 114, 0.16);
+  --color-remote-wsl-foreground: #87d9a4;
+  --color-remote-wsl-border: rgba(70, 191, 114, 0.42);
+  --color-remote-docker-surface: rgba(159, 132, 255, 0.16);
+  --color-remote-docker-foreground: #bfaaff;
+  --color-remote-docker-border: rgba(159, 132, 255, 0.42);
+  --color-file-node: rgba(112, 174, 224, 0.16);
+  --color-file-node-hover: rgba(112, 174, 224, 0.22);
+  --color-file-node-foreground: #8fc5ef;
+  --color-skill-node: rgba(166, 137, 218, 0.16);
+  --color-skill-node-hover: rgba(166, 137, 218, 0.22);
+  --color-skill-node-foreground: #bda5e6;
+  --color-command-node: rgba(154, 166, 180, 0.14);
+  --color-command-node-hover: rgba(154, 166, 180, 0.2);
+  --color-command-node-foreground: #b5c0cc;
+  --color-subagent-node: rgba(183, 189, 117, 0.16);
+  --color-subagent-node-hover: rgba(183, 189, 117, 0.22);
+  --color-subagent-node-foreground: #c8cd90;
+  --color-session-node: rgba(104, 196, 188, 0.16);
+  --color-session-node-hover: rgba(104, 196, 188, 0.22);
+  --color-session-node-foreground: #93d8d2;
+  --color-plugin-node: rgba(224, 174, 112, 0.16);
+  --color-plugin-node-hover: rgba(224, 174, 112, 0.22);
+  --color-plugin-node-foreground: #efc58f;
+  --color-plugin-paid-plan-badge: #5a341b;
+  --color-plugin-paid-plan-badge-foreground: #ffd8b8;
+  --color-usage-chart-1: #4099ff;
+  --color-usage-chart-2: #46bf72;
+  --color-usage-chart-3: #7b5ce5;
+  --color-usage-chart-4: #ff5c5c;
+  --color-usage-chart-5: #ff8a30;
+  --color-usage-chart-6: #42c8c8;
+  --color-context-breakdown-1: #4099ff;
+  --color-context-breakdown-2: #66adff;
+  --color-context-breakdown-3: #80beff;
+  --color-context-breakdown-4: #9dceff;
+  --color-context-breakdown-5: #b9ddff;
+  --color-context-breakdown-6: #d0e8ff;
+  --color-context-breakdown-7: #e4f1ff;
 
-  --color-brand: #ffffff;
+  /* Compatibility aliases used by earlier Vulcan components. */
+  --color-surface-active: rgba(255, 255, 255, 0.12);
+  --color-border-strong: rgba(255, 255, 255, 0.15);
+  --color-border-subtle: rgba(255, 255, 255, 0.065);
   --color-brand-hover: #ffffff;
-  --color-brand-soft: rgb(255 255 255 / 0.08);
-  --color-accent: #80beff;
+  --color-brand-soft: rgba(255, 255, 255, 0.08);
   --color-accent-soft: #001d3d;
   --color-ember: #ff8a30;
-  --color-ember-soft: rgb(255 138 48 / 0.16);
-
-  --color-success: #46bf72;
-  --color-success-soft: rgb(70 191 114 / 0.16);
-  --color-warning: #ff8a30;
-  --color-warning-soft: rgb(255 138 48 / 0.16);
-  --color-destructive: #ff5c5c;
-  --color-destructive-soft: rgb(255 92 92 / 0.16);
+  --color-ember-soft: color-mix(in srgb, #ff8a30 16%, transparent);
   --color-info: #4099ff;
-  --color-info-soft: rgb(64 153 255 / 0.16);
-
-  --color-diff-added: #46bf72;
-  --color-diff-added-soft: rgb(70 191 114 / 0.16);
-  --color-diff-removed: #ff5c5c;
-  --color-diff-removed-soft: rgb(255 92 92 / 0.16);
-
-  --color-tag: #363636;
+  --color-info-soft: rgba(64, 153, 255, 0.16);
+  --color-success-soft: rgba(70, 191, 114, 0.16);
+  --color-warning-soft: color-mix(in srgb, #ff8a30 16%, transparent);
+  --color-destructive-soft: color-mix(in srgb, #ff5c5c 16%, transparent);
+  --color-diff-added-soft: rgba(70, 191, 114, 0.16);
+  --color-diff-removed-soft: rgba(255, 92, 92, 0.16);
   --color-terminal: #161616;
-  --color-user-bubble: rgb(255 255 255 / 0.08);
-
-  --text-ui-2xs: 9px;
-  --text-ui-xs: 10px;
-  --text-ui-sm: 12px;
-  --text-ui-caption: 13px;
-  --text-ui-base: 14px;
-  --text-ui-lg: 16px;
-  --text-ui-xl: 18px;
-  --text-ui-2xl: 20px;
-  --text-ui-3xl: 24px;
-
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
+  --color-user-bubble: rgba(255, 255, 255, 0.08);
 
   --shadow-panel: 0 12px 32px rgb(0 0 0 / 0.32);
   --shadow-soft: 0 1px 0 rgb(255 255 255 / 0.03) inset;
 }
 
+/* ------------------------------------------------------------------ */
+/* Zai Light                                                           */
+/* ------------------------------------------------------------------ */
+html[data-theme="light"] {
+  color-scheme: light;
+
+  --color-background: #f8f8f8;
+  --color-background-win-alt: #ececee;
+  --color-background-alt: color-mix(in oklab, #f8f8f8 70%, transparent);
+  --color-brand: #000000;
+  --color-resize-handle: #0ea5e9;
+  --color-workspace-admission-unread: #0ea5e9;
+  --color-accent: #ebf4ff;
+  --color-find-highlight: #fff4eb;
+  --color-find-highlight-active: #ffb26b;
+  --color-border: rgba(13, 13, 13, 0.1);
+  --color-border-hover: rgba(13, 13, 13, 0.15);
+  --color-hover: rgba(13, 13, 13, 0.05);
+  --color-selected: rgba(13, 13, 13, 0.05);
+  --color-header: #ffffff;
+  --color-panel: #ffffff;
+  --color-sidebar: #f0f0f0;
+  --color-surface: rgba(13, 13, 13, 0.03);
+  --color-user-message-bubble: rgba(13, 13, 13, 0.05);
+  --color-surface-hover: rgba(13, 13, 13, 0.05);
+  --color-card: #ffffff;
+  --color-card-selected: #ffffff;
+  --color-card-border: rgba(13, 13, 13, 0.1);
+  --color-popover: #ffffff;
+  --color-popover-foreground: #171717;
+  --color-popover-header: #f8f8f8;
+  --color-popover-border: rgba(13, 13, 13, 0.1);
+  --color-input: #ffffff;
+  --color-input-focused: #ffffff;
+  --color-input-border: rgba(13, 13, 13, 0.1);
+  --color-input-border-hover: rgba(13, 13, 13, 0.15);
+  --color-input-border-focused: rgba(13, 13, 13, 0.15);
+  --color-terminal-bg: #f8f8f8;
+  --color-terminal-fg: #171717;
+  --color-terminal-cursor: #0d0d0d;
+  --color-terminal-cursor-accent: #f8f8f8;
+  --color-terminal-selection: rgba(11, 127, 255, 0.22);
+  --color-terminal-selection-inactive: rgba(13, 13, 13, 0.1);
+  --color-terminal-black: #5c5c5c;
+  --color-terminal-red: #e03131;
+  --color-terminal-green: #1e8a3e;
+  --color-terminal-yellow: #e07b00;
+  --color-terminal-blue: #0b7fff;
+  --color-terminal-magenta: #9e77ed;
+  --color-terminal-cyan: #0aa7a7;
+  --color-terminal-white: #adadad;
+  --color-terminal-bright-black: #888888;
+  --color-terminal-bright-red: #e03131;
+  --color-terminal-bright-green: #1e8a3e;
+  --color-terminal-bright-yellow: #e07b00;
+  --color-terminal-bright-blue: #0066dd;
+  --color-terminal-bright-magenta: #9e77ed;
+  --color-terminal-bright-cyan: #0aa7a7;
+  --color-terminal-bright-white: #0d0d0d;
+  --color-tab: #f0f0f0;
+  --color-tab-active: #ffffff;
+  --color-tab-border: rgba(13, 13, 13, 0.1);
+  --color-menu: #ffffff;
+  --color-menu-hover: #f0f0f0;
+  --color-primary: #000000;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #e6e6e6;
+  --color-secondary-foreground: #171717;
+  --color-interaction-ask-surface: #ebf4ff;
+  --color-interaction-ask-foreground: #0066dd;
+  --color-interaction-ask-fill: rgba(70, 191, 114, 0.2);
+  --color-interaction-confirmation-surface: #eaf7ee;
+  --color-interaction-confirmation-foreground: #166b32;
+  --color-success-surface: #eaf7ee;
+  --color-success-surface-foreground: #166b32;
+  --color-progress-surface: #eff6ff;
+  --color-progress-surface-foreground: #1d4ed8;
+  --color-foreground: #171717;
+  --color-foreground-subtle: color-mix(in oklab, #171717 70%, transparent);
+  --color-foreground-subtlest: color-mix(in oklab, #171717 40%, transparent);
+  --color-foreground-inverse: #ffffff;
+  --color-success: #1e8a3e;
+  --color-success-foreground: #ffffff;
+  --color-idle-task: #9e77ed;
+  --color-idle-task-surface: #f5f3ff;
+  --color-destructive: #e03131;
+  --color-destructive-foreground: #ffffff;
+  --color-warning: #e07b00;
+  --color-feedback-privacy-hint: #d97706;
+  --color-warning-foreground: #ffffff;
+  --color-warning-surface: color-mix(in srgb, #e07b00 12%, transparent);
+  --color-warning-surface-foreground: #914e00;
+  --color-destructive-surface: color-mix(in srgb, #e03131 10%, transparent);
+  --color-destructive-surface-foreground: #b42020;
+  --color-diff-added: #1e8a3e;
+  --color-diff-added-foreground: #ffffff;
+  --color-diff-removed: #e03131;
+  --color-diff-removed-foreground: #ffffff;
+  --color-git-none: #171717;
+  --color-git-modified: #e07b00;
+  --color-git-added: #1e8a3e;
+  --color-git-deleted: #e03131;
+  --color-git-renamed: #0b7fff;
+  --color-git-untracked: #1e8a3e;
+  --color-git-ignored: color-mix(in oklab, #171717 40%, transparent);
+  --color-git-descendant: #e07b00;
+  --color-toast: #ffffff;
+  --color-tooltip: #f0f0f0;
+  --color-tooltip-foreground: #0d0d0d;
+  --color-tooltip-tag: #e6e6e6;
+  --color-tooltip-tag-foreground: #5c5c5c;
+  --color-tag: #e6e6e6;
+  --color-remote-ssh-surface: #ebf4ff;
+  --color-remote-ssh-foreground: #0867ce;
+  --color-remote-ssh-border: #bad9ff;
+  --color-remote-wsl-surface: #eaf7ee;
+  --color-remote-wsl-foreground: #166b32;
+  --color-remote-wsl-border: #b7e0c2;
+  --color-remote-docker-surface: #f2efff;
+  --color-remote-docker-foreground: #6047b4;
+  --color-remote-docker-border: #d4caff;
+  --color-file-node: rgba(26, 112, 184, 0.1);
+  --color-file-node-hover: rgba(26, 112, 184, 0.16);
+  --color-file-node-foreground: #1a70b8;
+  --color-skill-node: rgba(116, 83, 176, 0.1);
+  --color-skill-node-hover: rgba(116, 83, 176, 0.16);
+  --color-skill-node-foreground: #7453b0;
+  --color-command-node: rgba(86, 98, 112, 0.1);
+  --color-command-node-hover: rgba(86, 98, 112, 0.16);
+  --color-command-node-foreground: #566270;
+  --color-subagent-node: rgba(111, 122, 47, 0.1);
+  --color-subagent-node-hover: rgba(111, 122, 47, 0.16);
+  --color-subagent-node-foreground: #6f7a2f;
+  --color-session-node: rgba(20, 128, 122, 0.1);
+  --color-session-node-hover: rgba(20, 128, 122, 0.16);
+  --color-session-node-foreground: #14807a;
+  --color-plugin-node: rgba(184, 122, 26, 0.1);
+  --color-plugin-node-hover: rgba(184, 122, 26, 0.16);
+  --color-plugin-node-foreground: #b87a1a;
+  --color-plugin-paid-plan-badge: #ffe3c8;
+  --color-plugin-paid-plan-badge-foreground: #4b280f;
+  --color-usage-chart-1: #0b7fff;
+  --color-usage-chart-2: #1e8a3e;
+  --color-usage-chart-3: #9e77ed;
+  --color-usage-chart-4: #e03131;
+  --color-usage-chart-5: #e07b00;
+  --color-usage-chart-6: #0aa7a7;
+  --color-context-breakdown-1: #0b7fff;
+  --color-context-breakdown-2: #338fff;
+  --color-context-breakdown-3: #5ca7ff;
+  --color-context-breakdown-4: #85bbff;
+  --color-context-breakdown-5: #acd0ff;
+  --color-context-breakdown-6: #c8ddff;
+  --color-context-breakdown-7: #e0ecff;
+
+  --color-surface-active: rgba(13, 13, 13, 0.08);
+  --color-border-strong: rgba(13, 13, 13, 0.15);
+  --color-border-subtle: rgba(13, 13, 13, 0.055);
+  --color-brand-hover: #000000;
+  --color-brand-soft: rgba(13, 13, 13, 0.05);
+  --color-accent-soft: #ebf4ff;
+  --color-ember: #e07b00;
+  --color-ember-soft: color-mix(in srgb, #e07b00 12%, transparent);
+  --color-info: #0b7fff;
+  --color-info-soft: rgba(11, 127, 255, 0.1);
+  --color-success-soft: #eaf7ee;
+  --color-warning-soft: color-mix(in srgb, #e07b00 12%, transparent);
+  --color-destructive-soft: color-mix(in srgb, #e03131 10%, transparent);
+  --color-diff-added-soft: #eaf7ee;
+  --color-diff-removed-soft: #fdecec;
+  --color-terminal: #f8f8f8;
+  --color-user-bubble: rgba(13, 13, 13, 0.05);
+
+  --shadow-panel: 0 12px 32px rgb(0 0 0 / 0.12);
+  --shadow-soft: 0 1px 0 rgb(0 0 0 / 0.03) inset;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root {
+  --shadow-composer-soft: 0 0 #0000;
+  --shadow-status-panel: 0 4px 20px rgb(0 0 0 / 8%);
+  --ui-font-size: 14px;
+  --lucide-subtlest-opacity: 0.3;
+
+  /* Windows desktop chrome: 264px rail, 6px panels, 4px inset, 12px handle inset. */
+  --workspace-sidebar-width: 264px;
+  --workspace-panel-radius: 6px;
+  --workspace-resize-handle-inset: 12px;
+}
+
 @layer base {
-  html[data-theme="dark"] {
-    color-scheme: dark;
-  }
-
-  html[data-theme="light"] {
-    color-scheme: light;
-    --color-background: #f8f8f8;
-    --color-background-alt: #f0f0f0;
-    --color-panel: #ffffff;
-    --color-sidebar: #f2f2f2;
-    --color-surface: #ececec;
-    --color-surface-hover: #e3e3e3;
-    --color-surface-active: #d9d9d9;
-    --color-card: #ffffff;
-    --color-card-hover: #f7f7f7;
-    --color-popover: #ffffff;
-    --color-menu: #ffffff;
-    --color-menu-hover: #f2f2f2;
-    --color-border: #e2e2e2;
-    --color-border-strong: #cfcfcf;
-    --color-border-subtle: #ededed;
-
-    --color-foreground: #171717;
-    --color-foreground-subtle: #5f5f5f;
-    --color-foreground-subtlest: #8a8a8a;
-    --color-foreground-inverse: #ffffff;
-
-    --color-brand: #171717;
-    --color-brand-hover: #000000;
-    --color-brand-soft: #ececec;
-    --color-accent: #333333;
-    --color-accent-soft: #ececec;
-
-    --color-success: #15803d;
-    --color-success-soft: #e9f7ee;
-    --color-warning: #b45309;
-    --color-warning-soft: #fdf3e7;
-    --color-destructive: #dc2626;
-    --color-destructive-soft: #fdecec;
-    --color-info: #2563eb;
-    --color-info-soft: #eaf1fe;
-
-    --color-diff-added: #15803d;
-    --color-diff-added-soft: #e9f7ee;
-    --color-diff-removed: #dc2626;
-    --color-diff-removed-soft: #fdecec;
-
-    --color-tag: #ececec;
-    --color-terminal: #f8f8f8;
-    --color-user-bubble: #ececec;
-
-    --shadow-panel: 0 12px 32px rgb(0 0 0 / 0.12);
-    --shadow-soft: 0 1px 0 rgb(0 0 0 / 0.03) inset;
-  }
-
-  html[data-theme="light"] * {
-    scrollbar-color: #c4c4c4 transparent;
-  }
-
-  html[data-theme="light"] *::-webkit-scrollbar-thumb {
-    background: #c4c4c4;
-    background-clip: content-box;
-  }
-
-  html[data-theme="light"] *:focus-visible {
-    outline-color: rgb(0 0 0 / 0.3);
-  }
-
   * {
     border-color: var(--color-border);
   }
@@ -171,6 +436,11 @@
     text-rendering: optimizeLegibility;
   }
 
+  #root {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
   button,
   input,
   textarea,
@@ -184,35 +454,29 @@
   }
 
   ::selection {
-    background: rgb(255 255 255 / 0.16);
+    background: var(--color-terminal-selection);
     color: var(--color-foreground);
+  }
+
+  /* ZCode owns focus styling at component level; no global outline. */
+  *:focus,
+  *:focus-visible {
+    outline: none !important;
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: #3a3a3a transparent;
+    scrollbar-color: var(--color-border) transparent;
   }
 
-  *::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+  .terminal-xterm-shell .xterm-viewport {
+    scrollbar-width: none;
   }
 
-  *::-webkit-scrollbar-thumb {
-    background: #3a3a3a;
-    border: 3px solid transparent;
-    border-radius: 999px;
-    background-clip: content-box;
-  }
-
-  *::-webkit-scrollbar-thumb:hover {
-    background: #4a4a4a;
-    background-clip: content-box;
-  }
-
-  *:focus-visible {
-    outline: 1px solid rgb(255 255 255 / 0.35);
-    outline-offset: 1px;
+  .terminal-xterm-shell .xterm-viewport::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 }
 
@@ -233,6 +497,13 @@
     text-wrap: pretty;
   }
 
+  .text-wrap-phrase {
+    overflow-wrap: break-word;
+    word-break: normal;
+    line-break: strict;
+    text-wrap: pretty;
+  }
+
   .hairline {
     box-shadow: var(--shadow-soft);
   }
@@ -243,6 +514,12 @@
 
   .scrollbar-none::-webkit-scrollbar {
     display: none;
+  }
+
+  .panel-frame {
+    border-radius: var(--workspace-panel-radius);
+    border: 0.5px solid var(--color-border);
+    background: var(--color-background);
   }
 }
 
