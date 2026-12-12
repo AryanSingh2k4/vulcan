@@ -11,7 +11,10 @@ export function normalizeUiFontSize(value: unknown): number {
 
 export function readStoredUiFontSize(): number {
   try {
-    const stored = Number(window.localStorage.getItem(UI_FONT_SIZE_STORAGE_KEY))
+    const raw = window.localStorage.getItem(UI_FONT_SIZE_STORAGE_KEY)
+    // `Number(null)` is 0, which used to clamp a fresh profile down to 10px.
+    if (raw === null || raw.trim() === "") return DEFAULT_UI_FONT_SIZE
+    const stored = Number(raw)
     return normalizeUiFontSize(Number.isFinite(stored) ? stored : undefined)
   } catch {
     return DEFAULT_UI_FONT_SIZE
