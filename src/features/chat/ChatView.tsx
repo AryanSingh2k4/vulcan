@@ -27,6 +27,10 @@ export function ChatView() {
   const activeTaskId = useVulcanStore((state) => state.activeTaskId)
   const messagesByTask = useVulcanStore((state) => state.messages)
   const sendMessage = useVulcanStore((state) => state.sendMessage)
+  const engine = useVulcanStore((state) => state.engine)
+  const engineError = useVulcanStore((state) => state.engineError)
+  const engineBusy = useVulcanStore((state) => state.engineBusy)
+  const bootstrapEngine = useVulcanStore((state) => state.bootstrapEngine)
   const scrollRef = useRef<HTMLDivElement>(null)
   const followingRef = useRef(true)
 
@@ -77,10 +81,29 @@ export function ChatView() {
   ])
 
   if (!task) {
+    const offline = !engine.connected
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+      <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
         <VulcanMark size="xl" />
-        <p className="text-ui-sm text-foreground-subtle">Create a task to get started.</p>
+        <h2 className="mt-2 text-ui-lg font-medium text-foreground">
+          {engineBusy ? "Starting the engine…" : offline ? "Engine offline" : "No task selected"}
+        </h2>
+        <p className="max-w-md text-ui-sm leading-5 text-foreground-subtle">
+          {engineBusy
+            ? "Vulcan is starting its private OpenCode engine."
+            : offline
+              ? (engineError ?? "The isolated OpenCode engine is not running.")
+              : "Create a task to get started."}
+        </p>
+        {!engineBusy && offline ? (
+          <button
+            type="button"
+            onClick={() => void bootstrapEngine()}
+            className="mt-3 rounded-lg border border-border bg-surface px-3 py-1.5 text-ui-sm text-foreground transition-colors hover:bg-surface-hover"
+          >
+            Retry connection
+          </button>
+        ) : null}
       </div>
     )
   }

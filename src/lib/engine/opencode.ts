@@ -206,6 +206,21 @@ function basicAuthHeader(password: string): string {
   }
 }
 
+/** Fast reachability probe used before creating the SDK client. */
+export async function probeConnection(connection: EngineConnection): Promise<boolean> {
+  try {
+    const response = await fetch(`${connection.baseUrl}/api/info`, {
+      headers: connection.password
+        ? { Authorization: basicAuthHeader(connection.password) }
+        : undefined,
+      signal: AbortSignal.timeout(1500),
+    })
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
 /**
  * Creates an SDK client for a connection.
  *

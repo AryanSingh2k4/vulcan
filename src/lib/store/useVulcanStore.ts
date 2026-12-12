@@ -1,14 +1,5 @@
 import { create } from "zustand"
-import {
-  diffsByTask,
-  messagesByTask,
-  modelOptions,
-  needs as initialNeeds,
-  plansByTask,
-  tasks as initialTasks,
-  terminalByTask,
-  workspaces as initialWorkspaces,
-} from "../data/mock"
+import { modelOptions } from "../data/mock"
 import type {
   AgentChoice,
   Approval,
@@ -36,6 +27,7 @@ import {
   listModels,
   listSessions,
   prompt as promptSession,
+  probeConnection,
   replyPermission,
   sessionDiff,
   startLocalEngine,
@@ -162,7 +154,7 @@ function mapSessionTask(session: any, workspaceId: string, directory: string): T
     goal: session.title?.trim() || "Private Vulcan session",
     status: sessionStatus(session),
     agent: session.agent ?? "build",
-    model: session.model?.id ?? modelOptions[0].id,
+    model: session.model?.id ?? "",
     progress: 0.5,
     elapsed: "",
     cost: session.cost ?? 0,
@@ -531,30 +523,25 @@ function handleEngineEvent(event: any) {
 
 export const useVulcanStore = create<VulcanState>((set, get) => ({
   view: "task",
-  activeTaskId: "auth-refresh",
+  activeTaskId: "",
   workbenchOpen: true,
   workbenchTab: "launcher",
   sidebarOpen: true,
   terminalOpen: false,
-  history: ["auth-refresh"],
-  historyIndex: 0,
+  history: [],
+  historyIndex: -1,
   commandOpen: false,
   model: modelOptions[0].id,
   modelProvider: "mock",
-  models: modelOptions.map((option) => ({
-    id: option.id,
-    providerID: "mock",
-    label: option.label,
-    provider: option.provider,
-  })),
+  models: [],
   agents: [],
-  tasks: initialTasks,
-  workspaces: initialWorkspaces,
-  needs: initialNeeds,
-  messages: messagesByTask,
-  plans: plansByTask,
-  diffs: diffsByTask,
-  terminals: terminalByTask,
+  tasks: [],
+  workspaces: [],
+  needs: [],
+  messages: {},
+  plans: {},
+  diffs: {},
+  terminals: {},
   engine: { connected: false, mode: "mock" },
   engineBusy: false,
   engineError: null,
@@ -622,6 +609,11 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       model: choice?.id ?? model,
       modelProvider: choice?.providerID ?? "mock",
     })
+    try {
+      window.localStorage.setItem("vulcan:model", choice?.id ?? model)
+    } catch {
+      // Preference persistence is best-effort.
+    }
     if (!liveClient || !choice || choice.providerID === "mock") return
     const task = get().tasks.find((item) => item.id === get().activeTaskId)
     if (!task?.sessionId) return
@@ -640,8 +632,19 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
     try {
       const connection = await startLocalEngine()
       if (!connection) {
-        set({ engineBusy: false, engine: { connected: false, mode: "mock" } })
+        set({
+          engineBusy: false,
+          engine: { connected: false, mode: "mock" },
+          engineError:
+            "No engine is configured. Start the desktop app or set VITE_OPENCODE_URL.",
+        })
         return
+      }
+
+      if (!(await probeConnection(connection))) {
+        throw new Error(
+          `The isolated OpenCode engine is not reachable at ${connection.baseUrl}.`,
+        )
       }
 
       const client = await createClient(connection)
@@ -707,10 +710,24 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       )
       const active = tasks[0]
       const activeSession = sessions[0]
+      const withFreeHint = (model: ModelChoice) =>
+        /free/i.test(model.label) || /free/i.test(model.id)
+      const storedModelId = (() => {
+        try {
+          return window.localStorage.getItem("vulcan:model")
+        } catch {
+          return null
+        }
+      })()
       const selectedModel =
-        models.find((model) => model.id === active.model) ?? models[0]
+        (storedModelId ? models.find((model) => model.id === storedModelId) : undefined) ??
+        (activeSession.model?.id
+          ? models.find((model) => model.id === activeSession.model.id)
+          : undefined) ??
+        models.find(withFreeHint) ??
+        models[0]
 
-      if (selectedModel && !activeSession.model) {
+      if (selectedModel && activeSession.model?.id !== selectedModel.id) {
         await switchModel(client, activeSession.id, {
           id: selectedModel.id,
           providerID: selectedModel.providerID,
@@ -772,6 +789,13 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
         engineBusy: false,
         engine: { connected: false, mode: "mock" },
         engineError: error instanceof Error ? error.message : String(error),
+        tasks: [],
+        workspaces: [],
+        needs: [],
+        messages: {},
+        plans: {},
+        diffs: {},
+        terminals: {},
       })
     }
   },
@@ -972,14 +996,16 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
           const location = await liveClient.location.get()
           const directory = location?.directory ?? ""
           const session = await createSession(liveClient, directory, title)
-          const workspace = get().workspaces.find((item) => item.id === "live")
+          const workspace = get().workspaces.find((item) => item.path === directory)
           const task = mapSessionTask(
             session,
-            workspace?.id ?? "live",
+            workspace?.id ?? `live:${directory}`,
             directory,
           )
           set((state) => ({
             tasks: [task, ...state.tasks],
+            history: [...state.history, task.id],
+            historyIndex: state.history.length,
             messages: {
               ...state.messages,
               [task.id]: [
@@ -1005,47 +1031,6 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       return
     }
 
-    const taskId = id()
-    const newTask: Task = {
-      id: taskId,
-      workspaceId: "acme-web",
-      title,
-      goal: title,
-      status: "running",
-      agent: "Builder",
-      model: get().model,
-      progress: 0.04,
-      elapsed: "0s",
-      cost: 0,
-      tokens: 0,
-      updatedAt: new Date().toISOString(),
-    }
-    set((state) => ({
-      tasks: [newTask, ...state.tasks],
-      messages: {
-        ...state.messages,
-        [taskId]: [
-          {
-            id: id(),
-            role: "assistant",
-            content:
-              "I’m ready. Describe the outcome you want and I’ll start by inspecting the workspace, then lay out a short plan before touching files.",
-            createdAt: new Date().toISOString(),
-          },
-        ],
-      },
-      plans: {
-        ...state.plans,
-        [taskId]: [
-          { id: id(), title: "Inspect the workspace and relevant files", status: "pending" },
-          { id: id(), title: "Confirm the approach", status: "pending" },
-          { id: id(), title: "Implement and verify", status: "pending" },
-        ],
-      },
-      diffs: { ...state.diffs, [taskId]: [] },
-      terminals: { ...state.terminals, [taskId]: [] },
-      activeTaskId: taskId,
-      view: "task",
-    }))
+    set({ engineError: "The isolated OpenCode engine is not connected." })
   },
 }))
