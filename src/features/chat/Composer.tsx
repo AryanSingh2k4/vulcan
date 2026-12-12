@@ -1,4 +1,4 @@
-import { ArrowUp, Paperclip, Plus, ShieldCheck, Square } from "lucide-react"
+import { ArrowUp, ChevronDown, Plus, ShieldAlert, ShieldCheck, Square } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Tooltip } from "../../components/ui/tooltip"
 import type { Task } from "../../lib/data/types"
@@ -13,12 +13,13 @@ export function Composer({ task }: { task: Task }) {
   const [askBefore, setAskBefore] = useState(true)
   const ref = useRef<HTMLTextAreaElement>(null)
   const running = task.status === "running"
+  const showStop = running && value.trim().length === 0
 
   useEffect(() => {
     const element = ref.current
     if (!element) return
     element.style.height = "0px"
-    element.style.height = `${Math.min(200, element.scrollHeight)}px`
+    element.style.height = `${Math.min(160, element.scrollHeight)}px`
   }, [value])
 
   function submit() {
@@ -29,80 +30,104 @@ export function Composer({ task }: { task: Task }) {
   }
 
   return (
-    <div className="px-6 pb-4 pt-2">
-      <div className="mx-auto w-full max-w-[720px]">
-        <div className="rounded-2xl border border-border bg-card p-2.5 transition-colors focus-within:border-border-strong">
-          <textarea
-            ref={ref}
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                submit()
-              }
-              if (event.key === "Escape") event.currentTarget.blur()
-            }}
-            rows={1}
-            placeholder="Ask for follow-up changes"
-            className="max-h-[200px] min-h-[44px] w-full resize-none bg-transparent px-1.5 pb-2 pt-1 text-ui-base leading-6 text-foreground outline-none placeholder:text-foreground-subtlest"
-          />
-
-          <div className="flex items-center gap-1">
-            <Tooltip content="Attach">
-              <button
-                aria-label="Attach"
-                className="grid size-7 place-items-center rounded-md text-foreground-subtlest transition-colors hover:bg-surface-hover hover:text-foreground-subtle"
-              >
-                <Plus className="size-4" />
-              </button>
-            </Tooltip>
-
-            <button
-              onClick={() => setAskBefore((current) => !current)}
+    <div className="sticky bottom-0 z-20 w-full shrink-0">
+      <div className="mx-auto w-full max-w-[1152px] px-4 pb-4 pt-2">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            submit()
+          }}
+        >
+          <div className="chat-composer-input-surface relative w-full">
+            <div
               className={cn(
-                "flex h-7 items-center gap-1.5 rounded-md px-1.5 text-ui-xs transition-colors",
-                askBefore
-                  ? "text-foreground-subtle hover:bg-surface-hover hover:text-foreground"
-                  : "text-foreground-subtlest hover:bg-surface-hover hover:text-foreground-subtle",
+                "relative flex flex-col gap-3 overflow-hidden rounded-2xl border-[0.5px] border-input-border bg-input p-3",
+                "shadow-(--shadow-composer-soft) transition-colors",
+                "hover:border-input-border-hover focus-within:border-input-border-focused focus-within:bg-input-focused",
               )}
             >
-              <ShieldCheck className="size-3.5" />
-              {askBefore ? "Ask before changes" : "Full access"}
-            </button>
+              <textarea
+                ref={ref}
+                value={value}
+                rows={1}
+                onChange={(event) => setValue(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault()
+                    submit()
+                  }
+                  if (event.key === "Escape") event.currentTarget.blur()
+                }}
+                placeholder={
+                  running
+                    ? "Keep typing to queue follow-up changes"
+                    : "Ask for follow-up changes"
+                }
+                className="max-h-40 min-h-10 w-full resize-none overflow-y-auto bg-transparent text-ui-base leading-5 text-foreground outline-none placeholder:text-foreground-subtlest"
+              />
 
-            <div className="ml-auto flex items-center gap-1">
-              <ModelPicker compact />
-              {running && (
-                <Tooltip content="Stop">
+              <div className="flex items-end gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-1">
+                  <Tooltip content="Attach files or add context">
+                    <button
+                      type="button"
+                      aria-label="Attach"
+                      className="grid size-7 shrink-0 place-items-center rounded-lg text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground"
+                    >
+                      <Plus className="size-4" />
+                    </button>
+                  </Tooltip>
+
                   <button
-                    aria-label="Stop this run"
-                    onClick={() => stopTask(task.id)}
-                    className="grid size-7 place-items-center rounded-md text-foreground-subtlest transition-colors hover:bg-surface-hover hover:text-destructive"
+                    type="button"
+                    onClick={() => setAskBefore((current) => !current)}
+                    aria-label={askBefore ? "Ask before changes" : "Full access"}
+                    className={cn(
+                      "group/mode flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-ui-base transition-colors hover:bg-hover",
+                      askBefore ? "text-icon-blue" : "text-warning",
+                    )}
                   >
-                    <Square className="size-3 fill-current" />
+                    {askBefore ? (
+                      <ShieldCheck className="size-4" />
+                    ) : (
+                      <ShieldAlert className="size-4" />
+                    )}
+                    <span className="truncate">
+                      {askBefore ? "Ask before changes" : "Full access"}
+                    </span>
+                    <ChevronDown className="size-3.5 text-foreground-subtle" />
                   </button>
-                </Tooltip>
-              )}
-              <button
-                aria-label="Send message"
-                onClick={submit}
-                disabled={!value.trim()}
-                className="grid size-7 place-items-center rounded-full bg-brand text-foreground-inverse transition-colors hover:bg-brand-hover disabled:cursor-default disabled:bg-tag disabled:text-foreground-subtlest"
-              >
-                <ArrowUp className="size-4" strokeWidth={2.2} />
-              </button>
+                </div>
+
+                <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">
+                  <ModelPicker compact />
+
+                  {showStop ? (
+                    <Tooltip content="Stop">
+                      <button
+                        type="button"
+                        aria-label="Stop this run"
+                        onClick={() => stopTask(task.id)}
+                        className="grid size-7 place-items-center rounded-full bg-secondary text-foreground transition-colors hover:bg-secondary/80"
+                      >
+                        <Square className="size-4 fill-current" />
+                      </button>
+                    </Tooltip>
+                  ) : (
+                    <button
+                      type="submit"
+                      aria-label="Send message"
+                      disabled={!value.trim()}
+                      className="grid size-7 place-items-center rounded-full bg-brand text-foreground-inverse transition-colors hover:bg-brand/80 disabled:cursor-default disabled:bg-tag disabled:text-foreground-subtlest"
+                    >
+                      <ArrowUp className="size-4" strokeWidth={2.2} />
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-
-        <div className="mt-1.5 flex items-center justify-between px-1 text-ui-2xs text-foreground-subtlest">
-          <span className="flex items-center gap-1">
-            <Paperclip className="size-3" />
-            Drop files or @ mention a path
-          </span>
-          <span>Enter to send · Shift+Enter for newline</span>
-        </div>
+        </form>
       </div>
     </div>
   )
