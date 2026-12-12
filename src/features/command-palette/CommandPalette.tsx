@@ -1,0 +1,367 @@
+import type { KeyboardEvent } from "react"
+import { useEffect, useRef, useState } from "react"
+import type { LucideIcon } from "lucide-react"
+import {
+  ArrowDown,
+  ArrowUp,
+  CornerDownLeft,
+  Cpu,
+  GitCompareArrows,
+  Inbox,
+  ListTree,
+  PanelRight,
+  Plus,
+  Search,
+  Settings,
+  SquareTerminal,
+  X,
+} from "lucide-react"
+import { Kbd } from "../../components/ui/kbd"
+import { modelOptions } from "../../lib/data/mock"
+import { useVulcanStore } from "../../lib/store/useVulcanStore"
+import { cn } from "../../lib/utils"
+
+interface Command {
+  id: string
+  label: string
+  group: string
+  hint: string
+  icon: LucideIcon
+  keywords?: string
+  detail?: string
+  run: () => void
+}
+
+interface CommandPaletteProps {
+  open: boolean
+  onClose: () => void
+}
+
+const optionId = (id: string) => `vulcan-command-${id}`
+
+export function CommandPalette({ open, onClose }: CommandPaletteProps) {
+  if (!open) return null
+  return <PaletteDialog onClose={onClose} />
+}
+
+function PaletteDialog({ onClose }: { onClose: () => void }) {
+  const setView = useVulcanStore((state) => state.setView)
+  const setWorkbenchTab = useVulcanStore((state) => state.setWorkbenchTab)
+  const toggleWorkbench = useVulcanStore((state) => state.toggleWorkbench)
+  const createTask = useVulcanStore((state) => state.createTask)
+  const setModel = useVulcanStore((state) => state.setModel)
+  const model = useVulcanStore((state) => state.model)
+
+  const inputRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const [query, setQuery] = useState("")
+  const [activeIndex, setActiveIndex] = useState(0)
+
+  const modelIndex = Math.max(
+    0,
+    modelOptions.findIndex((option) => option.id === model),
+  )
+  const nextModel = modelOptions[(modelIndex + 1) % modelOptions.length]
+
+  const commands: Command[] = [
+    {
+      id: "new-task",
+      label: "New task",
+      group: "Actions",
+      hint: "⌘N",
+      icon: Plus,
+      keywords: "create start new workspace untitled agent",
+      run: () => createTask("Untitled task"),
+    },
+    {
+      id: "needs",
+      label: "Open Needs you",
+      group: "Actions",
+      hint: "⌘⇧N",
+      icon: Inbox,
+      keywords: "inbox approvals attention review questions failed stalled",
+      run: () => setView("needs"),
+    },
+    {
+      id: "toggle-workbench",
+      label: "Toggle workbench",
+      group: "Workbench",
+      hint: "⌘B",
+      icon: PanelRight,
+      keywords: "sidebar panel hide show collapse expand",
+      run: toggleWorkbench,
+    },
+    {
+      id: "plan",
+      label: "Show Plan",
+      group: "Workbench",
+      hint: "⌘1",
+      icon: ListTree,
+      keywords: "steps roadmap progress plan",
+      run: () => setWorkbenchTab("plan"),
+    },
+    {
+      id: "changes",
+      label: "Show Changes",
+      group: "Workbench",
+      hint: "⌘2",
+      icon: GitCompareArrows,
+      keywords: "diff patch files changes",
+      run: () => setWorkbenchTab("changes"),
+    },
+    {
+      id: "terminal",
+      label: "Show Terminal",
+      group: "Workbench",
+      hint: "⌘3",
+      icon: SquareTerminal,
+      keywords: "shell console command output terminal",
+      run: () => setWorkbenchTab("terminal"),
+    },
+    {
+      id: "switch-model",
+      label: "Switch model",
+      group: "System",
+      hint: "⌘M",
+      icon: Cpu,
+      detail: `Next: ${nextModel.label}`,
+      keywords: `model switch cycle ${model} ${nextModel.label} ${nextModel.provider}`,
+      run: () => setModel(nextModel.id),
+    },
+    {
+      id: "settings",
+      label: "Settings",
+      group: "System",
+      hint: "⌘,",
+      icon: Settings,
+      keywords: "preferences config appearance engine providers permissions about",
+      run: () => setView("settings"),
+    },
+    {
+      id: "close",
+      label: "Close",
+      group: "System",
+      hint: "Esc",
+      icon: X,
+      keywords: "dismiss exit close palette",
+      run: onClose,
+    },
+  ]
+
+  const needle = query.trim().toLowerCase()
+  const filtered = needle
+    ? commands.filter((command) =>
+        [command.label, command.group, command.keywords ?? "", command.detail ?? ""]
+          .join(" ")
+          .toLowerCase()
+          .includes(needle),
+      )
+    : commands
+
+  const groups: Array<{ name: string; items: Array<{ command: Command; index: number }> }> = []
+  filtered.forEach((command, index) => {
+    const last = groups[groups.length - 1]
+    if (last && last.name === command.group) {
+      last.items.push({ command, index })
+    } else {
+      groups.push({ name: command.group, items: [{ command, index }] })
+    }
+  })
+
+  const boundedIndex = filtered.length > 0 ? Math.min(activeIndex, filtered.length - 1) : 0
+  const activeCommand = filtered[boundedIndex]
+
+  const runCommand = (command: Command) => {
+    command.run()
+    if (command.id !== "close") onClose()
+  }
+
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [])
+
+  useEffect(() => {
+    const node = listRef.current?.querySelector<HTMLElement>(
+      `[data-index="${boundedIndex}"]`,
+    )
+    node?.scrollIntoView({ block: "nearest" })
+  }, [boundedIndex, query])
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault()
+      event.stopPropagation()
+      onClose()
+      return
+    }
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault()
+      if (filtered.length > 0) {
+        setActiveIndex((boundedIndex + 1) % filtered.length)
+      }
+      return
+    }
+
+    if (event.key === "ArrowUp") {
+      event.preventDefault()
+      if (filtered.length > 0) {
+        setActiveIndex((boundedIndex - 1 + filtered.length) % filtered.length)
+      }
+      return
+    }
+
+    if (event.key === "Home") {
+      event.preventDefault()
+      setActiveIndex(0)
+      return
+    }
+
+    if (event.key === "End") {
+      event.preventDefault()
+      setActiveIndex(Math.max(0, filtered.length - 1))
+      return
+    }
+
+    if (event.key === "Enter") {
+      event.preventDefault()
+      if (activeCommand) {
+        event.stopPropagation()
+        runCommand(activeCommand)
+      }
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex animate-vulcan-fade-in items-start justify-center bg-background/75 px-4 pt-[12vh] backdrop-blur-[2px]"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+      onKeyDown={handleKeyDown}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        className="w-full max-w-[620px] animate-vulcan-slide-up overflow-hidden rounded-2xl border border-border-strong bg-popover shadow-panel transition-colors focus-within:border-brand/40"
+      >
+        <div className="flex h-14 items-center gap-3 border-b border-border px-4">
+          <Search className="size-4 shrink-0 text-foreground-subtlest" aria-hidden="true" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setActiveIndex(0)
+            }}
+            role="combobox"
+            aria-label="Search commands"
+            aria-expanded="true"
+            aria-controls="vulcan-command-list"
+            aria-autocomplete="list"
+            aria-haspopup="listbox"
+            aria-activedescendant={activeCommand ? optionId(activeCommand.id) : undefined}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Type a command or search…"
+            className="h-full min-w-0 flex-1 bg-transparent text-ui-base text-foreground caret-brand outline-none placeholder:text-foreground-subtlest focus-visible:outline-none"
+          />
+          <Kbd>Esc</Kbd>
+        </div>
+
+        <div
+          ref={listRef}
+          id="vulcan-command-list"
+          role="listbox"
+          aria-label="Commands"
+          className="max-h-[min(60vh,26rem)] overflow-y-auto p-2"
+        >
+          {groups.length === 0 ? (
+            <div className="px-4 py-10 text-center">
+              <p className="text-ui-sm text-foreground-subtle">No commands found</p>
+              <p className="mt-1 text-ui-xs text-foreground-subtlest">
+                Try “new task”, “changes”, or “settings”.
+              </p>
+            </div>
+          ) : (
+            groups.map((group) => (
+              <div key={group.name} role="group" aria-label={group.name}>
+                <div className="px-2 pb-1 pt-2.5 text-ui-2xs font-medium uppercase tracking-[0.14em] text-foreground-subtlest">
+                  {group.name}
+                </div>
+                {group.items.map(({ command, index }) => {
+                  const active = index === boundedIndex
+                  const Icon = command.icon
+                  return (
+                    <div
+                      key={command.id}
+                      id={optionId(command.id)}
+                      role="option"
+                      aria-selected={active}
+                      data-index={index}
+                      onMouseMove={() => setActiveIndex(index)}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => runCommand(command)}
+                      className={cn(
+                        "flex cursor-pointer select-none items-center gap-3 rounded-lg px-2.5 py-2 transition-colors",
+                        active
+                          ? "bg-surface-active text-foreground"
+                          : "text-foreground-subtle hover:bg-surface-hover",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "flex size-7 shrink-0 items-center justify-center rounded-md border bg-surface",
+                          active
+                            ? "border-brand/30 text-accent"
+                            : "border-border text-foreground-subtle",
+                        )}
+                      >
+                        <Icon className="size-4" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-ui-base">{command.label}</span>
+                      {command.detail ? (
+                        <span className="max-w-[45%] truncate text-ui-xs text-foreground-subtlest">
+                          {command.detail}
+                        </span>
+                      ) : null}
+                      <Kbd className="shrink-0">{command.hint}</Kbd>
+                    </div>
+                  )
+                })}
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="flex items-center justify-between gap-4 border-t border-border px-4 py-2.5 text-ui-xs text-foreground-subtlest">
+          <span>
+            {filtered.length} {filtered.length === 1 ? "command" : "commands"}
+          </span>
+          <span className="flex items-center gap-3">
+            <span className="flex items-center gap-1">
+              <Kbd>
+                <ArrowUp className="size-3" aria-hidden="true" />
+                <span className="sr-only">Up</span>
+              </Kbd>
+              <Kbd>
+                <ArrowDown className="size-3" aria-hidden="true" />
+                <span className="sr-only">Down</span>
+              </Kbd>
+              <span className="ml-1">navigate</span>
+            </span>
+            <span className="flex items-center gap-1">
+              <Kbd>
+                <CornerDownLeft className="size-3" aria-hidden="true" />
+                <span className="sr-only">Enter</span>
+              </Kbd>
+              <span className="ml-1">run</span>
+            </span>
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+}

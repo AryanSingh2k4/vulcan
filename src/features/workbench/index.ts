@@ -1,0 +1,6 @@
+export { Workbench } from "./Workbench"
+export { PlanPanel } from "./PlanPanel"
+export { TasksPanel } from "./TasksPanel"
+export { ChangesPanel } from "./ChangesPanel"
+export { TerminalPanel } from "./TerminalPanel"
+export { DiffView } from "./DiffView"
