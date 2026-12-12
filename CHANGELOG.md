@@ -5,6 +5,19 @@ All notable changes to Vulcan are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-13
+
+### Fixed
+
+- Existing 10px UI font sizes are migrated to 14px, and the minimum is now
+  12px, so the earlier default bug cannot leave a profile illegible.
+- The window controls are always reachable: the header renders even when no
+  task exists.
+- The engine is placed in a Windows job object, so it is reaped with the app
+  even after a crash or force-quit instead of leaving port 4319 occupied.
+- Engine start failures show the real reason with expandable details instead of
+  a generic offline line.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
@@ -37,13 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A fresh profile started at 10px because an absent font-size value parsed as
-  zero. Existing 10px values are migrated to 14px, and the minimum is 12px.
-- The window controls are always reachable: the header now renders even when no
-  task exists.
-- The engine is placed in a Windows job object, so it is reaped with the app
-  even after a crash or force-quit instead of leaving port 4319 occupied.
-- Engine start failures show the real reason with expandable details instead of
-  a generic offline line.
+  zero; it now starts at 14px.
 - The app no longer shows seeded mock tasks while the engine is offline. It
   fails fast and offers a retry instead.
 - Model selection prefers the saved model and a free catalog entry, never a
