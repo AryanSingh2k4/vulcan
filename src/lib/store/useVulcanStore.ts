@@ -66,6 +66,10 @@ interface VulcanState {
   activeTaskId: string
   workbenchOpen: boolean
   workbenchTab: WorkbenchTab
+  sidebarOpen: boolean
+  terminalOpen: boolean
+  history: string[]
+  historyIndex: number
   commandOpen: boolean
   model: string
   modelProvider: string
@@ -88,6 +92,12 @@ interface VulcanState {
   toggleWorkbench: () => void
   setWorkbenchOpen: (open: boolean) => void
   setWorkbenchTab: (tab: WorkbenchTab) => void
+  setSidebarOpen: (open: boolean) => void
+  toggleSidebar: () => void
+  setTerminalOpen: (open: boolean) => void
+  toggleTerminal: () => void
+  goBack: () => void
+  goForward: () => void
   setCommandOpen: (open: boolean) => void
   setModel: (model: string) => void
   setEngine: (engine: EngineStatus) => void
@@ -524,6 +534,10 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
   activeTaskId: "auth-refresh",
   workbenchOpen: true,
   workbenchTab: "launcher",
+  sidebarOpen: true,
+  terminalOpen: false,
+  history: ["auth-refresh"],
+  historyIndex: 0,
   commandOpen: false,
   model: modelOptions[0].id,
   modelProvider: "mock",
@@ -549,13 +563,22 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
   setView: (view) => set({ view }),
 
   openTask: (taskId) => {
-    set((state) => ({
-      view: "task",
-      activeTaskId: taskId,
-      tasks: state.tasks.map((task) =>
-        task.id === taskId ? { ...task, unread: 0 } : task,
-      ),
-    }))
+    set((state) => {
+      const current = state.history[state.historyIndex]
+      const history =
+        current === taskId
+          ? state.history
+          : [...state.history.slice(0, state.historyIndex + 1), taskId]
+      return {
+        view: "task",
+        activeTaskId: taskId,
+        history,
+        historyIndex: current === taskId ? state.historyIndex : history.length - 1,
+        tasks: state.tasks.map((task) =>
+          task.id === taskId ? { ...task, unread: 0 } : task,
+        ),
+      }
+    })
     if (!liveClient) return
     const task = get().tasks.find((item) => item.id === taskId)
     if (!task?.sessionId) return
@@ -576,6 +599,22 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
   toggleWorkbench: () => set((state) => ({ workbenchOpen: !state.workbenchOpen })),
   setWorkbenchOpen: (open) => set({ workbenchOpen: open }),
   setWorkbenchTab: (tab) => set({ workbenchTab: tab, workbenchOpen: true }),
+  setSidebarOpen: (open) => set({ sidebarOpen: open }),
+  toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+  setTerminalOpen: (open) => set({ terminalOpen: open }),
+  toggleTerminal: () => set((state) => ({ terminalOpen: !state.terminalOpen })),
+  goBack: () =>
+    set((state) => {
+      if (state.historyIndex <= 0) return state
+      const index = state.historyIndex - 1
+      return { historyIndex: index, activeTaskId: state.history[index], view: "task" }
+    }),
+  goForward: () =>
+    set((state) => {
+      if (state.historyIndex >= state.history.length - 1) return state
+      const index = state.historyIndex + 1
+      return { historyIndex: index, activeTaskId: state.history[index], view: "task" }
+    }),
   setCommandOpen: (open) => set({ commandOpen: open }),
   setModel: (model) => {
     const choice = get().models.find((item) => item.id === model) ?? get().models[0]

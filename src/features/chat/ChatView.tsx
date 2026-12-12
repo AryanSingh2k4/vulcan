@@ -3,7 +3,6 @@ import { useEffect, useRef } from "react"
 import { VulcanMark } from "../../components/brand/VulcanMark"
 import { taskTemplates } from "../../lib/data/mock"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
-import { TaskHeader } from "../layout/TaskHeader"
 import { Composer } from "./Composer"
 import { MessageItem } from "./MessageItem"
 
@@ -43,8 +42,6 @@ export function ChatView() {
 
   return (
     <div className="flex h-full min-w-0 flex-col">
-      <TaskHeader task={task} />
-
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[760px] px-6 py-5">
           {messages.length === 0 ? (

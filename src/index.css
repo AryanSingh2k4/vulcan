@@ -47,6 +47,8 @@
   --color-brand: #ffffff;
   --color-resize-handle: #38bdf8;
   --color-workspace-admission-unread: #38bdf8;
+  --color-icon-blue: #80beff;
+  --color-icon-purple: #a888f2;
   --color-accent: #001d3d;
   --color-find-highlight: #542500;
   --color-find-highlight-active: #ff8a30;
@@ -225,6 +227,8 @@ html[data-theme="light"] {
   --color-brand: #000000;
   --color-resize-handle: #0ea5e9;
   --color-workspace-admission-unread: #0ea5e9;
+  --color-icon-blue: #0066dd;
+  --color-icon-purple: #9e77ed;
   --color-accent: #ebf4ff;
   --color-find-highlight: #fff4eb;
   --color-find-highlight-active: #ffb26b;
