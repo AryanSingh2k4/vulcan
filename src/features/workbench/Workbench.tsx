@@ -97,7 +97,7 @@ export function Workbench() {
           <div
             role="tablist"
             aria-label="Workbench sections"
-            className="flex min-w-0 flex-1 items-center gap-0.5"
+            className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto pr-1 scrollbar-none"
             onKeyDown={handleTabKeyDown}
           >
             {TABS.map((tab) => {
@@ -115,7 +115,7 @@ export function Workbench() {
                   tabIndex={active ? 0 : -1}
                   onClick={() => setWorkbenchTab(tab.id)}
                   className={cn(
-                    "inline-flex h-7 max-w-39 min-w-0 flex-none shrink-0 items-center justify-start gap-1 overflow-hidden whitespace-nowrap rounded-lg border border-transparent px-2 text-ui-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused",
+                    "inline-flex h-7 max-w-39 min-w-15 flex-none shrink-0 items-center justify-start gap-1 overflow-hidden whitespace-nowrap rounded-lg border border-transparent px-2 text-ui-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused",
                     active
                       ? "bg-selected text-foreground"
                       : "text-foreground-subtle hover:bg-hover hover:text-foreground",
