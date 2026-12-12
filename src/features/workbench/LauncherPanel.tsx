@@ -31,7 +31,8 @@ const rows: LauncherRow[] = [
     title: "Files",
     description: "Browse and open workspace files.",
     icon: Folder,
-    available: false,
+    tab: "files",
+    available: true,
   },
   {
     id: "browser",

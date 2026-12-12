@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from "react"
 import {
+  Folder,
   GitCompareArrows,
   Globe2,
   ListChecks,
@@ -15,6 +16,7 @@ import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
 import { ChangesPanel } from "./ChangesPanel"
 import { BrowserPanel } from "./browser/BrowserPanel"
+import { FilesPanel } from "./files"
 import { LauncherPanel } from "./LauncherPanel"
 import { PlanPanel } from "./PlanPanel"
 import { TasksPanel } from "./TasksPanel"
@@ -26,6 +28,7 @@ const TABS = [
   { id: "changes", label: "Diff", icon: GitCompareArrows },
   { id: "terminal", label: "Terminal", icon: SquareTerminal },
   { id: "browser", label: "Browser", icon: Globe2 },
+  { id: "files", label: "Files", icon: Folder },
 ] as const
 
 export function Workbench() {
@@ -179,6 +182,7 @@ export function Workbench() {
           <TerminalPanel lines={lines} cwd={cwd} />
         ) : null}
         {workbenchTab === "browser" ? <BrowserPanel /> : null}
+        {workbenchTab === "files" ? <FilesPanel /> : null}
       </div>
     </aside>
   )
