@@ -1,25 +1,16 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
 import { Check, ChevronDown, Package, Search } from "lucide-react"
 import { useMemo, useState } from "react"
-import { modelOptions } from "../../lib/data/mock"
-import type { ModelChoice } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
-
-const fallbackModels: ModelChoice[] = modelOptions.map((option) => ({
-  id: option.id,
-  providerID: "mock",
-  label: option.label,
-  provider: option.provider,
-}))
 
 export function ModelPicker({ compact = false }: { compact?: boolean }) {
   const model = useVulcanStore((state) => state.model)
   const models = useVulcanStore((state) => state.models)
   const setModel = useVulcanStore((state) => state.setModel)
   const [query, setQuery] = useState("")
-  const options = models.length > 0 ? models : fallbackModels
-  const selected = options.find((option) => option.id === model) ?? options[0]
+  const options = models
+  const selected = options.find((option) => option.id === model)
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -88,7 +79,9 @@ export function ModelPicker({ compact = false }: { compact?: boolean }) {
               )
             })}
             {filtered.length === 0 ? (
-              <div className="px-2 py-3 text-ui-sm text-foreground-subtle">No models found</div>
+              <div className="px-2 py-3 text-ui-sm text-foreground-subtle">
+                {options.length === 0 ? "No models available" : "No models found"}
+              </div>
             ) : null}
           </div>
         </DropdownMenu.Content>

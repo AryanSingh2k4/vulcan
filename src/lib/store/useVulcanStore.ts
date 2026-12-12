@@ -1,5 +1,4 @@
 import { create } from "zustand"
-import { modelOptions } from "../data/mock"
 import type {
   AgentChoice,
   Approval,
@@ -531,8 +530,8 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
   history: [],
   historyIndex: -1,
   commandOpen: false,
-  model: modelOptions[0].id,
-  modelProvider: "mock",
+  model: "",
+  modelProvider: "",
   models: [],
   agents: [],
   tasks: [],
@@ -604,25 +603,39 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
     }),
   setCommandOpen: (open) => set({ commandOpen: open }),
   setModel: (model) => {
-    const choice = get().models.find((item) => item.id === model) ?? get().models[0]
-    set({
-      model: choice?.id ?? model,
-      modelProvider: choice?.providerID ?? "mock",
-    })
-    try {
-      window.localStorage.setItem("vulcan:model", choice?.id ?? model)
-    } catch {
-      // Preference persistence is best-effort.
+    const previous = get()
+    const choice = previous.models.find((item) => item.id === model)
+    if (!choice) return
+
+    const remember = () => {
+      try {
+        window.localStorage.setItem("vulcan:model", choice.id)
+      } catch {
+        // Preference persistence is best-effort.
+      }
     }
-    if (!liveClient || !choice || choice.providerID === "mock") return
-    const task = get().tasks.find((item) => item.id === get().activeTaskId)
-    if (!task?.sessionId) return
+
+    const task = previous.tasks.find((item) => item.id === previous.activeTaskId)
+    if (!liveClient || !task?.sessionId) {
+      set({ model: choice.id, modelProvider: choice.providerID })
+      remember()
+      return
+    }
+
+    set({ model: choice.id, modelProvider: choice.providerID })
     void switchModel(liveClient, task.sessionId, {
       id: choice.id,
       providerID: choice.providerID,
-    }).catch((error: unknown) => {
-      set({ engineError: error instanceof Error ? error.message : String(error) })
     })
+      .then(remember)
+      .catch((error: unknown) => {
+        // The engine rejected the switch; don't keep claiming the new model.
+        set({
+          model: previous.model,
+          modelProvider: previous.modelProvider,
+          engineError: error instanceof Error ? error.message : String(error),
+        })
+      })
   },
   setEngine: (engine) => set({ engine }),
 
@@ -728,15 +741,21 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
         models[0]
 
       if (selectedModel && activeSession.model?.id !== selectedModel.id) {
-        await switchModel(client, activeSession.id, {
-          id: selectedModel.id,
-          providerID: selectedModel.providerID,
-        }).catch(() => undefined)
-        activeSession.model = {
-          id: selectedModel.id,
-          providerID: selectedModel.providerID,
+        try {
+          await switchModel(client, activeSession.id, {
+            id: selectedModel.id,
+            providerID: selectedModel.providerID,
+          })
+          activeSession.model = {
+            id: selectedModel.id,
+            providerID: selectedModel.providerID,
+          }
+          active.model = selectedModel.id
+        } catch {
+          // Keep whatever model the session actually has; never claim a switch
+          // that the engine rejected.
+          active.model = activeSession.model?.id ?? ""
         }
-        active.model = selectedModel.id
       }
 
       const loaded = await getMessages(client, active.id).catch(() => null)
@@ -764,8 +783,9 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
         engineBusy: false,
         models: models.length > 0 ? models : get().models,
         agents,
-        model: selectedModel?.id ?? active.model ?? get().model,
-        modelProvider: selectedModel?.providerID ?? "mock",
+        model: activeSession.model?.id ?? "",
+        modelProvider:
+          models.find((model) => model.id === activeSession.model?.id)?.providerID ?? "",
         engine: {
           connected: true,
           mode: "opencode",

@@ -42,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fails fast and offers a retry instead.
 - Model selection prefers the saved model and a free catalog entry, never a
   premium model by accident.
+- The composer can no longer display a model the engine did not report; a
+  mock fallback previously showed "Claude Sonnet 4.6" against a catalog that
+  only contains OpenCode gateway models.
 - Side-pane tabs scroll instead of overlapping in a narrow pane.
 - The composer collapses the model label before it collides with the
   permission chip.
