@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react"
-import { ArrowLeft, ChevronRight, Search } from "lucide-react"
+import { ArrowLeft, Search } from "lucide-react"
 import { Button } from "../../components/ui/button"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
 import { SettingsSearchDialog } from "./SettingsSearchDialog"
+import { WindowControls } from "../layout/WindowControls"
 import {
-  findSettingsGroup,
   SETTINGS_NAV_GROUPS,
   type SettingsSectionDefinition,
   type SettingsSectionId,
@@ -50,7 +50,6 @@ export function SettingsPage() {
     SETTINGS_NAV_GROUPS.flatMap((group) => group.sections).find(
       (section) => section.id === activeId,
     ) ?? SETTINGS_NAV_GROUPS[0].sections[0]
-  const activeGroup = findSettingsGroup(activeSection.groupId)
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 })
@@ -142,24 +141,8 @@ export function SettingsPage() {
       </aside>
 
       <section className="flex min-h-0 min-w-0 flex-col">
-        <div className="flex h-12 shrink-0 [app-region:drag]">
-          <nav
-            aria-label="Settings breadcrumb"
-            className="flex h-full min-w-0 items-center overflow-hidden px-2.5 lg:px-8"
-          >
-            <ol className="flex min-w-0 items-center gap-0 text-ui-base">
-              <li className="flex min-w-0 items-center">
-                <span className="truncate px-2 text-foreground-subtle">Settings</span>
-              </li>
-              <li className="flex min-w-0 items-center">
-                <ChevronRight
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 text-foreground-subtlest"
-                />
-                <span className="truncate px-2 text-foreground">{activeGroup.label}</span>
-              </li>
-            </ol>
-          </nav>
+        <div className="flex h-12 shrink-0 items-center justify-end px-2 [app-region:drag]">
+          <WindowControls />
         </div>
 
         <main
