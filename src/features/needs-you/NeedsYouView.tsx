@@ -1,6 +1,7 @@
 import { Inbox } from "lucide-react"
 import { useState } from "react"
 import { StatusDot, type DotTone } from "../../components/ui/status-dot"
+import { WindowControls } from "../layout/WindowControls"
 import type { Need, Urgency } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
@@ -62,7 +63,7 @@ export function NeedsYouView() {
 
   return (
     <section className="flex h-full min-h-0 flex-col bg-background">
-      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-border px-4">
+      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-border/50 px-4">
         <Inbox className="size-4 text-foreground-subtle" />
         <h1 className="text-ui-base font-medium text-foreground">Needs you</h1>
         <span className="font-mono text-ui-xs tabular-nums text-foreground-subtlest">
@@ -77,20 +78,21 @@ export function NeedsYouView() {
                 key={item.id}
                 onClick={() => setFilter(item.id)}
                 className={cn(
-                  "flex h-7 items-center gap-1.5 rounded-md px-2 text-ui-xs transition-colors",
+                  "flex h-7 items-center gap-1.5 rounded-full px-2.5 text-ui-base transition-colors",
                   active
-                    ? "bg-surface text-foreground"
-                    : "text-foreground-subtlest hover:bg-surface/50 hover:text-foreground-subtle",
+                    ? "bg-selected text-foreground"
+                    : "text-foreground-subtle hover:bg-hover hover:text-foreground",
                 )}
               >
                 {item.label}
-                <span className="font-mono text-ui-2xs tabular-nums opacity-70">
+                <span className="font-mono text-ui-xs tabular-nums text-foreground-subtlest">
                   {counts[item.id]}
                 </span>
               </button>
             )
           })}
         </div>
+        <WindowControls className="ml-1" />
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
