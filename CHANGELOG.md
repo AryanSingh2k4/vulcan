@@ -5,7 +5,7 @@ All notable changes to Vulcan are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-13
 
 ### Added
 
@@ -36,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A fresh profile started at 10px because an absent font-size value parsed as
+  zero; it now starts at 14px.
+- The app no longer shows seeded mock tasks while the engine is offline. It
+  fails fast and offers a retry instead.
+- Model selection prefers the saved model and a free catalog entry, never a
+  premium model by accident.
 - Side-pane tabs scroll instead of overlapping in a narrow pane.
 - The composer collapses the model label before it collides with the
   permission chip.
