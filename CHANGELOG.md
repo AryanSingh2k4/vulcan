@@ -5,6 +5,55 @@ All notable changes to Vulcan are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-13
+
+### Added
+
+- **Open workspace folder** flow (`Ctrl+O`, header folder button, sidebar
+  footer, command palette). Picking a folder restarts the private engine in that
+  project, persists the choice in `engine/workspace.json`, and scopes sessions,
+  files, terminal and file tools to it.
+- Native Windows title bar (`decorations: true`). The custom caption buttons and
+  drag regions are gone, and the native title bar follows the Zai Dark / Zai
+  Light selection.
+- Native embedded browser: a Tauri child webview (`src-tauri/src/browser.rs`)
+  renders real pages that reject iframes. The browser preview keeps its
+  sandboxed iframe fallback.
+- Keep-alive terminal tabs. Each tab owns a real PTY and its own socket; closing
+  the terminal panel only detaches xterm, so history and the running shell
+  survive reopening. The bottom panel and side-pane Terminal share the session.
+- Real git branch and dirty marker in the header and sidebar project rows,
+  read through git with a `.git/HEAD` fallback.
+- Engine catalog drives the command palette's model switcher, plus `Ctrl+1..4`
+  workbench shortcuts and `Ctrl+M` model cycling.
+- Working **Open data directory** action in Settings.
+- Vitest suite (31 tests over diff parsing, font migration, access-mode
+  persistence and formatting) and `docs/BUILD_AND_RELEASE.md`.
+- Installer metadata (publisher, description, category) for MSI/NSIS builds.
+
+### Changed
+
+- The composer permissions chip is now functional: **Ask before changes**
+  surfaces every engine permission request; **Full access** auto-answers with
+  `always` while still recording the approval card. The choice persists.
+- The sidebar footer shows the active workspace and opens the folder picker
+  instead of a hardcoded account. Task search and the attention filter work.
+- Offline prompts fail with a system notice instead of a fabricated assistant
+  reply; plan progress no longer claims 50% before a plan exists.
+- Deleted the unused mock dataset and the fake read-only terminal log panel.
+  Models and workspaces come only from the engine.
+- Engine start probes with a short retry window, and binary discovery also walks
+  up from a raw `target/debug` or `target/release` executable.
+
+### Fixed
+
+- SQLite writes were blocked because `sql:default` only grants reads; the
+  `sql:allow-execute` capability is now included.
+- "Open in browser" previously failed in the desktop app because the opener
+  plugin was not registered; it is now registered with its capability.
+- Switching project folders restarts the engine instead of reusing a process
+  pinned to the old working directory.
+
 ## [0.2.1] - 2026-12-13
 
 ### Fixed
