@@ -30,6 +30,8 @@ export interface EngineConnection {
   version?: string
   /** Process id reported by the desktop bridge, when known. */
   pid?: number
+  /** Project folder the engine serves; absent for the private scratch space. */
+  workspace?: string
 }
 
 /**

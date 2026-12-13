@@ -110,7 +110,7 @@ export function LauncherPanel() {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search files or enter a URL"
+            placeholder="Search tools"
             className="h-9 w-full rounded-xl border border-input-border bg-input pl-9 pr-3 text-ui-base text-foreground outline-none placeholder:text-foreground-subtlest hover:border-input-border-hover focus:border-input-border-focused"
           />
         </div>

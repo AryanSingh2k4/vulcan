@@ -40,12 +40,17 @@ per-app data directory (`%APPDATA%\ai.vulcan.desktop` on Windows,
 | `engine/data/opencode.db` | session/database file (`OPENCODE_DB`) |
 | `engine/state` | engine state (`XDG_STATE_HOME`) |
 | `engine/cache` | engine cache (`XDG_CACHE_HOME`) |
-| `engine/workspace` | engine working directory (`OPENCODE_DIRECTORY`) |
+| `engine/workspace` | default scratch project folder (`OPENCODE_DIRECTORY`) |
+| `engine/workspace.json` | last folder the user opened with **Open workspace folder** |
 | `engine/logs` | engine log (`opencode.log`) |
 
-All directories are created before spawn. The child process is started with
-`engine/workspace` as its current directory, so relative writes stay inside the
-private tree rather than the user's project or home directory.
+All directories are created before spawn. When the user has not picked a
+folder, the child starts with `engine/workspace` as its current directory, so
+relative writes stay inside the private tree rather than the user's project or
+home directory. Choosing a project folder replaces that working directory and
+`OPENCODE_DIRECTORY` for as long as that folder is selected; the app's config,
+data, state, cache, database, password and logs always stay under
+`engine/`.
 
 ## Environment isolation
 
@@ -69,7 +74,7 @@ XDG_CONFIG_HOME     = <engine>/config
 XDG_DATA_HOME       = <engine>/data
 XDG_STATE_HOME      = <engine>/state
 XDG_CACHE_HOME      = <engine>/cache
-OPENCODE_DIRECTORY  = <engine>/workspace
+OPENCODE_DIRECTORY  = <selected project folder, or <engine>/workspace>
 OPENCODE_PASSWORD   = <generated per start>
 OPENCODE_DISABLE_AUTOUPDATE = 1
 ```
@@ -87,7 +92,10 @@ The engine binary is looked up, in order, at:
 1. `VULCAN_OPENCODE_BIN` (if set and the file exists)
 2. `<current_dir>/node_modules/@opencode/cli/bin/opencode.exe`
 3. `<current_dir>/../node_modules/@opencode/cli/bin/opencode.exe`
-4. `<app resource dir>/opencode.exe`
+4. `<exe dir>/opencode.exe` and `<exe dir>/resources/opencode.exe`
+5. `node_modules/@opencode/cli/bin/opencode.exe` five levels above the exe
+   (covers running `target/debug/app.exe` directly)
+6. `<app resource dir>/opencode.exe`
 
 There is intentionally no fallback to an `opencode` executable on `PATH`, so a
 globally installed user copy is never launched by accident. If nothing is
@@ -96,13 +104,17 @@ found, `engine_start` fails with the list of paths it checked, plus a note when
 
 ## Lifecycle
 
-- **Start** (`engine_start`): if a Vulcan-owned child is already running
-  (`try_wait` returns `None`), its existing `EngineInfo` is returned; no second
-  process is spawned. Otherwise the child starts with piped stdio, stderr is
-  appended to `engine/logs/opencode.log`, and stdout is captured there too.
-  Vulcan waits up to 15 seconds for a line containing `server listening on`.
-  A process that exits early, or a timeout, produces an error that includes the
-  last stderr lines and the log path; the half-started process is killed.
+- **Start** (`engine_start`): resolves the project folder (explicit pick → last
+  saved pick → private scratch workspace) and validates that it is a directory.
+  If a Vulcan-owned child is already running in that same folder (`try_wait`
+  returns `None`), its existing `EngineInfo` is returned; no second process is
+  spawned. If it is running in a different folder, it is stopped and restarted
+  there, because the engine pins its working directory at spawn. The child
+  starts with piped stdio, stderr is appended to `engine/logs/opencode.log`, and
+  stdout is captured there too. Vulcan waits up to 15 seconds for a line
+  containing `server listening on`. A process that exits early, or a timeout,
+  produces an error that includes the last stderr lines and the log path; the
+  half-started process is killed.
 - **Status** (`engine_status`): checks the child with `try_wait`. If it has
   exited, the stale child and info are cleared and `connected: false` is
   reported.
@@ -110,6 +122,10 @@ found, `engine_start` fails with the list of paths it checked, plus a note when
 - **Drop**: `EngineState`'s `Drop` implementation kills and waits for any child
   still owned when the state is dropped, so closing Vulcan does not leave an
   orphaned engine behind.
+- **Crash safety**: on Windows the child is assigned to a job object with
+  `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`. Force-killing `app.exe` closes the job
+  handle and the OS reaps the engine, so port 4319 is released even after a
+  crash or `taskkill /F`.
 
 `EngineInfo` is camelCase over the bridge:
 
@@ -121,6 +137,7 @@ found, `engine_start` fails with the list of paths it checked, plus a note when
   password: string | null;
   version: string | null;
   pid: number | null;
+  workspace: string | null;  // absolute project folder the engine serves
 }
 ```
 
@@ -136,10 +153,13 @@ found, `engine_start` fails with the list of paths it checked, plus a note when
 ## Known assumptions
 
 - The engine is Windows-first; the resolved binary name is `opencode.exe`.
-- For packaged builds, `opencode.exe` must be shipped in the Tauri resource
-  directory; this change does not modify `tauri.conf.json`. In development,
-  `VULCAN_OPENCODE_BIN` or the repo-local `node_modules/@opencode/cli/bin`
-  path is used.
+- For packaged builds, `tauri.conf.json` maps
+  `node_modules/@opencode/cli/bin/opencode.exe` to the app resource directory as
+  `opencode.exe`. In development, `VULCAN_OPENCODE_BIN` or the repo-local
+  `node_modules/@opencode/cli/bin` path is used.
+- A selected project folder is read and written by the engine under the
+  permissions of the user who picked it. Vulcan still keeps all of its own
+  state in `engine/`.
 - The port is fixed at `4319`; if another process occupies it, the child's
   stderr (reported in the startup error) explains the bind failure.
 - `OPENCODE_DISABLE_AUTOUPDATE` is a best-effort guard; if a future engine

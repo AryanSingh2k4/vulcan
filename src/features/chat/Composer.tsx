@@ -1,4 +1,5 @@
-import { ArrowUp, ChevronDown, Plus, ShieldAlert, ShieldCheck, Square } from "lucide-react"
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
+import { ArrowUp, Check, ChevronDown, Plus, ShieldAlert, ShieldCheck, Square } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Tooltip } from "../../components/ui/tooltip"
 import type { Task } from "../../lib/data/types"
@@ -9,11 +10,13 @@ import { ModelPicker } from "../layout/ModelPicker"
 export function Composer({ task }: { task: Task }) {
   const sendMessage = useVulcanStore((state) => state.sendMessage)
   const stopTask = useVulcanStore((state) => state.stopTask)
+  const accessMode = useVulcanStore((state) => state.accessMode)
+  const setAccessMode = useVulcanStore((state) => state.setAccessMode)
   const [value, setValue] = useState("")
-  const [askBefore, setAskBefore] = useState(true)
   const ref = useRef<HTMLTextAreaElement>(null)
   const running = task.status === "running"
   const showStop = running && value.trim().length === 0
+  const askBefore = accessMode === "ask"
 
   useEffect(() => {
     const element = ref.current
@@ -78,25 +81,79 @@ export function Composer({ task }: { task: Task }) {
                     </button>
                   </Tooltip>
 
-                  <button
-                    type="button"
-                    onClick={() => setAskBefore((current) => !current)}
-                    aria-label={askBefore ? "Ask before changes" : "Full access"}
-                    className={cn(
-                      "group/mode flex h-7 min-w-0 shrink items-center gap-1 rounded-lg px-2 text-ui-base transition-colors hover:bg-hover",
-                      askBefore ? "text-icon-blue" : "text-warning",
-                    )}
-                  >
-                    {askBefore ? (
-                      <ShieldCheck className="size-4 shrink-0" />
-                    ) : (
-                      <ShieldAlert className="size-4 shrink-0" />
-                    )}
-                    <span className="hidden truncate @min-[26rem]/composer:inline">
-                      {askBefore ? "Ask before changes" : "Full access"}
-                    </span>
-                    <ChevronDown className="size-3.5 shrink-0 text-foreground-subtle" />
-                  </button>
+                  <DropdownMenu.Root>
+                    <DropdownMenu.Trigger asChild>
+                      <button
+                        type="button"
+                        aria-label={askBefore ? "Ask before changes" : "Full access"}
+                        title={
+                          askBefore
+                            ? "Every engine permission request waits for your approval"
+                            : "Engine permission requests are approved automatically"
+                        }
+                        className={cn(
+                          "group/mode flex h-7 min-w-0 shrink items-center gap-1 rounded-lg px-2 text-ui-base transition-colors hover:bg-hover data-[state=open]:bg-hover",
+                          askBefore ? "text-icon-blue" : "text-warning",
+                        )}
+                      >
+                        {askBefore ? (
+                          <ShieldCheck className="size-4 shrink-0" />
+                        ) : (
+                          <ShieldAlert className="size-4 shrink-0" />
+                        )}
+                        <span className="hidden truncate @min-[26rem]/composer:inline">
+                          {askBefore ? "Ask before changes" : "Full access"}
+                        </span>
+                        <ChevronDown className="size-3.5 shrink-0 text-foreground-subtle" />
+                      </button>
+                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Portal>
+                      <DropdownMenu.Content
+                        align="start"
+                        side="top"
+                        sideOffset={6}
+                        className="z-50 w-80 animate-vulcan-fade-in rounded-lg border border-popover-border bg-menu p-1 text-foreground shadow-md"
+                      >
+                        <div className="px-2 py-1.5 text-ui-sm text-foreground-subtle">
+                          Permissions
+                        </div>
+                        <DropdownMenu.Item
+                          onSelect={() => setAccessMode("ask")}
+                          className="relative flex cursor-default items-start gap-2 rounded-md px-2 py-2 pr-8 text-left outline-none data-[highlighted]:bg-menu-hover"
+                        >
+                          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-icon-blue" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-ui-base text-foreground">
+                              Ask before changes
+                            </span>
+                            <span className="mt-0.5 block text-ui-xs leading-4 text-foreground-subtle">
+                              Every file edit, command and network request waits for your
+                              approval.
+                            </span>
+                          </span>
+                          {askBefore ? (
+                            <Check className="absolute right-2 top-2.5 size-4 text-foreground-subtle" />
+                          ) : null}
+                        </DropdownMenu.Item>
+                        <DropdownMenu.Item
+                          onSelect={() => setAccessMode("full")}
+                          className="relative flex cursor-default items-start gap-2 rounded-md px-2 py-2 pr-8 text-left outline-none data-[highlighted]:bg-menu-hover"
+                        >
+                          <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-ui-base text-foreground">Full access</span>
+                            <span className="mt-0.5 block text-ui-xs leading-4 text-foreground-subtle">
+                              Vulcan answers the engine&apos;s permission requests automatically.
+                              Only use this in a folder you trust.
+                            </span>
+                          </span>
+                          {!askBefore ? (
+                            <Check className="absolute right-2 top-2.5 size-4 text-foreground-subtle" />
+                          ) : null}
+                        </DropdownMenu.Item>
+                      </DropdownMenu.Content>
+                    </DropdownMenu.Portal>
+                  </DropdownMenu.Root>
                 </div>
 
                 <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">

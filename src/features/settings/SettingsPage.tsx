@@ -4,7 +4,6 @@ import { Button } from "../../components/ui/button"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
 import { SettingsSearchDialog } from "./SettingsSearchDialog"
-import { WindowControls } from "../layout/WindowControls"
 import {
   SETTINGS_NAV_GROUPS,
   type SettingsSectionDefinition,
@@ -59,7 +58,7 @@ export function SettingsPage() {
     <div className="grid h-full min-h-0 grid-cols-[68px_minmax(0,1fr)] lg:grid-cols-[268px_minmax(0,1fr)]">
       <aside className="min-w-0">
         <div className="flex h-full flex-col">
-          <div className="h-12 shrink-0 [app-region:drag]" />
+          <div className="h-12 shrink-0" />
 
           <div className="px-2 pb-3 pt-3">
             <Button
@@ -141,9 +140,7 @@ export function SettingsPage() {
       </aside>
 
       <section className="flex min-h-0 min-w-0 flex-col">
-        <div className="flex h-12 shrink-0 items-center justify-end px-2 [app-region:drag]">
-          <WindowControls />
-        </div>
+        <div className="h-3 shrink-0" />
 
         <main
           ref={mainRef}

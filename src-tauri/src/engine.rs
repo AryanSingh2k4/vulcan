@@ -61,6 +61,9 @@ pub struct EngineInfo {
   pub password: Option<String>,
   pub version: Option<String>,
   pub pid: Option<u32>,
+  /// Project folder the engine is serving. Empty for the private scratch
+  /// workspace, an absolute path for a folder the user picked.
+  pub workspace: Option<String>,
 }
 
 impl EngineInfo {
@@ -72,6 +75,19 @@ impl EngineInfo {
       password: None,
       version: None,
       pid: None,
+      workspace: None,
+    }
+  }
+
+  fn connected_at(workspace: &Path) -> Self {
+    Self {
+      connected: true,
+      mode: ENGINE_MODE.to_string(),
+      base_url: Some(engine_base_url()),
+      password: None,
+      version: None,
+      pid: None,
+      workspace: Some(workspace.to_string_lossy().into_owned()),
     }
   }
 }
@@ -86,6 +102,8 @@ impl Default for EngineInfo {
 struct EngineInner {
   child: Option<Child>,
   info: Option<EngineInfo>,
+  /// Canonical project folder the running child was started in.
+  workspace: Option<PathBuf>,
 }
 
 /// Tauri managed state that owns the private engine child process.
@@ -174,55 +192,231 @@ impl EnginePaths {
   }
 }
 
+const WORKSPACE_FILE: &str = "workspace.json";
+
+/// Pick the folder the engine should serve.
+///
+/// Priority: explicit pick → last persisted pick (if it still exists) → the
+/// private scratch workspace. The scratch workspace keeps fresh installs usable
+/// without ever touching the user's own projects.
+fn resolve_workspace(paths: &EnginePaths, requested: Option<&str>) -> Result<PathBuf, String> {
+  if let Some(value) = requested.map(str::trim).filter(|value| !value.is_empty()) {
+    let workspace = validate_workspace(Path::new(value))?;
+    persist_workspace(&paths.root, &workspace);
+    return Ok(workspace);
+  }
+
+  if let Some(stored) = read_persisted_workspace(&paths.root) {
+    if stored.is_dir() {
+      return Ok(stored);
+    }
+  }
+
+  Ok(paths.workspace.clone())
+}
+
+fn validate_workspace(path: &Path) -> Result<PathBuf, String> {
+  if !path.exists() {
+    return Err(format!("The selected workspace {} does not exist.", path.display()));
+  }
+  if !path.is_dir() {
+    return Err(format!("The selected workspace {} is not a folder.", path.display()));
+  }
+  let canonical = fs::canonicalize(path)
+    .map_err(|error| format!("Could not open the workspace {}: {error}", path.display()))?;
+  Ok(strip_verbatim_prefix(canonical))
+}
+
+/// `canonicalize` returns `\\?\C:\…` on Windows. Strip that prefix so the path
+/// is readable and behaves well as a working directory for the engine.
+fn strip_verbatim_prefix(path: PathBuf) -> PathBuf {
+  let text = path.to_string_lossy();
+  if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+    return PathBuf::from(format!(r"\\{rest}"));
+  }
+  if let Some(rest) = text.strip_prefix(r"\\?\") {
+    return PathBuf::from(rest);
+  }
+  path
+}
+
+fn persist_workspace(root: &Path, workspace: &Path) {
+  let payload = serde_json::json!({ "directory": workspace.to_string_lossy() });
+  let _ = fs::write(root.join(WORKSPACE_FILE), payload.to_string());
+}
+
+fn read_persisted_workspace(root: &Path) -> Option<PathBuf> {
+  let text = fs::read_to_string(root.join(WORKSPACE_FILE)).ok()?;
+  let value: serde_json::Value = serde_json::from_str(&text).ok()?;
+  let directory = value.get("directory")?.as_str()?.trim().to_string();
+  if directory.is_empty() {
+    return None;
+  }
+  Some(strip_verbatim_prefix(PathBuf::from(directory)))
+}
+
+/// Repository metadata for a project folder, used by the header branch chip.
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GitInfo {
+  pub is_repository: bool,
+  pub branch: String,
+  pub dirty: bool,
+  pub changed_files: u32,
+}
+
+#[tauri::command(async)]
+pub fn workspace_git_info(path: String) -> GitInfo {
+  let root = PathBuf::from(path.trim());
+  if !root.is_dir() {
+    return GitInfo::default();
+  }
+
+  let branch = match run_git(&root, &["rev-parse", "--abbrev-ref", "HEAD"]) {
+    Some(name) if name != "HEAD" && !name.is_empty() => name,
+    Some(_) => run_git(&root, &["rev-parse", "--short", "HEAD"]).unwrap_or_default(),
+    None => read_head_branch(&root).unwrap_or_default(),
+  };
+
+  if branch.is_empty() {
+    return GitInfo::default();
+  }
+
+  let status = run_git(&root, &["--no-optional-locks", "status", "--porcelain"])
+    .unwrap_or_default();
+  let changed_files = status.lines().filter(|line| !line.trim().is_empty()).count() as u32;
+
+  GitInfo {
+    is_repository: true,
+    branch,
+    dirty: changed_files > 0,
+    changed_files,
+  }
+}
+
+fn run_git(root: &Path, args: &[&str]) -> Option<String> {
+  let mut command = Command::new("git");
+  command
+    .arg("-C")
+    .arg(root)
+    .args(args)
+    .stdin(Stdio::null())
+    .stdout(Stdio::piped())
+    .stderr(Stdio::null());
+
+  #[cfg(windows)]
+  {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    command.creation_flags(CREATE_NO_WINDOW);
+  }
+
+  let output = command.output().ok()?;
+  if !output.status.success() {
+    return None;
+  }
+  Some(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+/// Fallback branch lookup that works without `git` on PATH: walk up to the
+/// repository root and parse `.git/HEAD` (including worktree `gitdir:` files).
+fn read_head_branch(start: &Path) -> Option<String> {
+  let mut cursor = Some(start);
+  while let Some(directory) = cursor {
+    let dot_git = directory.join(".git");
+    if dot_git.is_dir() {
+      return parse_head(&dot_git.join("HEAD"));
+    }
+    if dot_git.is_file() {
+      let text = fs::read_to_string(&dot_git).ok()?;
+      let target = text.trim().strip_prefix("gitdir:")?.trim();
+      let git_dir = if Path::new(target).is_absolute() {
+        PathBuf::from(target)
+      } else {
+        directory.join(target)
+      };
+      return parse_head(&git_dir.join("HEAD"));
+    }
+    cursor = directory.parent();
+  }
+  None
+}
+
+fn parse_head(path: &Path) -> Option<String> {
+  let text = fs::read_to_string(path).ok()?;
+  let text = text.trim();
+  if let Some(reference) = text.strip_prefix("ref:") {
+    let reference = reference.trim();
+    return Some(
+      reference
+        .strip_prefix("refs/heads/")
+        .unwrap_or(reference)
+        .to_string(),
+    );
+  }
+  Some(text.get(..7).unwrap_or(text).to_string())
+}
+
 /// Start (or reuse) the private engine and report how to reach it.
-#[tauri::command]
+///
+/// `directory` is the project folder the user picked. When it is omitted the
+/// last chosen folder is reused, falling back to the private scratch workspace.
+#[tauri::command(async)]
 pub fn engine_start(
   app: tauri::AppHandle,
   state: tauri::State<'_, EngineState>,
+  directory: Option<String>,
 ) -> Result<EngineInfo, String> {
   // The guard is held for the whole startup so two concurrent starts cannot
   // spawn two servers on the private port.
   let mut inner = state.lock();
 
-  let cached = inner.info.clone();
-  let mut stale = false;
+  let paths = EnginePaths::prepare(&app)?;
+  let workspace = resolve_workspace(&paths, directory.as_deref())?;
+
+  let running_workspace = inner.workspace.clone();
+  let cached_info = inner.info.clone();
   if let Some(child) = inner.child.as_mut() {
     match child.try_wait() {
-      // Still running: reuse it rather than spawning a second process.
+      // Still running in the same project: reuse it rather than spawning a
+      // second process.
+      Ok(None) if running_workspace.as_deref() == Some(workspace.as_path()) => {
+        return Ok(cached_info.unwrap_or_else(|| EngineInfo::connected_at(&workspace)));
+      }
+      // Still running, but the user switched project folders: restart it in
+      // the new folder, because the engine pins its working directory at spawn.
       Ok(None) => {
-        return Ok(cached.unwrap_or_else(|| EngineInfo {
-          connected: true,
-          mode: ENGINE_MODE.to_string(),
-          base_url: Some(engine_base_url()),
-          password: None,
-          version: None,
-          pid: None,
-        }));
+        let _ = child.kill();
+        let _ = child.wait();
+        inner.child = None;
+        inner.info = None;
+        inner.workspace = None;
       }
       // Exited already; the handle below just needs to be forgotten.
-      Ok(Some(_)) => stale = true,
+      Ok(Some(_)) => {
+        inner.child = None;
+        inner.info = None;
+        inner.workspace = None;
+      }
       // Unknown state: never leave a possibly running private engine behind.
       Err(_) => {
         let _ = child.kill();
         let _ = child.wait();
-        stale = true;
+        inner.child = None;
+        inner.info = None;
+        inner.workspace = None;
       }
     }
   }
-  if stale {
-    inner.child = None;
-    inner.info = None;
-  }
 
   let binary = resolve_binary(&app)?;
-  let paths = EnginePaths::prepare(&app)?;
   let password = generate_password();
   let log_path = paths.logs.join("opencode.log");
-  write_start_banner(&log_path, &binary, &paths);
+  write_start_banner(&log_path, &binary, &paths, &workspace);
 
   let stderr_tail = Arc::new(Mutex::new(VecDeque::new()));
   let (mut child, receiver) =
-    spawn_engine(&binary, &paths, &password, &log_path, &stderr_tail)?;
+    spawn_engine(&binary, &paths, &workspace, &password, &log_path, &stderr_tail)?;
 
   if let Err(error) = wait_for_ready(&mut child, &receiver, &stderr_tail, &log_path) {
     // Ensure no half-started engine survives a failed start.
@@ -231,22 +425,18 @@ pub fn engine_start(
     return Err(error);
   }
 
-  let info = EngineInfo {
-    connected: true,
-    mode: ENGINE_MODE.to_string(),
-    base_url: Some(engine_base_url()),
-    password: Some(password),
-    version: None,
-    pid: Some(child.id()),
-  };
+  let mut info = EngineInfo::connected_at(&workspace);
+  info.password = Some(password);
+  info.pid = Some(child.id());
 
   inner.child = Some(child);
   inner.info = Some(info.clone());
+  inner.workspace = Some(workspace);
   Ok(info)
 }
 
 /// Stop the private engine and clear its state.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn engine_stop(state: tauri::State<'_, EngineState>) -> Result<(), String> {
   let mut inner = state.lock();
   if let Some(mut child) = inner.child.take() {
@@ -255,11 +445,12 @@ pub fn engine_stop(state: tauri::State<'_, EngineState>) -> Result<(), String> {
     let _ = child.wait();
   }
   inner.info = None;
+  inner.workspace = None;
   Ok(())
 }
 
 /// Report the current engine status, cleaning up a child that exited.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn engine_status(state: tauri::State<'_, EngineState>) -> EngineInfo {
   let mut inner = state.lock();
 
@@ -274,6 +465,7 @@ pub fn engine_status(state: tauri::State<'_, EngineState>) -> EngineInfo {
       Ok(Some(_)) => {
         inner.child = None;
         inner.info = None;
+        inner.workspace = None;
         return EngineInfo::disconnected();
       }
       Err(_) => {
@@ -282,6 +474,7 @@ pub fn engine_status(state: tauri::State<'_, EngineState>) -> EngineInfo {
         let _ = child.wait();
         inner.child = None;
         inner.info = None;
+        inner.workspace = None;
         return EngineInfo::disconnected();
       }
     }
@@ -368,6 +561,7 @@ fn generate_password() -> String {
 fn spawn_engine(
   binary: &Path,
   paths: &EnginePaths,
+  workspace: &Path,
   password: &str,
   log_path: &Path,
   stderr_tail: &Arc<Mutex<VecDeque<String>>>,
@@ -386,7 +580,7 @@ fn spawn_engine(
     .arg("http://tauri.localhost")
     .arg("--cors")
     .arg("tauri://localhost")
-    .current_dir(&paths.workspace)
+    .current_dir(workspace)
     .stdin(Stdio::null())
     .stdout(Stdio::piped())
     .stderr(Stdio::piped());
@@ -402,7 +596,7 @@ fn spawn_engine(
     .env("XDG_DATA_HOME", &paths.data)
     .env("XDG_STATE_HOME", &paths.state)
     .env("XDG_CACHE_HOME", &paths.cache)
-    .env("OPENCODE_DIRECTORY", &paths.workspace)
+    .env("OPENCODE_DIRECTORY", workspace)
     .env("OPENCODE_PASSWORD", password)
     // Keep the private copy from trying to update itself in place.
     .env("OPENCODE_DISABLE_AUTOUPDATE", "1");
@@ -587,15 +781,16 @@ fn stderr_suffix(buffer: &Arc<Mutex<VecDeque<String>>>) -> String {
   format!("\nLast stderr lines:\n{}", lines.join("\n"))
 }
 
-fn write_start_banner(log_path: &Path, binary: &Path, paths: &EnginePaths) {
+fn write_start_banner(log_path: &Path, binary: &Path, paths: &EnginePaths, workspace: &Path) {
   let seconds = SystemTime::now()
     .duration_since(UNIX_EPOCH)
     .map(|elapsed| elapsed.as_secs())
     .unwrap_or_default();
   let banner = format!(
-    "\n--- Vulcan private engine start (unix {seconds}) ---\nbinary: {}\nengine root: {}\nport: {ENGINE_PORT}\n",
+    "\n--- Vulcan private engine start (unix {seconds}) ---\nbinary: {}\nengine root: {}\nworkspace: {}\nport: {ENGINE_PORT}\n",
     binary.display(),
-    paths.root.display()
+    paths.root.display(),
+    workspace.display()
   );
   if let Ok(mut file) = OpenOptions::new()
     .create(true)

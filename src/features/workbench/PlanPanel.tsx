@@ -55,14 +55,16 @@ export function PlanPanel({ goal, progress, steps }: PlanPanelProps) {
         </p>
 
         <div className="mt-3 flex items-baseline justify-between gap-3">
-          <span className="text-ui-xs text-foreground-subtle">Task progress</span>
+          <span className="text-ui-xs text-foreground-subtle">
+            {steps.length > 0 ? "Plan progress" : "Plan"}
+          </span>
           <span className="font-mono text-ui-xs tabular-nums text-foreground-subtle">
-            {percent}%
+            {steps.length > 0 ? `${percent}%` : "Not started"}
           </span>
         </div>
         <div
           role="progressbar"
-          aria-label="Task progress"
+          aria-label="Plan progress"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}

@@ -34,6 +34,9 @@ import {
   switchModel,
 } from "../engine/opencode"
 import { parsePatchFiles } from "../diff/parse"
+import { readAccessMode, writeAccessMode, type AccessMode } from "../engine/accessMode"
+import { workspaceGitInfo } from "../engine/git"
+import { inTauri } from "../tauri"
 
 const id = () => {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID()
@@ -50,7 +53,51 @@ const baseName = (path: string) => {
 let liveClient: any = null
 let liveAbort: AbortController | null = null
 
+function stopLiveSubscription() {
+  liveAbort?.abort()
+  liveAbort = null
+}
+
 type LiveClient = any
+
+/**
+ * The engine prints its listening line slightly before the HTTP listener is
+ * fully warmed up on a cold start, so probe a few times before declaring the
+ * connection dead.
+ */
+async function probeEngine(connection: Parameters<typeof probeConnection>[0]): Promise<boolean> {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    if (await probeConnection(connection)) return true
+    await new Promise((resolve) => setTimeout(resolve, 200))
+  }
+  return false
+}
+
+/**
+ * The provider/model catalog is populated after the HTTP listener comes up.
+ * Retry for a few seconds so a cold start does not leave the composer without
+ * a model picker. An empty catalog is not fatal: agents and sessions still
+ * work, and the UI reports that no models are available.
+ */
+async function loadEngineModels(
+  client: LiveClient,
+  directory: string,
+): Promise<ModelChoice[]> {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const response = await listModels(client, directory).catch(() => null)
+    const models: ModelChoice[] = (response?.data ?? [])
+      .filter((model: any) => model.enabled !== false && (!model.type || model.type === "chat"))
+      .map((model: any) => ({
+        id: model.id,
+        providerID: model.providerID,
+        label: model.name ?? model.id,
+        provider: model.providerID,
+      }))
+    if (models.length > 0) return models
+    await new Promise((resolve) => setTimeout(resolve, 400))
+  }
+  return []
+}
 
 interface VulcanState {
   view: View
@@ -77,6 +124,9 @@ interface VulcanState {
   engineBusy: boolean
   engineError: string | null
   engineSessionId: string | null
+  /** Project folder the engine serves; empty until the first connection. */
+  workspacePath: string
+  accessMode: AccessMode
 
   setView: (view: View) => void
   openTask: (taskId: string) => void
@@ -92,7 +142,9 @@ interface VulcanState {
   setCommandOpen: (open: boolean) => void
   setModel: (model: string) => void
   setEngine: (engine: EngineStatus) => void
-  bootstrapEngine: () => Promise<void>
+  setAccessMode: (mode: AccessMode) => void
+  bootstrapEngine: (directory?: string) => Promise<void>
+  openWorkspace: () => Promise<void>
   refreshDiff: (taskId: string) => Promise<void>
 
   sendMessage: (taskId: string, text: string) => void
@@ -154,7 +206,7 @@ function mapSessionTask(session: any, workspaceId: string, directory: string): T
     status: sessionStatus(session),
     agent: session.agent ?? "build",
     model: session.model?.id ?? "",
-    progress: 0.5,
+    progress: 0,
     elapsed: "",
     cost: session.cost ?? 0,
     tokens,
@@ -438,11 +490,24 @@ function handleEngineEvent(event: any) {
       }
       const messageID = data.messageID ?? `permission-${permissionID}`
       ensureAssistant(sessionID, messageID)
+      // Full-access mode answers the engine immediately with `always`; the
+      // card is still recorded so the transcript shows what was approved.
+      const fullAccess = store.accessMode === "full" && Boolean(liveClient)
       updateAssistant(sessionID, messageID, (message) => ({
-        approval,
+        approval: fullAccess ? { ...approval, status: "allowed" } : approval,
         tools: message.tools,
         streaming: message.streaming,
       }))
+      if (fullAccess) {
+        void replyPermission(liveClient, sessionID, permissionID, "always").catch(
+          (error: unknown) => {
+            useVulcanStore.setState({
+              engineError: error instanceof Error ? error.message : String(error),
+            })
+          },
+        )
+        return
+      }
       useVulcanStore.setState((state) => ({
         needs: [
           {
@@ -545,6 +610,8 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
   engineBusy: false,
   engineError: null,
   engineSessionId: null,
+  workspacePath: "",
+  accessMode: readAccessMode(),
 
   setView: (view) => set({ view }),
 
@@ -639,11 +706,44 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
   },
   setEngine: (engine) => set({ engine }),
 
-  bootstrapEngine: async () => {
+  setAccessMode: (mode) => {
+    writeAccessMode(mode)
+    set({ accessMode: mode })
+  },
+
+  openWorkspace: async () => {
+    if (!inTauri()) {
+      set({
+        engineError:
+          "Opening a project folder is only available in the desktop app. Run `npm run desktop`.",
+      })
+      return
+    }
     if (get().engineBusy) return
+    try {
+      const { open } = await import("@tauri-apps/plugin-dialog")
+      const selection = await open({
+        directory: true,
+        multiple: false,
+        title: "Open workspace folder",
+      })
+      if (typeof selection !== "string" || selection.trim().length === 0) return
+      if (selection === get().workspacePath) return
+      await get().bootstrapEngine(selection)
+    } catch (error) {
+      set({ engineError: error instanceof Error ? error.message : String(error) })
+    }
+  },
+
+  bootstrapEngine: async (directory) => {
+    if (get().engineBusy) return
+    // Drop the previous client/subscription before the engine is restarted in
+    // another folder, otherwise stale events would land in the old task list.
+    stopLiveSubscription()
+    liveClient = null
     set({ engineBusy: true, engineError: null })
     try {
-      const connection = await startLocalEngine()
+      const connection = await startLocalEngine(directory)
       if (!connection) {
         set({
           engineBusy: false,
@@ -654,7 +754,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
         return
       }
 
-      if (!(await probeConnection(connection))) {
+      if (!(await probeEngine(connection))) {
         throw new Error(
           `The isolated OpenCode engine is not reachable at ${connection.baseUrl}.`,
         )
@@ -665,22 +765,14 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
 
       const info = await client.server.info().catch(() => null)
       const location = await client.location.get().catch(() => null)
-      const directory = location?.directory ?? ""
+      const engineDirectory = location?.directory ?? connection.workspace ?? directory ?? ""
+      const workspacePath = connection.workspace?.trim() || engineDirectory
 
-      const [sessionsResponse, modelsResponse, agentsResponse] = await Promise.all([
-        listSessions(client).catch(() => null),
-        listModels(client, directory).catch(() => null),
-        listAgents(client, directory).catch(() => null),
+      const [sessionsResponse, agentsResponse] = await Promise.all([
+        listSessions(client, engineDirectory).catch(() => null),
+        listAgents(client, engineDirectory).catch(() => null),
       ])
-
-      const models: ModelChoice[] = (modelsResponse?.data ?? [])
-        .filter((model: any) => model.enabled !== false && (!model.type || model.type === "chat"))
-        .map((model: any) => ({
-          id: model.id,
-          providerID: model.providerID,
-          label: model.name ?? model.id,
-          provider: model.providerID,
-        }))
+      const models = await loadEngineModels(client, engineDirectory)
 
       const agents: AgentChoice[] = (agentsResponse?.data ?? [])
         .filter((agent: any) => agent.mode !== "subagent" && !agent.hidden)
@@ -693,7 +785,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
 
       let sessions: any[] = sessionsResponse?.data ?? []
       if (sessions.length === 0) {
-        const created: any = await createSession(client, directory, "First Vulcan session")
+        const created: any = await createSession(client, engineDirectory, "New session")
         const session = created?.data ?? created
         if (session) sessions = [session]
       }
@@ -701,7 +793,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
 
       const workspaceMap = new Map<string, Workspace>()
       for (const session of sessions) {
-        const sessionDirectory = session.location?.directory ?? directory
+        const sessionDirectory = session.location?.directory ?? engineDirectory
         const workspaceID = `live:${sessionDirectory}`
         if (!workspaceMap.has(workspaceID)) {
           workspaceMap.set(workspaceID, {
@@ -714,11 +806,36 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
         }
       }
 
+      // Real repository metadata for the header chip. Best-effort: a plain
+      // folder (or a browser preview) simply has no branch.
+      const git = await workspaceGitInfo(workspacePath)
+      if (git?.isRepository) {
+        const normalize = (value: string) =>
+          value.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase()
+        const target = normalize(workspacePath)
+        let matched = false
+        for (const workspace of workspaceMap.values()) {
+          if (normalize(workspace.path) !== target) continue
+          workspace.branch = git.branch
+          workspace.dirty = git.dirty
+          matched = true
+        }
+        if (!matched) {
+          // The engine may report the folder with a different spelling; with a
+          // single scoped project there is only one workspace it can mean.
+          const only = Array.from(workspaceMap.values())[0]
+          if (only && workspaceMap.size === 1) {
+            only.branch = git.branch
+            only.dirty = git.dirty
+          }
+        }
+      }
+
       const tasks = sessions.map((session: any) =>
         mapSessionTask(
           session,
-          `live:${session.location?.directory ?? directory}`,
-          session.location?.directory ?? directory,
+          `live:${session.location?.directory ?? engineDirectory}`,
+          session.location?.directory ?? engineDirectory,
         ),
       )
       const active = tasks[0]
@@ -764,7 +881,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
         messages.push({
           id: id(),
           role: "system",
-          content: "Private Vulcan engine - isolated workspace",
+          content: `Private Vulcan engine · ${workspacePath}`,
           createdAt: new Date().toISOString(),
         })
       }
@@ -781,6 +898,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
         activeTaskId: active.id,
         view: "task",
         engineBusy: false,
+        workspacePath,
         models: models.length > 0 ? models : get().models,
         agents,
         model: activeSession.model?.id ?? "",
@@ -793,11 +911,12 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
           baseUrl: connection.baseUrl,
           password: connection.password,
           pid: connection.pid,
+          workspace: workspacePath,
         },
         engineError: null,
       })
 
-      liveAbort?.abort()
+      stopLiveSubscription()
       liveAbort = new AbortController()
       void subscribe(client, handleEngineEvent, liveAbort.signal).catch((error: unknown) => {
         set({ engineError: error instanceof Error ? error.message : String(error) })
@@ -878,49 +997,29 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       content: trimmed,
       createdAt: new Date().toISOString(),
     }
-    const assistantId = id()
-    const assistantMessage: Message = {
-      id: assistantId,
-      role: "assistant",
-      content: "",
-      createdAt: new Date().toISOString(),
-      streaming: true,
-    }
 
+    // No engine means no answer. Show the message and a concrete system notice
+    // instead of faking an assistant reply.
     set((state) => ({
       messages: {
         ...state.messages,
-        [taskId]: [...(state.messages[taskId] ?? []), userMessage, assistantMessage],
+        [taskId]: [
+          ...(state.messages[taskId] ?? []),
+          userMessage,
+          {
+            id: id(),
+            role: "system",
+            content:
+              "The private engine is offline, so this message was not sent. Reconnect the engine and try again.",
+            createdAt: new Date().toISOString(),
+          },
+        ],
       },
       tasks: state.tasks.map((item) =>
-        item.id === taskId
-          ? {
-              ...item,
-              status: "running",
-              updatedAt: new Date().toISOString(),
-              progress: Math.min(0.95, item.progress + 0.02),
-            }
-          : item,
+        item.id === taskId ? { ...item, status: "failed" as const } : item,
       ),
+      engineError: get().engineError ?? "The private engine is offline.",
     }))
-
-    window.setTimeout(() => {
-      set((state) => ({
-        messages: {
-          ...state.messages,
-          [taskId]: (state.messages[taskId] ?? []).map((message) =>
-            message.id === assistantId
-              ? {
-                  ...message,
-                  streaming: false,
-                  content:
-                    "I’ll take that as the next step. I’m keeping the change scoped to the current task and will surface anything that needs your approval before I continue.",
-                }
-              : message,
-          ),
-        },
-      }))
-    }, 700)
   },
 
   stopTask: (taskId) => {
@@ -1032,7 +1131,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
                 {
                   id: id(),
                   role: "system",
-                  content: "Private Vulcan session · isolated workspace",
+                  content: `Private Vulcan session · ${directory}`,
                   createdAt: new Date().toISOString(),
                 },
               ],

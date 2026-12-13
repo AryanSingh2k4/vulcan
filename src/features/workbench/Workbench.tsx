@@ -20,7 +20,7 @@ import { FilesPanel } from "./files"
 import { LauncherPanel } from "./LauncherPanel"
 import { PlanPanel } from "./PlanPanel"
 import { TasksPanel } from "./TasksPanel"
-import { TerminalPanel } from "./TerminalPanel"
+import { TerminalView } from "./terminal/TerminalView"
 
 const TABS = [
   { id: "plan", label: "Plan", icon: Workflow },
@@ -42,11 +42,11 @@ export function Workbench() {
   )
   const plans = useVulcanStore((state) => state.plans)
   const diffs = useVulcanStore((state) => state.diffs)
-  const terminals = useVulcanStore((state) => state.terminals)
+  const workspaces = useVulcanStore((state) => state.workspaces)
+  const workspacePath = useVulcanStore((state) => state.workspacePath)
 
   const steps = plans[activeTaskId] ?? []
   const files = diffs[activeTaskId] ?? []
-  const lines = terminals[activeTaskId] ?? []
   const remaining = steps.filter((step) => step.status !== "done").length
 
   const counts: Partial<Record<WorkbenchTab, number>> = {
@@ -55,7 +55,11 @@ export function Workbench() {
     changes: files.length || undefined,
   }
 
-  const cwd = task ? `~/src/${task.workspaceId}` : "~"
+  const workspace = task
+    ? workspaces.find((item) => item.id === task.workspaceId)
+    : undefined
+  const cwd =
+    task?.directory?.trim() || workspace?.path || workspacePath || ""
   const isLauncher = workbenchTab === "launcher"
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -81,7 +85,7 @@ export function Workbench() {
       className="flex h-full w-full min-w-0 flex-col bg-background"
       aria-label="Workbench"
     >
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border/50 px-2 [app-region:drag] [&_button]:[app-region:no-drag]">
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border/50 px-2">
         {isLauncher ? (
           <div className="flex h-7 items-center gap-2 rounded-lg bg-selected px-2.5 text-ui-base font-medium text-foreground">
             <span>New tab</span>
@@ -179,7 +183,9 @@ export function Workbench() {
           <ChangesPanel key={activeTaskId} files={files} />
         ) : null}
         {workbenchTab === "terminal" ? (
-          <TerminalPanel lines={lines} cwd={cwd} />
+          <div className="h-full min-h-0">
+            <TerminalView cwd={cwd} />
+          </div>
         ) : null}
         {workbenchTab === "browser" ? <BrowserPanel /> : null}
         {workbenchTab === "files" ? <FilesPanel /> : null}

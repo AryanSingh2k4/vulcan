@@ -44,6 +44,23 @@ export function applyThemeMode(mode: ThemeMode): void {
   } catch {
     // Persistence is best-effort (private browsing / storage disabled).
   }
+  syncNativeWindowTheme(resolved)
+}
+
+/**
+ * Keep the native Windows title bar in step with the in-app theme. Without
+ * this, a dark Zai theme can sit under a light system title bar.
+ */
+function syncNativeWindowTheme(theme: ResolvedTheme): void {
+  void import("../tauri")
+    .then(async ({ inTauri }) => {
+      if (!inTauri()) return
+      const { getCurrentWindow } = await import("@tauri-apps/api/window")
+      await getCurrentWindow().setTheme(theme)
+    })
+    .catch(() => {
+      // The title bar theme is cosmetic; never break theme application.
+    })
 }
 
 export function applyStoredThemeMode(): void {

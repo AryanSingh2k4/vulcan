@@ -3,7 +3,6 @@ import { Tooltip } from "../../components/ui/tooltip"
 import type { Task, TaskStatus } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
-import { WindowControls } from "./WindowControls"
 
 function tone(status: TaskStatus) {
   if (status === "running") return "bg-icon-blue"
@@ -15,25 +14,38 @@ function tone(status: TaskStatus) {
 }
 
 const iconButton =
-  "grid size-7 shrink-0 place-items-center rounded-lg text-foreground-subtle transition-colors [app-region:no-drag] hover:bg-hover hover:text-foreground"
+  "grid size-7 shrink-0 place-items-center rounded-lg text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
 
 /**
- * ZCode workspace header: 48px, hairline bottom border, drag region,
- * title on the left, panel controls on the right.
+ * ZCode workspace header: 48px, hairline bottom border, title on the left,
+ * panel controls on the right. The window uses the native Windows title bar,
+ * so this header is ordinary page chrome and never needs caption buttons.
  */
 export function WorkspaceHeader({ task }: { task?: Task }) {
   const workbenchOpen = useVulcanStore((state) => state.workbenchOpen)
   const terminalOpen = useVulcanStore((state) => state.terminalOpen)
   const toggleWorkbench = useVulcanStore((state) => state.toggleWorkbench)
   const toggleTerminal = useVulcanStore((state) => state.toggleTerminal)
-  const branch = useVulcanStore((state) =>
-    task ? state.workspaces.find((item) => item.id === task.workspaceId)?.branch : undefined,
+  const openWorkspace = useVulcanStore((state) => state.openWorkspace)
+  const engineBusy = useVulcanStore((state) => state.engineBusy)
+  const workspace = useVulcanStore((state) =>
+    task
+      ? state.workspaces.find((item) => item.id === task.workspaceId)
+      : state.workspaces.find((item) => item.path === state.workspacePath) ?? state.workspaces[0],
   )
 
+  const title = task?.title ?? workspace?.name ?? "New task"
+
   return (
-    <header className="relative flex h-12 w-full shrink-0 items-center gap-2 overflow-hidden border-b border-border/50 p-2 [app-region:drag]">
-      <Tooltip content="Open workspace">
-        <button type="button" aria-label="Open workspace" className={iconButton}>
+    <header className="relative flex h-12 w-full shrink-0 items-center gap-2 overflow-hidden border-b border-border/50 p-2">
+      <Tooltip content="Open workspace folder">
+        <button
+          type="button"
+          aria-label="Open workspace folder"
+          disabled={engineBusy}
+          onClick={() => void openWorkspace()}
+          className={iconButton}
+        >
           <FolderOpen className="size-4" />
         </button>
       </Tooltip>
@@ -48,26 +60,33 @@ export function WorkspaceHeader({ task }: { task?: Task }) {
             )}
           />
         ) : null}
-        <h1 className="truncate text-ui-base font-medium text-foreground">
-          {task?.title ?? "New task"}
-        </h1>
+        <h1 className="truncate text-ui-base font-medium text-foreground">{title}</h1>
         {task?.agent ? (
           <span className="hidden shrink-0 truncate text-ui-sm text-foreground-subtlest sm:block">
             {task.agent}
           </span>
         ) : null}
-        {branch ? (
+        {workspace?.branch ? (
           <>
             <span className="h-3 w-px shrink-0 bg-border" />
-            <span className="flex min-w-0 shrink items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-ui-sm text-foreground-subtle">
+            <span
+              title={`${workspace.branch}${workspace.dirty ? " · uncommitted changes" : ""}`}
+              className="flex min-w-0 shrink items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-ui-sm text-foreground-subtle"
+            >
               <GitBranch className="size-3.5 shrink-0 text-foreground-subtlest" />
-              <span className="truncate font-mono">{branch}</span>
+              <span className="max-w-48 truncate font-mono">{workspace.branch}</span>
+              {workspace.dirty ? (
+                <span
+                  aria-label="Uncommitted changes"
+                  className="size-1.5 shrink-0 rounded-full bg-warning"
+                />
+              ) : null}
             </span>
           </>
         ) : null}
       </div>
 
-      <div className="flex shrink-0 items-center gap-0.5 [app-region:no-drag]">
+      <div className="flex shrink-0 items-center gap-0.5">
         <Tooltip content="Toggle terminal">
           <button
             type="button"
@@ -90,7 +109,6 @@ export function WorkspaceHeader({ task }: { task?: Task }) {
             <PanelRight className="size-4" />
           </button>
         </Tooltip>
-        <WindowControls className="ml-1" />
       </div>
     </header>
   )

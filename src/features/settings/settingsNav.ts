@@ -263,7 +263,7 @@ const SECTIONS: SettingsSectionDefinition[] = [
     description: "Approval policy and the tools the agent may use.",
     keywords: "approval tools permissions behavior",
     placeholder: {
-      note: "Approval policy lives in the engine session, and there is no settings endpoint to change the default from this page.",
+      note: "Set the approval posture from the permissions chip in the composer. This page cannot change the engine's stored default policy.",
       rows: [
         {
           kind: "select",

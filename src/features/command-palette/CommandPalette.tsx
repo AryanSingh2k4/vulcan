@@ -6,7 +6,10 @@ import {
   ArrowUp,
   CornerDownLeft,
   Cpu,
+  Folder,
+  FolderOpen,
   GitCompareArrows,
+  Globe2,
   Inbox,
   ListTree,
   PanelRight,
@@ -17,7 +20,6 @@ import {
   X,
 } from "lucide-react"
 import { Kbd } from "../../components/ui/kbd"
-import { modelOptions } from "../../lib/data/mock"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
 
@@ -49,35 +51,43 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const setWorkbenchTab = useVulcanStore((state) => state.setWorkbenchTab)
   const toggleWorkbench = useVulcanStore((state) => state.toggleWorkbench)
   const createTask = useVulcanStore((state) => state.createTask)
+  const openWorkspace = useVulcanStore((state) => state.openWorkspace)
   const setModel = useVulcanStore((state) => state.setModel)
   const model = useVulcanStore((state) => state.model)
+  const models = useVulcanStore((state) => state.models)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState("")
   const [activeIndex, setActiveIndex] = useState(0)
 
-  const modelIndex = Math.max(
-    0,
-    modelOptions.findIndex((option) => option.id === model),
-  )
-  const nextModel = modelOptions[(modelIndex + 1) % modelOptions.length]
+  const modelIndex = models.findIndex((option) => option.id === model)
+  const nextModel = models.length > 0 ? models[(Math.max(0, modelIndex) + 1) % models.length] : null
 
   const commands: Command[] = [
     {
       id: "new-task",
       label: "New task",
       group: "Actions",
-      hint: "⌘N",
+      hint: "Ctrl+N",
       icon: Plus,
       keywords: "create start new workspace untitled agent",
       run: () => createTask("Untitled task"),
     },
     {
+      id: "open-workspace",
+      label: "Open workspace folder",
+      group: "Actions",
+      hint: "Ctrl+O",
+      icon: FolderOpen,
+      keywords: "folder project directory workspace open switch",
+      run: () => void openWorkspace(),
+    },
+    {
       id: "needs",
       label: "Open Needs you",
       group: "Actions",
-      hint: "⌘⇧N",
+      hint: "Ctrl+Shift+N",
       icon: Inbox,
       keywords: "inbox approvals attention review questions failed stalled",
       run: () => setView("needs"),
@@ -86,7 +96,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       id: "toggle-workbench",
       label: "Toggle workbench",
       group: "Workbench",
-      hint: "⌘B",
+      hint: "Ctrl+Alt+B",
       icon: PanelRight,
       keywords: "sidebar panel hide show collapse expand",
       run: toggleWorkbench,
@@ -95,7 +105,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       id: "plan",
       label: "Show Plan",
       group: "Workbench",
-      hint: "⌘1",
+      hint: "Ctrl+1",
       icon: ListTree,
       keywords: "steps roadmap progress plan",
       run: () => setWorkbenchTab("plan"),
@@ -104,7 +114,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       id: "changes",
       label: "Show Changes",
       group: "Workbench",
-      hint: "⌘2",
+      hint: "Ctrl+2",
       icon: GitCompareArrows,
       keywords: "diff patch files changes",
       run: () => setWorkbenchTab("changes"),
@@ -113,26 +123,48 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       id: "terminal",
       label: "Show Terminal",
       group: "Workbench",
-      hint: "⌘3",
+      hint: "Ctrl+3",
       icon: SquareTerminal,
       keywords: "shell console command output terminal",
       run: () => setWorkbenchTab("terminal"),
     },
     {
-      id: "switch-model",
-      label: "Switch model",
-      group: "System",
-      hint: "⌘M",
-      icon: Cpu,
-      detail: `Next: ${nextModel.label}`,
-      keywords: `model switch cycle ${model} ${nextModel.label} ${nextModel.provider}`,
-      run: () => setModel(nextModel.id),
+      id: "browser",
+      label: "Show Browser",
+      group: "Workbench",
+      hint: "Ctrl+4",
+      icon: Globe2,
+      keywords: "browser web url preview site",
+      run: () => setWorkbenchTab("browser"),
     },
+    {
+      id: "files",
+      label: "Show Files",
+      group: "Workbench",
+      hint: "Ctrl+5",
+      icon: Folder,
+      keywords: "files tree workspace browse",
+      run: () => setWorkbenchTab("files"),
+    },
+    ...(nextModel
+      ? [
+          {
+            id: "switch-model",
+            label: "Switch model",
+            group: "System",
+            hint: "Ctrl+M",
+            icon: Cpu,
+            detail: `Next: ${nextModel.label}`,
+            keywords: `model switch cycle ${model} ${nextModel.label} ${nextModel.provider}`,
+            run: () => setModel(nextModel.id),
+          } satisfies Command,
+        ]
+      : []),
     {
       id: "settings",
       label: "Settings",
       group: "System",
-      hint: "⌘,",
+      hint: "Ctrl+,",
       icon: Settings,
       keywords: "preferences config appearance engine providers permissions about",
       run: () => setView("settings"),

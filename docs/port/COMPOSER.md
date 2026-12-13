@@ -35,7 +35,22 @@ when streaming with an empty draft.
 Header "Models" 12px, search field, divider, rows `min-h-8 rounded-md` with a
 trailing check, provider pill `bg-surface text-ui-xs`.
 
+## Permission chip
+
+`h-7 rounded-lg px-2`, blue shield for **Ask before changes**, warning shield for
+**Full access**. It opens a `w-80` menu above the composer with two explained
+options:
+
+- Ask before changes: every engine permission request becomes an approval card.
+- Full access: Vulcan replies `always` to the engine's permission requests, so
+  unattended runs continue; the approval card is still recorded in the
+  transcript.
+
+The choice is persisted in `localStorage` under `vulcan:access-mode` and is read
+by the engine event handler, not just painted in the UI.
+
 ## Behaviour
 
 Enter sends; Shift+Enter newlines; Escape blurs. Placeholder changes while
-running to "Keep typing to queue follow-up changes".
+running to "Keep typing to queue follow-up changes". With no engine connected,
+sending fails with a system notice instead of faking an assistant reply.

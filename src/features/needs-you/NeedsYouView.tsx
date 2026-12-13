@@ -1,7 +1,6 @@
 import { Inbox } from "lucide-react"
 import { useState } from "react"
 import { StatusDot, type DotTone } from "../../components/ui/status-dot"
-import { WindowControls } from "../layout/WindowControls"
 import type { Need, Urgency } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
@@ -92,7 +91,6 @@ export function NeedsYouView() {
             )
           })}
         </div>
-        <WindowControls className="ml-1" />
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">

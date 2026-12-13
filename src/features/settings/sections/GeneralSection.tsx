@@ -21,6 +21,7 @@ function readInterfaceZoom(): number {
 
 export function GeneralSection() {
   const [dataDirectory, setDataDirectory] = useState<string | null>(null)
+  const [openError, setOpenError] = useState<string | null>(null)
   const desktop = inTauri()
   const shell = detectTerminalShell()
   const zoom = readInterfaceZoom()
@@ -38,6 +39,17 @@ export function GeneralSection() {
       cancelled = true
     }
   }, [desktop])
+
+  async function openDataDirectory() {
+    if (!dataDirectory) return
+    setOpenError(null)
+    try {
+      const { revealItemInDir } = await import("@tauri-apps/plugin-opener")
+      await revealItemInDir(dataDirectory)
+    } catch (error) {
+      setOpenError(error instanceof Error ? error.message : String(error))
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -66,19 +78,29 @@ export function GeneralSection() {
           description={
             desktop ? (
               dataDirectory ? (
-                <>
-                  Folder reveal is not available in this build. Data is stored in{" "}
-                  <span className="break-all font-mono text-ui-sm">{dataDirectory}</span>.
-                </>
+                openError ? (
+                  <span className="text-destructive">{openError}</span>
+                ) : (
+                  <>
+                    Sessions, engine config and logs live in{" "}
+                    <span className="break-all font-mono text-ui-sm">{dataDirectory}</span>.
+                  </>
+                )
               ) : (
-                "Folder reveal is not available in this build."
+                "Resolving the data directory…"
               )
             ) : (
-              "Only available in the desktop app, and folder reveal is not wired up in this build."
+              "Only available in the desktop app."
             )
           }
           control={
-            <Button type="button" variant="secondary" size="sm" disabled>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={!desktop || !dataDirectory}
+              onClick={() => void openDataDirectory()}
+            >
               Open data directory
             </Button>
           }

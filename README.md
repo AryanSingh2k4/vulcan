@@ -12,11 +12,16 @@ Built with Tauri 2, React 19, TypeScript, Vite, and Tailwind CSS 4.
   touched (see `docs/ENGINE_ISOLATION.md`).
 - Streams real sessions, prompts, model output, tool calls, permissions, and
   diffs from that engine.
+- Opens any project folder with **Open workspace folder** (`Ctrl+O`), restarts
+  the private engine there, remembers the choice, and shows the real git branch
+  and dirty state.
 - Ports ZCode's workspace UI: a 264px sidebar rail, 6px panel geometry, the
   floating top overlay, the 48px workspace header, the 480px side pane, the
-  composer, settings, and the conversation surface.
-- Ships working side-pane tools: a real PTY terminal, a workspace file tree and
-  viewer, diffs, plan/task views, and an embedded browser preview.
+  composer, settings, and the conversation surface, under the native Windows
+  title bar.
+- Ships working side-pane tools: a keep-alive tabbed PTY terminal, a workspace
+  file tree and viewer, diffs, plan/task views, and a native embedded browser
+  (iframe fallback in the browser preview).
 
 ## Development
 
@@ -28,9 +33,26 @@ npm run build
 npm run desktop    # Tauri window; starts the private engine itself
 ```
 
+`npm run dev` is the browser preview only: no desktop window, no engine
+supervisor. Use `npm run desktop` for terminal, files, browser, and window
+controls.
+
 The desktop build expects the OpenCode CLI binary at
 `node_modules/@opencode/cli/bin/opencode.exe`; bundled builds map it to
 `opencode.exe` in the app resources.
+
+## Testing
+
+```bash
+npm test          # Vitest, one run (src/**/*.test.ts, Node environment)
+npm run test:watch
+npm run typecheck
+```
+
+Tests cover pure logic only: diff/patch parsing, UI font-size normalisation and
+migration, access-mode persistence, and formatting helpers. React components
+and the engine are not mounted or launched. Build and release steps, including
+installers and versioning, are documented in `docs/BUILD_AND_RELEASE.md`.
 
 ## Layout
 

@@ -152,18 +152,38 @@ export function Sidebar() {
   const openTask = useVulcanStore((state) => state.openTask)
   const setView = useVulcanStore((state) => state.setView)
   const createTask = useVulcanStore((state) => state.createTask)
+  const openWorkspace = useVulcanStore((state) => state.openWorkspace)
+  const workspacePath = useVulcanStore((state) => state.workspacePath)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState("")
+  const [attentionOnly, setAttentionOnly] = useState(false)
+
+  const needle = query.trim().toLowerCase()
+  const visibleTasks = tasks.filter((task) => {
+    if (attentionOnly && task.status !== "needs_approval" && task.status !== "needs_input") {
+      return false
+    }
+    if (!needle) return true
+    return `${task.title} ${task.agent} ${task.model}`.toLowerCase().includes(needle)
+  })
 
   const grouped = workspaces
     .map((workspace) => ({
       workspace,
-      tasks: tasks.filter((task) => task.workspaceId === workspace.id),
+      tasks: visibleTasks.filter((task) => task.workspaceId === workspace.id),
     }))
     .filter((group) => group.tasks.length > 0)
 
+  const activeTask = tasks.find((task) => task.id === activeTaskId)
+  const activeWorkspace =
+    workspaces.find((workspace) => workspace.id === activeTask?.workspaceId) ??
+    workspaces.find((workspace) => workspace.path === workspacePath) ??
+    workspaces[0]
+
   return (
     <aside className="flex h-full min-h-0 select-none flex-col overflow-hidden bg-sidebar">
-      <div className="h-12 shrink-0 [app-region:drag]" />
+      <div className="h-12 shrink-0" />
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         <nav className="flex flex-col gap-1 px-2 py-3">
@@ -222,25 +242,59 @@ export function Sidebar() {
             <span className="min-w-0 flex-1 truncate px-2.5 text-ui-base font-medium text-foreground-subtle">
               Task list
             </span>
-            <Tooltip content="Search · Ctrl+K">
+            <Tooltip content="Search tasks · Ctrl+K">
               <button
                 type="button"
                 aria-label="Search tasks"
-                className="grid size-6 shrink-0 place-items-center rounded-md text-foreground-subtle hover:bg-hover hover:text-foreground"
+                aria-expanded={searchOpen}
+                onClick={() => {
+                  setSearchOpen((open) => !open)
+                  if (searchOpen) setQuery("")
+                }}
+                className={cn(
+                  "grid size-6 shrink-0 place-items-center rounded-md text-foreground-subtle hover:bg-hover hover:text-foreground",
+                  searchOpen && "bg-selected text-foreground",
+                )}
               >
                 <Search className="size-3.5" />
               </button>
             </Tooltip>
-            <Tooltip content="Filter view">
+            <Tooltip content={attentionOnly ? "Show all tasks" : "Show tasks that need you"}>
               <button
                 type="button"
-                aria-label="Filter tasks"
-                className="grid size-6 shrink-0 place-items-center rounded-md text-foreground-subtle hover:bg-hover hover:text-foreground"
+                aria-label={attentionOnly ? "Show all tasks" : "Show tasks that need you"}
+                aria-pressed={attentionOnly}
+                onClick={() => setAttentionOnly((value) => !value)}
+                className={cn(
+                  "grid size-6 shrink-0 place-items-center rounded-md text-foreground-subtle hover:bg-hover hover:text-foreground",
+                  attentionOnly && "bg-selected text-foreground",
+                )}
               >
                 <ListFilter className="size-3.5" />
               </button>
             </Tooltip>
           </div>
+
+          {searchOpen ? (
+            <div className="px-2 pb-2">
+              <div className="relative">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-foreground-subtlest"
+                />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search tasks"
+                  aria-label="Search tasks"
+                  autoFocus
+                  spellCheck={false}
+                  className="h-7 w-full rounded-lg border border-border bg-background pl-7 pr-2 text-ui-sm text-foreground outline-none placeholder:text-foreground-subtlest focus:border-border-strong"
+                />
+              </div>
+            </div>
+          ) : null}
 
           <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
             <div className="flex flex-col gap-3 pb-3">
@@ -272,7 +326,7 @@ export function Sidebar() {
 
               {grouped.length === 0 && (
                 <div className="px-8.5 py-2 text-ui-base text-foreground-subtlest">
-                  No tasks yet
+                  {needle || attentionOnly ? "No matching tasks" : "No tasks yet"}
                 </div>
               )}
             </div>
@@ -283,14 +337,19 @@ export function Sidebar() {
           <div className="flex min-w-0 gap-2">
             <button
               type="button"
+              onClick={() => void openWorkspace()}
+              title={activeWorkspace?.path ?? "Open a workspace folder"}
               className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-l-2xl border-0 pl-0 text-left"
             >
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-background text-ui-xs font-semibold text-foreground ring-1 ring-border">
-                AS
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-background text-foreground ring-1 ring-border">
+                <Folder className="size-4 text-foreground-subtle" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1 overflow-hidden">
                 <span className="block truncate text-ui-base font-semibold text-foreground">
-                  Aryan Singh
+                  {activeWorkspace?.name ?? "No workspace"}
+                </span>
+                <span className="block truncate text-ui-xs text-foreground-subtlest">
+                  {activeWorkspace?.path ?? "Click to open a folder"}
                 </span>
               </span>
             </button>

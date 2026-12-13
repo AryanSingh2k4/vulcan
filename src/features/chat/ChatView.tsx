@@ -1,7 +1,7 @@
 import { Plus } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { VulcanMark } from "../../components/brand/VulcanMark"
-import { taskTemplates } from "../../lib/data/mock"
+import { taskTemplates } from "../../lib/data/templates"
 import type { Message } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { Composer } from "./Composer"

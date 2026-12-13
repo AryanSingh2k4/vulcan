@@ -131,6 +131,7 @@ export interface EngineStatus {
   baseUrl?: string
   password?: string
   pid?: number
+  workspace?: string
 }
 
 export interface ModelChoice {

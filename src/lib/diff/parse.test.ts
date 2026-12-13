@@ -1,4 +1,3 @@
-// @ts-nocheck -- vitest is provided by the test runner and may not be installed when tsc runs.
 import { describe, expect, it } from "vitest"
 import { parsePatchFile, parsePatchFiles } from "./parse"
 

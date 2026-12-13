@@ -64,6 +64,7 @@ interface EngineStartResult {
   password?: string
   version?: string
   pid?: number
+  workspace?: string
 }
 
 function envValue(key: string): string | undefined {
@@ -106,16 +107,20 @@ async function call<T>(label: string, fn: () => Promise<T>): Promise<T> {
 /**
  * Starts (or discovers) the local engine.
  *
- * - In Tauri: invokes the Rust `engine_start` command.
+ * - In Tauri: invokes the Rust `engine_start` command, optionally switching the
+ *   engine to a project folder.
  * - In a browser: uses `VITE_OPENCODE_URL` / `VITE_OPENCODE_PASSWORD`.
  *
  * Returns `null` when no engine is available; this is not an error.
  */
-export async function startLocalEngine(): Promise<EngineConnection | null> {
+export async function startLocalEngine(directory?: string): Promise<EngineConnection | null> {
   if (inTauri()) {
     let result: EngineStartResult
     try {
-      result = await invoke<EngineStartResult>("engine_start")
+      result = await invoke<EngineStartResult>(
+        "engine_start",
+        directory ? { directory } : undefined,
+      )
     } catch (cause) {
       throw new Error(
         `Could not start the Vulcan engine: ${messageOf(cause)}`,
@@ -135,6 +140,7 @@ export async function startLocalEngine(): Promise<EngineConnection | null> {
       password: result.password,
       version: result.version,
       pid: result.pid,
+      workspace: result.workspace,
     }
   }
 

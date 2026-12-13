@@ -69,7 +69,7 @@ export function WorkspaceShell() {
         {sidebarOpen ? <Separator className={verticalHandle} /> : null}
 
         <Panel id="content" minSize="320px" className="flex min-h-0 flex-col pr-1.5 pb-1.5">
-          <div className="h-1.5 w-full shrink-0 [app-region:drag]" />
+          <div className="h-1.5 w-full shrink-0" />
 
           <div className="relative flex min-h-0 flex-1">
             <Group orientation="horizontal" className="min-h-0 flex-1">
@@ -134,13 +134,21 @@ function TerminalFrame() {
   const task = useVulcanStore((state) =>
     state.tasks.find((item) => item.id === state.activeTaskId),
   )
-  const cwd = task?.directory || "~"
+  const workspaces = useVulcanStore((state) => state.workspaces)
+  const workspacePath = useVulcanStore((state) => state.workspacePath)
+  const cwd =
+    task?.directory?.trim() ||
+    workspaces.find((item) => item.id === task?.workspaceId)?.path ||
+    workspacePath ||
+    ""
 
   return (
     <section className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-md border-[0.5px] border-border bg-background shadow-xs">
       <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border/50 px-2">
         <span className="px-1.5 text-ui-base font-medium text-foreground">Terminal</span>
-        <span className="min-w-0 truncate text-ui-base text-foreground-subtle">{cwd}</span>
+        <span className="min-w-0 truncate text-ui-base text-foreground-subtle">
+          {cwd || "No workspace"}
+        </span>
         <button
           type="button"
           aria-label="Close terminal"

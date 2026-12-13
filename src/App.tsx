@@ -14,16 +14,32 @@ export default function App() {
   const bootstrapEngine = useVulcanStore((state) => state.bootstrapEngine)
   const goBack = useVulcanStore((state) => state.goBack)
   const goForward = useVulcanStore((state) => state.goForward)
+  const setWorkbenchTab = useVulcanStore((state) => state.setWorkbenchTab)
+  const setModel = useVulcanStore((state) => state.setModel)
 
   useEffect(() => {
     void bootstrapEngine()
   }, [bootstrapEngine])
+
+  // A renderer reload (dev HMR or a crash recovery) can leave the native
+  // browser child webview visible with no React owner to hide it. Start every
+  // page load with it hidden; the Browser panel shows it again on demand.
+  useEffect(() => {
+    void import("./lib/browser/native").then(({ canUseNativeBrowser, hideNativeBrowser }) => {
+      if (canUseNativeBrowser()) void hideNativeBrowser()
+    })
+  }, [])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const mod = event.metaKey || event.ctrlKey
       const key = event.key.toLowerCase()
 
+      if (mod && key === "o" && !event.shiftKey) {
+        event.preventDefault()
+        void useVulcanStore.getState().openWorkspace()
+        return
+      }
       if (mod && key === "k") {
         event.preventDefault()
         setCommandOpen(!useVulcanStore.getState().commandOpen)
@@ -47,6 +63,29 @@ export default function App() {
       if (mod && key === "j") {
         event.preventDefault()
         toggleTerminal()
+        return
+      }
+      if (mod && key === "m" && !event.shiftKey) {
+        event.preventDefault()
+        const { models, model } = useVulcanStore.getState()
+        if (models.length === 0) return
+        const index = models.findIndex((item) => item.id === model)
+        const next = models[(Math.max(0, index) + 1) % models.length]
+        if (next) setModel(next.id)
+        return
+      }
+      if (mod && ["1", "2", "3", "4", "5"].includes(key)) {
+        event.preventDefault()
+        const tab = (
+          {
+            "1": "plan",
+            "2": "changes",
+            "3": "terminal",
+            "4": "browser",
+            "5": "files",
+          } as const
+        )[key as "1" | "2" | "3" | "4" | "5"]
+        setWorkbenchTab(tab)
         return
       }
       if (mod && key === "[") {
@@ -80,7 +119,9 @@ export default function App() {
     goBack,
     goForward,
     setCommandOpen,
+    setModel,
     setView,
+    setWorkbenchTab,
     toggleSidebar,
     toggleTerminal,
     toggleWorkbench,

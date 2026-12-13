@@ -22,29 +22,28 @@ Sources: `ZCode/packages/ui/src/browser-use/*`,
 
 - 48px toolbar: back, forward, reload (28px ghost buttons), pill address input
   (`h-8 rounded-full`), open-external.
-- Sandboxed `<iframe>` page surface, URL stack for history, reload key.
-- 28px footer with the committed URL and a reload action.
+- URL stack for history and a 28px footer with the committed URL. The URL and
+  history survive the panel unmounting, so switching tabs returns to the page.
 - Empty state with local-preview shortcuts.
 
-Limitations, by design of the iframe fallback:
+The page surface depends on the host:
 
-- Sites that send `X-Frame-Options: DENY` or CSP `frame-ancestors` cannot be
-  embedded. They render blank; use "Open in browser".
-- Cross-origin pages cannot be read: no title/favicon, no DOM automation, no
-  element picking.
-- Local dev servers that do not send those headers work normally.
+- **Desktop (`npm run desktop`)**: a native Tauri child webview
+  (`src-tauri/src/browser.rs`, label `vulcan-browser`). The renderer measures the
+  content hole with `ResizeObserver` + `requestAnimationFrame` and sends CSS
+  pixels to `browser_show` / `browser_set_bounds`; `browser_hide` preserves the
+  page when the tab is not visible. Pages that reject framing render normally,
+  because this is a real browser view rather than an iframe.
+- **Browser preview (`npm run dev`)**: a sandboxed `<iframe>` fallback. Sites
+  that send `X-Frame-Options: DENY` or a restrictive `frame-ancestors` CSP
+  cannot be embedded there; use "Open in browser".
 
-## Next step (native)
+Known limits of the native backend:
 
-Tauri 2 can reproduce the OpenCode shape with a child `Webview`:
-
-1. Enable the `unstable` Cargo feature.
-2. Add `core:webview:allow-*` capabilities for position, size, show/hide,
-   focus, zoom, and close.
-3. Measure a placeholder rect with `ResizeObserver` and push
-   `setPosition`/`setSize` at most once per animation frame.
-4. Hide the child and paint the last screenshot while a Radix popper or dialog
-   overlaps the rect.
-5. Route `on_navigation` through a scheme allow-list and deny popups.
-
-The current iframe backend is kept as the browser-dev fallback.
+- The child view always paints above the DOM, so a Vulcan popover that overlaps
+  the page would appear underneath it. The side pane does not open menus over
+  the page today.
+- Cross-origin pages cannot be read, so there is no title/favicon/DOM
+  automation or element picking.
+- Only `http` and `https` URLs are allowed; the Rust side rejects other schemes.
+- There is a single embedded browser view per window, reused across navigations.
