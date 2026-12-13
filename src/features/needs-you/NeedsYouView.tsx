@@ -33,6 +33,7 @@ export function NeedsYouView() {
   const needs = useVulcanStore((state) => state.needs)
   const tasks = useVulcanStore((state) => state.tasks)
   const workspaces = useVulcanStore((state) => state.workspaces)
+  const sidebarOpen = useVulcanStore((state) => state.sidebarOpen)
   const setView = useVulcanStore((state) => state.setView)
 
   const taskById = new Map(tasks.map((task) => [task.id, task]))
@@ -62,7 +63,13 @@ export function NeedsYouView() {
 
   return (
     <section className="flex h-full min-h-0 flex-col bg-background">
-      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-border/50 px-4">
+      <header
+        className={cn(
+          "flex h-12 shrink-0 items-center gap-2.5 border-b border-border/50 px-4",
+          // Clear the floating top overlay when the sidebar is collapsed.
+          !sidebarOpen && "pl-[152px]",
+        )}
+      >
         <Inbox className="size-4 text-foreground-subtle" />
         <h1 className="text-ui-base font-medium text-foreground">Needs you</h1>
         <span className="font-mono text-ui-xs tabular-nums text-foreground-subtlest">

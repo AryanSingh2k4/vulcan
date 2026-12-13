@@ -28,6 +28,7 @@ export function WorkspaceHeader({ task }: { task?: Task }) {
   const toggleTerminal = useVulcanStore((state) => state.toggleTerminal)
   const openWorkspace = useVulcanStore((state) => state.openWorkspace)
   const engineBusy = useVulcanStore((state) => state.engineBusy)
+  const sidebarOpen = useVulcanStore((state) => state.sidebarOpen)
   const workspace = useVulcanStore((state) =>
     task
       ? state.workspaces.find((item) => item.id === task.workspaceId)
@@ -37,7 +38,15 @@ export function WorkspaceHeader({ task }: { task?: Task }) {
   const title = task?.title ?? workspace?.name ?? "New task"
 
   return (
-    <header className="relative flex h-12 w-full shrink-0 items-center gap-2 overflow-hidden border-b border-border/50 p-2">
+    <header
+      className={cn(
+        "relative flex h-12 w-full shrink-0 items-center gap-2 overflow-hidden border-b border-border/50 p-2",
+        // The floating top overlay (brand, back/forward, new task) occupies the
+        // leading edge when the sidebar is collapsed. Reserve its width so the
+        // header controls never render underneath it.
+        !sidebarOpen && "pl-[152px]",
+      )}
+    >
       <Tooltip content="Open workspace folder">
         <button
           type="button"
