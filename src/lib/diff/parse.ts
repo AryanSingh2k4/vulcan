@@ -117,6 +117,7 @@ export function parsePatchFile(input: PatchFileInput): DiffFile {
     additions: finalAdditions,
     deletions: finalDeletions,
     lines,
+    ...(input.patch ? { patch: input.patch } : {}),
   }
 }
 

@@ -446,3 +446,343 @@ export function createPty(
     client.pty.create({ location: { directory }, command, args, cwd, title: command }),
   )
 }
+
+/* -------------------------------------------------------------------------- */
+/* Session lifecycle                                                          */
+/* -------------------------------------------------------------------------- */
+
+/** Deletes a session and its messages from the engine. */
+export function deleteSession(client: OpenCodeClient, sessionID: string): Promise<void> {
+  return call("session delete", () => client.session.remove({ sessionID }))
+}
+
+/** Forks a session at an optional message boundary. */
+export function forkSession(
+  client: OpenCodeClient,
+  sessionID: string,
+  before?: string,
+): Promise<EngineSession> {
+  return call("session fork", () =>
+    client.session.fork(before ? { sessionID, before } : { sessionID }),
+  )
+}
+
+/** Renames or archives a session. */
+export function updateSession(
+  client: OpenCodeClient,
+  sessionID: string,
+  patch: { title?: string; archived?: boolean },
+): Promise<void> {
+  return call("session update", () => client.session.update({ sessionID, ...patch }))
+}
+
+/** Runs an engine slash command (for example `review` or `compact`). */
+export function runCommand(
+  client: OpenCodeClient,
+  sessionID: string,
+  name: string,
+  text: string,
+): Promise<void> {
+  return call("session command", () =>
+    client.session.command({ sessionID, name, text }),
+  )
+}
+
+/** Requests engine-side context compaction for a session. */
+export function compactSession(client: OpenCodeClient, sessionID: string): Promise<void> {
+  return call("session compact", async () => {
+    await client.session.compact({ sessionID })
+  })
+}
+
+/** Reverts the files changed by a message back to an earlier state. */
+export function revertStage(
+  client: OpenCodeClient,
+  sessionID: string,
+  messageID: string,
+  files = true,
+): Promise<void> {
+  return call("session revert stage", async () => {
+    await client.session.revert.stage({ sessionID, messageID, files })
+  })
+}
+
+/** Clears a staged revert without applying it. */
+export function revertClear(client: OpenCodeClient, sessionID: string): Promise<void> {
+  return call("session revert clear", () => client.session.revert.clear({ sessionID }))
+}
+
+/** Applies a staged revert. */
+export function revertCommit(client: OpenCodeClient, sessionID: string): Promise<void> {
+  return call("session revert commit", () => client.session.revert.commit({ sessionID }))
+}
+
+/* -------------------------------------------------------------------------- */
+/* Questions / forms                                                          */
+/* -------------------------------------------------------------------------- */
+
+/** Lists pending engine forms (questions) for a session. */
+export function listForms(client: OpenCodeClient, sessionID: string): Promise<any[]> {
+  return call("session forms", () => client.session.form.list({ sessionID })) as Promise<any[]>
+}
+
+/** Answers an engine form. */
+export function replyForm(
+  client: OpenCodeClient,
+  sessionID: string,
+  formID: string,
+  answer: Record<string, string | number | boolean | string[]>,
+): Promise<void> {
+  return call("session form reply", () =>
+    client.session.form.reply({ sessionID, formID, answer }),
+  )
+}
+
+/** Cancels an engine form. */
+export function cancelForm(
+  client: OpenCodeClient,
+  sessionID: string,
+  formID: string,
+  message?: string,
+): Promise<void> {
+  return call("session form cancel", () =>
+    client.session.form.cancel(message ? { sessionID, formID, message } : { sessionID, formID }),
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Engine resources (settings)                                                */
+/* -------------------------------------------------------------------------- */
+
+/** Slash commands reported by the engine. */
+export function listCommands(client: OpenCodeClient, directory?: string): Promise<any[]> {
+  return call("command list", async () => {
+    const result = await client.command.list({ location: { directory } })
+    return (result as { data?: unknown[] })?.data ?? []
+  })
+}
+
+/** Skills reported by the engine. */
+export function listSkills(client: OpenCodeClient, directory?: string): Promise<any[]> {
+  return call("skill list", async () => {
+    const result = await client.skill.list({ location: { directory } })
+    return (result as { data?: unknown[] })?.data ?? []
+  })
+}
+
+/** MCP servers configured for the workspace. */
+export function listMcp(client: OpenCodeClient, directory?: string): Promise<any[]> {
+  return call("mcp list", async () => {
+    const result = await client.mcp.list({ location: { directory } })
+    return (result as { data?: unknown[] })?.data ?? []
+  })
+}
+
+/** Adds an MCP server to the workspace configuration. */
+export function addMcp(
+  client: OpenCodeClient,
+  directory: string,
+  server: string,
+  config: Record<string, unknown>,
+): Promise<void> {
+  return call("mcp add", () =>
+    (client.experimental.mcp as any).add({
+      server,
+      location: { directory },
+      config,
+    }),
+  )
+}
+
+/** Removes an MCP server from the workspace configuration. */
+export function removeMcp(
+  client: OpenCodeClient,
+  directory: string,
+  server: string,
+): Promise<void> {
+  return call("mcp remove", () =>
+    (client.experimental.mcp as any).remove({ server, location: { directory } }),
+  )
+}
+
+/** Connects a configured MCP server. */
+export function connectMcp(
+  client: OpenCodeClient,
+  directory: string,
+  server: string,
+): Promise<void> {
+  return call("mcp connect", () =>
+    (client.experimental.mcp as any).connect({ server, location: { directory } }),
+  )
+}
+
+/** Disconnects a configured MCP server. */
+export function disconnectMcp(
+  client: OpenCodeClient,
+  directory: string,
+  server: string,
+): Promise<void> {
+  return call("mcp disconnect", () =>
+    (client.experimental.mcp as any).disconnect({ server, location: { directory } }),
+  )
+}
+
+/** Plugins loaded by the engine. */
+export function listPlugins(client: OpenCodeClient, directory?: string): Promise<any[]> {
+  return call("plugin list", async () => {
+    const result = await client.plugin.list({ location: { directory } })
+    return (result as { data?: unknown[] })?.data ?? []
+  })
+}
+
+/** Checks for plugin updates. */
+export function checkPlugins(client: OpenCodeClient, directory?: string): Promise<unknown> {
+  return call("plugin check", () =>
+    (client.plugin as any).check({ location: { directory } }),
+  )
+}
+
+/** Updates a plugin by id. */
+export function updatePlugin(
+  client: OpenCodeClient,
+  directory: string,
+  id: string,
+): Promise<void> {
+  return call("plugin update", () =>
+    (client.plugin as any).update({ location: { directory }, id }),
+  )
+}
+
+/** Git worktrees managed by the engine for a project. */
+export function listWorktrees(client: OpenCodeClient, projectID: string): Promise<any[]> {
+  return call("worktree list", async () => {
+    const result = await client.worktree.list({ projectID })
+    return Array.isArray(result) ? result : []
+  })
+}
+
+/** Creates a managed worktree for a project. */
+export function createWorktree(
+  client: OpenCodeClient,
+  projectID: string,
+  options: { name?: string; branch?: string; from?: string; directory?: string },
+): Promise<{ directory: string }> {
+  return call("worktree create", () =>
+    client.worktree.create({ projectID, ...options }),
+  ) as Promise<{ directory: string }>
+}
+
+/** Removes a managed worktree. */
+export function removeWorktree(
+  client: OpenCodeClient,
+  projectID: string,
+  directory: string,
+  force = false,
+): Promise<void> {
+  return call("worktree remove", () =>
+    client.worktree.remove({ projectID, directory, force }),
+  )
+}
+
+/** Working-tree status (branch + changed files). */
+export function vcsStatus(
+  client: OpenCodeClient,
+  directory: string,
+): Promise<{ branch?: string; files: Array<{ file: string; additions: number; deletions: number; status: string }> }> {
+  return call("vcs status", async () => {
+    const result = await client.vcs.status({ location: { directory } })
+    return (result as any)?.data ?? { files: [] }
+  })
+}
+
+/** Projects known to the engine. */
+export function listProjects(client: OpenCodeClient, _directory?: string): Promise<any[]> {
+  return call("project list", async () => {
+    const result = await client.project.list()
+    return Array.isArray(result) ? result : []
+  })
+}
+
+/** Engine usage statistics for a project and optional time range. */
+export function sessionStats(
+  client: OpenCodeClient,
+  input?: { from?: number; to?: number; project?: string },
+): Promise<any> {
+  return call("session stats", () => {
+    const api = client.experimental.session as any
+    return api.stats(input ?? {})
+  })
+}
+
+/** Resolved engine configuration for a workspace. */
+export function getConfig(client: OpenCodeClient, directory?: string): Promise<any[]> {
+  return call("config get", async () => {
+    const result = await client.config.get({ location: { directory } })
+    return Array.isArray(result) ? result : []
+  })
+}
+
+/** Updates supported engine configuration values (for example the shell). */
+export function updateConfig(
+  client: OpenCodeClient,
+  input: { shell?: string | null; experimental?: { mcp_apps?: boolean | null; env_secrets?: boolean | null } },
+): Promise<void> {
+  return call("config update", () => (client.config as any).update(input))
+}
+
+/** Lists shell options the engine can use. */
+export function listShells(client: OpenCodeClient): Promise<any[]> {
+  return call("config shells", async () => {
+    const result = await client.config.shells()
+    return Array.isArray(result) ? result : []
+  })
+}
+
+/** Lists background automations for the workspace. */
+export function listAutomations(client: OpenCodeClient, directory?: string): Promise<any[]> {
+  return call("automation list", async () => {
+    const result = await (client.experimental.automation as any).list({
+      location: { directory },
+    })
+    return Array.isArray(result) ? result : []
+  })
+}
+
+/** Creates a background automation. */
+export function createAutomation(
+  client: OpenCodeClient,
+  directory: string,
+  input: Record<string, unknown>,
+): Promise<any> {
+  return call("automation create", () =>
+    (client.experimental.automation as any).create({ location: { directory }, ...input }),
+  )
+}
+
+/** Pauses an automation. */
+export function pauseAutomation(client: OpenCodeClient, automationID: string): Promise<void> {
+  return call("automation pause", () =>
+    (client.experimental.automation as any).pause({ automationID }),
+  )
+}
+
+/** Resumes a paused automation. */
+export function resumeAutomation(client: OpenCodeClient, automationID: string): Promise<void> {
+  return call("automation resume", () =>
+    (client.experimental.automation as any).resume({ automationID }),
+  )
+}
+
+/** Runs an automation immediately. */
+export function runAutomation(client: OpenCodeClient, automationID: string): Promise<void> {
+  return call("automation run", () =>
+    (client.experimental.automation as any).run({ automationID }),
+  )
+}
+
+/** Deletes an automation. */
+export function deleteAutomation(client: OpenCodeClient, automationID: string): Promise<void> {
+  return call("automation delete", () =>
+    (client.experimental.automation as any).delete({ automationID }),
+  )
+}

@@ -305,6 +305,18 @@ export async function listReviewComments(
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 }
 
+/** Delete a review comment by id. */
+export async function deleteReviewComment(commentId: string): Promise<void> {
+  writeStorage(
+    REVIEW_KEY,
+    readStoredComments().filter((comment) => comment.id !== commentId),
+  )
+
+  await withDatabase((database) =>
+    database.execute("DELETE FROM review_comments WHERE id = $1", [commentId]),
+  )
+}
+
 /** Read a persisted setting, or `null` when it has never been written. */
 export async function getSetting(key: string): Promise<string | null> {
   const rows = await withDatabase((database) =>

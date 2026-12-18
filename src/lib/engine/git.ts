@@ -1,12 +1,14 @@
 /**
- * Repository metadata for the active workspace.
+ * Repository metadata and actions for the active workspace.
  *
- * The engine's VCS API lists changed files but not the current branch, so the
- * desktop bridge reads it through git (with a `.git/HEAD` fallback). In a plain
- * browser preview there is no desktop bridge, and the header simply omits the
- * branch chip rather than inventing one.
+ * The engine's VCS API lists changed files but not the current branch, and it
+ * has no stage/revert/commit endpoint. The desktop bridge handles both through
+ * git (with a `.git/HEAD` fallback for branch info). In a plain browser preview
+ * there is no desktop bridge, and callers surface an explicit error instead of
+ * inventing state.
  */
 import { inTauri, invoke } from "../tauri"
+import type { GitCommitInfo } from "../data/types"
 
 export interface WorkspaceGitInfo {
   isRepository: boolean
@@ -22,4 +24,32 @@ export async function workspaceGitInfo(path: string): Promise<WorkspaceGitInfo |
   } catch {
     return null
   }
+}
+
+export async function gitCommit(
+  workspace: string,
+  message: string,
+  files?: string[],
+): Promise<GitCommitInfo> {
+  if (!inTauri()) throw new Error("Committing is only available in the desktop app.")
+  return invoke<GitCommitInfo>("git_commit", {
+    workspace,
+    message,
+    files: files && files.length > 0 ? files : null,
+  })
+}
+
+export async function gitRevertFile(workspace: string, file: string): Promise<void> {
+  if (!inTauri()) throw new Error("Reverting files is only available in the desktop app.")
+  await invoke<void>("git_revert_file", { workspace, file })
+}
+
+export async function gitStageFile(workspace: string, file: string): Promise<void> {
+  if (!inTauri()) throw new Error("Staging files is only available in the desktop app.")
+  await invoke<void>("git_stage_file", { workspace, file })
+}
+
+export async function gitUnstageFile(workspace: string, file: string): Promise<void> {
+  if (!inTauri()) throw new Error("Unstaging files is only available in the desktop app.")
+  await invoke<void>("git_unstage_file", { workspace, file })
 }

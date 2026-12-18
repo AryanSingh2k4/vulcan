@@ -1,5 +1,6 @@
 mod browser;
 mod engine;
+mod git;
 
 use tauri_plugin_sql::{Migration, MigrationKind};
 
@@ -48,6 +49,7 @@ pub fn run() {
   tauri::Builder::default()
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_opener::init())
+    .plugin(tauri_plugin_notification::init())
     .plugin(
       tauri_plugin_sql::Builder::default()
         .add_migrations("sqlite:vulcan.db", migrations)
@@ -59,6 +61,10 @@ pub fn run() {
       engine::engine_stop,
       engine::engine_status,
       engine::workspace_git_info,
+      git::git_commit,
+      git::git_revert_file,
+      git::git_stage_file,
+      git::git_unstage_file,
       browser::browser_show,
       browser::browser_set_bounds,
       browser::browser_hide,
