@@ -59,9 +59,10 @@ cargo check --manifest-path src-tauri/Cargo.toml
 | `npm run build` | Typecheck, then the production Vite bundle in `dist/`. |
 | `cargo check --manifest-path src-tauri/Cargo.toml` | Fast Rust type/borrow check without linking the app. |
 
-Tests are plain unit tests over pure logic (diff parsing, settings
-normalisation, formatting). They do not mount React components or launch the
-engine, so they need no browser, WebView, or Rust toolchain.
+Tests are plain unit tests over pure logic (diff parsing, chat/composer
+helpers, review helpers, needs-you form validation, plan extraction, settings
+helpers, formatting). They do not mount React components or launch the engine,
+so they need no browser, WebView, or Rust toolchain.
 
 ## Installer
 

@@ -67,10 +67,13 @@ npm run test:watch
 npm run typecheck
 ```
 
-Tests cover pure logic only: diff/patch parsing, UI font-size normalisation and
-migration, access-mode persistence, and formatting helpers. React components
-and the engine are not mounted or launched. Build and release steps, including
-installers and versioning, are documented in `docs/BUILD_AND_RELEASE.md`.
+Tests cover pure logic only: diff/patch parsing, chat/composer logic, review
+helpers, needs-you form validation, plan extraction from todo tool calls,
+settings helpers, UI font-size normalisation and migration, access-mode
+persistence, and formatting helpers (97 tests). React components and the engine
+are not mounted or launched. Build and release steps, including installers and
+versioning, are documented in `docs/BUILD_AND_RELEASE.md`; the engine features
+wired into the UI are listed in `docs/ENGINE_FEATURES.md`.
 
 ## Layout
 

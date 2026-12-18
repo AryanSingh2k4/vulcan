@@ -5,6 +5,68 @@ All notable changes to Vulcan are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-18
+
+### Added
+
+- **Real review surface.** The Changes panel now shows the git working tree
+  (including untracked files), lets you click any diff line to attach an inline
+  comment, add file-level comments, delete comments, send all comments plus a
+  summary back to the agent as a prompt, revert a file with confirmation, pick
+  which files to commit, commit with a message through git, see recent commits,
+  and accept a review. Comments persist in local SQLite/localStorage.
+- **Needs-you queue from real engine events.** Approvals can be approved once,
+  allowed for the session, or denied; review needs open the diff or accept the
+  review; failed runs show the engine error with retry and open actions; engine
+  question forms render typed fields (text, select, number, integer, boolean,
+  multiselect, external link) with validation and submit/cancel. Desktop
+  notifications are sent through `tauri-plugin-notification` when a background
+  task needs attention.
+- **Chat upgrades.** Slash-command menu fed by the engine command list, primary
+  agent picker, retry for failed runs, polished collapsible reasoning blocks,
+  and the agent's todo plan shown inline above the composer and in the side-pane
+  Plan/Tasks tabs. Failed runs show a retry banner.
+- **Managed worktrees.** Create a git worktree task from the sidebar or
+  Settings, run a session inside it, see worktree badges and branches in the
+  sidebar/header, open worktree tasks, and remove non-main worktrees.
+- **Task actions.** Rename, fork, archive and delete tasks from the sidebar or
+  workspace header, with confirmations and real engine session calls.
+- **Engine-backed settings.** General terminal shell config, Browser Use
+  (Playwright MCP setup), MCP server list/add/remove/connect/disconnect, Skills
+  with content preview, Commands, Plugins (check/update), Automations (create
+  every/cron/at prompt or shell jobs, run, pause, resume, delete), Projects,
+  Worktrees, and engine Usage stats with model breakdown. Deep links from the
+  sidebar, launcher and command palette open the matching settings section.
+- **File editing.** The file viewer can edit text files and save them back
+  through the engine (`Ctrl+S`), refreshing diffs and git state.
+- **Launcher and palette.** Removed fake "Soon" rows and the fake PDF plugin;
+  the launcher now lists real tools, settings deep links and real engine
+  plugins. The command palette includes settings sections.
+- **Tests and docs.** Vitest suite expanded from 31 to 97 tests covering chat
+  logic, review helpers, needs-you form validation, plan extraction, settings
+  helpers and existing utilities. Added `docs/ENGINE_FEATURES.md` and updated
+  README and settings port docs.
+
+### Changed
+
+- The review diff prefers the engine VCS working-tree diff so manual and agent
+  edits both appear and commit/revert act on what is shown; sessions outside a
+  git repository fall back to the session diff.
+- Archived sessions are hidden on startup and removed when archived.
+- The new-task hero is shown for sessions that only contain the engine system
+  line, instead of a blank conversation.
+- Unavailable settings sections render read-only explanations without disabled
+  fake controls.
+
+### Fixed
+
+- Worktree creation treats its optional ref field as an existing base branch or
+  commit (passed as `from`), fixing "invalid reference" errors for new branch
+  names.
+- Settings notices are cleared when switching sections instead of leaking
+  between pages.
+- Removed the dead composer attach button and fake local-only task toggles.
+
 ## [0.3.1] - 2026-12-14
 
 ### Fixed
