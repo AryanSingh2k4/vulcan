@@ -46,3 +46,28 @@ caption `text-ui-sm font-medium text-foreground-subtle`.
 
 Appearance persists `vulcan:theme` and `vulcan:ui-font-size` (10–20px) and only
 mutates `--ui-font-size`, never the root font size.
+
+Engine-backed sections (data comes from the private OpenCode engine):
+
+- **General** — terminal shell from `config.get` / `config.shells`, updated via
+  `config.update`; engine version, workspace, and base URL are read-only.
+- **Browser Use** — installs/connects the Playwright MCP server so the agent can
+  drive its own browser; the side-pane Browser remains a manual preview.
+- **MCP Servers** — list with status/error, connect/disconnect, remove, and add
+  local-command or remote-URL servers.
+- **Skills / Commands** — read-only engine lists with content preview for
+  skills; commands are run by typing `/name` in the composer.
+- **Plugins** — engine plugin list, check for updates, update outdated plugins.
+- **Automations** — engine automations with every/cron/at schedules and
+  prompt/shell actions; run now, pause/resume, delete.
+- **Projects / Worktrees** — engine projects and managed git worktrees; create a
+  worktree task, open its tasks, remove non-main worktrees.
+- **Usage stats** — engine session statistics for the project and model
+  breakdown.
+- **Subagents** — primary and subagent definitions reported by the engine.
+
+Unavailable sections (Computer Use, Remote devices, Workspace Search Scope,
+Personalization, Behavior and tools, Memory, Hooks, Data sync, Archive
+management, Shares) render a read-only explanation with no disabled controls.
+A `vulcan:open-settings` window event deep-links from the sidebar, launcher, and
+command palette to a specific section.

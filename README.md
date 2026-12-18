@@ -19,9 +19,27 @@ Built with Tauri 2, React 19, TypeScript, Vite, and Tailwind CSS 4.
   floating top overlay, the 48px workspace header, the 480px side pane, the
   composer, settings, and the conversation surface, under the native Windows
   title bar.
+- Streams a real conversation surface: slash commands from the engine, primary
+  agent switching, retry for failed runs, reasoning blocks, and the agent's todo
+  plan inline and in the side-pane Plan/Tasks tabs.
+- Builds a real review loop: unified diffs, inline comments anchored to diff
+  lines, sending review feedback to the agent, per-file revert, file-selective
+  commits through git, commit history, and accepting a review.
+- Runs a **Needs you** queue fed by real engine events: permission approvals
+  (once, for the session, or deny), runs ready for review, failed runs with
+  retry, and engine question forms rendered with validation, plus desktop
+  notifications when a background task needs attention.
+- Creates managed git worktrees through the engine so tasks can run on their
+  own branches, and shows branches, dirty state, and worktrees in the sidebar
+  and header.
+- Wires settings to engine surfaces: terminal shell config, Browser Use
+  (Playwright MCP setup), MCP servers, skills, commands, plugins (check/update),
+  automations (create, pause, resume, run, delete), projects, worktrees, and
+  engine usage statistics. Features the engine does not expose are shown as
+  honest read-only notices rather than fake controls.
 - Ships working side-pane tools: a keep-alive tabbed PTY terminal, a workspace
-  file tree and viewer, diffs, plan/task views, and a native embedded browser
-  (iframe fallback in the browser preview).
+  file tree and viewer with editing and save, diffs, plan/task views, and a
+  native embedded browser (iframe fallback in the browser preview).
 
 ## Development
 
