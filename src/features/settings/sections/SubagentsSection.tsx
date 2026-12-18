@@ -4,6 +4,7 @@ import {
   SettingsEmptyState,
   SettingsGroupCard,
   SettingsNotice,
+  SettingsResourceHeader,
 } from "../SettingsControls"
 
 export function SubagentsSection() {
@@ -11,6 +12,7 @@ export function SubagentsSection() {
 
   return (
     <div className="space-y-4">
+      <SettingsResourceHeader title="Available subagents" count={agents.length} />
       {agents.length > 0 ? (
         <SettingsGroupCard>
           {agents.map((agent) => (
@@ -26,7 +28,7 @@ export function SubagentsSection() {
                   <span className="truncate text-ui-base font-medium text-foreground">
                     {agent.name}
                   </span>
-                  <span className="rounded-md bg-surface px-2 py-0.5 text-ui-xs font-medium text-foreground-subtle">
+                  <span className="rounded-md bg-surface px-2 py-0.5 text-ui-sm font-medium text-foreground-subtle">
                     {agent.mode}
                   </span>
                 </div>

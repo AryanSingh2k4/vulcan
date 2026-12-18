@@ -1,52 +1,9 @@
-import { Button } from "../../../components/ui/button"
-import type { PlaceholderRow, SettingsSectionDefinition } from "../settingsNav"
+import type { SettingsSectionDefinition } from "../settingsNav"
 import {
+  SettingsEmptyState,
   SettingsGroupCard,
-  SettingsInput,
   SettingsNotice,
-  SettingsRow,
-  SettingsSelect,
-  SettingsSwitch,
 } from "../SettingsControls"
-
-function PlaceholderControl({ row }: { row: PlaceholderRow }) {
-  switch (row.kind) {
-    case "switch":
-      return (
-        <SettingsSwitch
-          ariaLabel={row.label}
-          checked={row.checked ?? false}
-          disabled
-        />
-      )
-    case "select":
-      return (
-        <SettingsSelect
-          ariaLabel={row.label}
-          value={row.value}
-          disabled
-          options={(row.options ?? [row.value]).map((option) => ({
-            value: option,
-            label: option,
-          }))}
-        />
-      )
-    case "input":
-      return (
-        <SettingsInput
-          ariaLabel={row.label}
-          placeholder={row.placeholder}
-          disabled
-        />
-      )
-    case "button":
-      return (
-        <Button type="button" variant="secondary" size="sm" disabled>
-          {row.actionLabel}
-        </Button>
-      )
-  }
-}
 
 export function PlaceholderSection({ section }: { section: SettingsSectionDefinition }) {
   const placeholder = section.placeholder
@@ -55,16 +12,20 @@ export function PlaceholderSection({ section }: { section: SettingsSectionDefini
   return (
     <div className="space-y-4">
       <SettingsNotice>{placeholder.note}</SettingsNotice>
-      <SettingsGroupCard>
-        {placeholder.rows.map((row) => (
-          <SettingsRow
-            key={row.label}
-            label={row.label}
-            description={row.description}
-            control={<PlaceholderControl row={row} />}
-          />
-        ))}
-      </SettingsGroupCard>
+      {placeholder.rows.length > 0 ? (
+        <SettingsGroupCard>
+          {placeholder.rows.map((row) => (
+            <div key={row.label} className="border-t border-border px-4 py-3 first:border-t-0">
+              <div className="text-ui-base font-medium text-foreground">{row.label}</div>
+              <p className="mt-1 text-ui-base leading-6 text-foreground-subtle">
+                {row.description}
+              </p>
+            </div>
+          ))}
+        </SettingsGroupCard>
+      ) : (
+        <SettingsEmptyState title="Not available yet" description={placeholder.note} />
+      )}
     </div>
   )
 }

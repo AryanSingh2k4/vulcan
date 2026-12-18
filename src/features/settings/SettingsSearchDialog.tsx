@@ -113,7 +113,7 @@ function SearchDialog({
             <div className="px-4 py-10 text-center">
               <p className="text-ui-sm text-foreground-subtle">No settings found</p>
               <p className="mt-1 text-ui-xs text-foreground-subtlest">
-                Try “theme”, “model”, “shortcuts”, or “usage”.
+                Try “theme”, “model”, “mcp”, “automations”, or “worktrees”.
               </p>
             </div>
           ) : (

@@ -54,32 +54,10 @@ export type SettingsSectionId =
 
 export type SettingsGroupId = "basics" | "agentCapabilities" | "dataAndStats"
 
-export type PlaceholderRow =
-  | {
-      kind: "switch"
-      label: string
-      description: string
-      checked?: boolean
-    }
-  | {
-      kind: "select"
-      label: string
-      description: string
-      value: string
-      options?: string[]
-    }
-  | {
-      kind: "input"
-      label: string
-      description: string
-      placeholder: string
-    }
-  | {
-      kind: "button"
-      label: string
-      description: string
-      actionLabel: string
-    }
+export interface PlaceholderRow {
+  label: string
+  description: string
+}
 
 export interface SettingsSectionDefinition {
   id: SettingsSectionId
@@ -106,8 +84,8 @@ const SECTIONS: SettingsSectionDefinition[] = [
     label: "General",
     icon: Settings2,
     groupId: "basics",
-    description: "Language, display, and shell defaults for this workspace.",
-    keywords: "language zoom directory terminal shell",
+    description: "Language, display, terminal shell, and engine details for this workspace.",
+    keywords: "language zoom directory terminal shell engine version workspace",
   },
   {
     id: "appearance",
@@ -131,24 +109,8 @@ const SECTIONS: SettingsSectionDefinition[] = [
     label: "Browser Use",
     icon: Globe2,
     groupId: "basics",
-    description: "Let the agent drive a local browser session.",
-    keywords: "browser automation chrome",
-    placeholder: {
-      note: "Browser automation needs a managed browser runtime. Vulcan has not connected one yet, so the browser is unavailable.",
-      rows: [
-        {
-          kind: "switch",
-          label: "Enable browser use",
-          description: "Allow the agent to open pages and interact with them.",
-        },
-        {
-          kind: "select",
-          label: "Browser profile",
-          description: "Profile used when a browser session starts.",
-          value: "Default profile",
-        },
-      ],
-    },
+    description: "Connect a browser MCP server so the agent can drive its own browser.",
+    keywords: "browser automation playwright puppeteer chrome selenium mcp",
   },
   {
     id: "computerUse",
@@ -158,18 +120,16 @@ const SECTIONS: SettingsSectionDefinition[] = [
     description: "Give the agent control of this machine's desktop.",
     keywords: "computer control desktop screen",
     placeholder: {
-      note: "Desktop control requires a signed automation helper. It is not bundled with this build.",
+      note: "Computer Use requires an accessibility-gated desktop automation helper that is not bundled with this build, so the agent cannot control the pointer or keyboard.",
       rows: [
         {
-          kind: "switch",
-          label: "Enable computer use",
-          description: "Allow the agent to move the pointer and type on this machine.",
+          label: "Pointer and keyboard control",
+          description: "No desktop automation helper is registered with the local engine.",
         },
         {
-          kind: "button",
-          label: "Accessibility permission",
-          description: "The desktop permission required for computer control.",
-          actionLabel: "Check permissions",
+          label: "System permissions",
+          description:
+            "Desktop accessibility permissions cannot be requested or checked from this build.",
         },
       ],
     },
@@ -185,15 +145,12 @@ const SECTIONS: SettingsSectionDefinition[] = [
       note: "Device pairing relies on the Vulcan source server, which is not running in this build.",
       rows: [
         {
-          kind: "button",
           label: "Paired devices",
-          description: "Machines that can hand off sessions to this workspace.",
-          actionLabel: "Add device",
+          description: "No remote devices are paired or discovered in this build.",
         },
         {
-          kind: "switch",
-          label: "Allow remote connections",
-          description: "Accept sessions from paired devices on the local network.",
+          label: "Session handoff",
+          description: "Sessions cannot be continued from another machine without the source server.",
         },
       ],
     },
@@ -214,18 +171,17 @@ const SECTIONS: SettingsSectionDefinition[] = [
     description: "Control which files the agent can find through workspace search.",
     keywords: "search ignore files scope",
     placeholder: {
-      note: "Workspace search currently follows the engine's own ignore rules. A per-workspace scope editor is not available yet.",
+      note: "Workspace search follows the local engine's own ignore rules. A per-workspace scope editor is not available yet.",
       rows: [
         {
-          kind: "input",
-          label: "Excluded paths",
-          description: "Globs that search should always skip.",
-          placeholder: "node_modules, dist, .git",
+          label: "Search rules",
+          description:
+            "Ignore files and engine defaults determine which workspace files the agent can search.",
         },
         {
-          kind: "switch",
-          label: "Search ignored files",
-          description: "Include files matched by ignore rules in results.",
+          label: "Per-workspace overrides",
+          description:
+            "Excluded paths and searching ignored files are not configurable from this page.",
         },
       ],
     },
@@ -236,21 +192,18 @@ const SECTIONS: SettingsSectionDefinition[] = [
     icon: User,
     groupId: "agentCapabilities",
     description: "Standing instructions that apply to every conversation.",
-    keywords: "custom instructions agents",
+    keywords: "custom instructions agents AGENTS.md",
     placeholder: {
-      note: "Custom instructions are stored by the engine, and this client has no editing endpoint yet.",
+      note: "Standing instructions such as workspace AGENTS.md files and engine profile instructions are read from workspace and engine configuration. Editing them from this page is not available yet.",
       rows: [
         {
-          kind: "input",
-          label: "Custom instructions",
-          description: "Guidance the agent should follow in every session.",
-          placeholder: "Prefer small, reviewable changes.",
+          label: "Workspace instructions",
+          description: "Place an AGENTS.md file in the workspace root for the engine to pick up.",
         },
         {
-          kind: "button",
-          label: "Save instructions",
-          description: "Writes the instructions to the engine profile.",
-          actionLabel: "Save instructions",
+          label: "Engine profile instructions",
+          description:
+            "Profile-level instructions are managed by the engine outside Vulcan for now.",
         },
       ],
     },
@@ -263,20 +216,17 @@ const SECTIONS: SettingsSectionDefinition[] = [
     description: "Approval policy and the tools the agent may use.",
     keywords: "approval tools permissions behavior",
     placeholder: {
-      note: "Set the approval posture from the permissions chip in the composer. This page cannot change the engine's stored default policy.",
+      note: "The approval posture for a run is set from the permissions chip in the composer. This page cannot change the engine's stored default policy.",
       rows: [
         {
-          kind: "select",
           label: "Approval mode",
-          description: "How the agent asks before running tools.",
-          value: "Ask every time",
-          options: ["Ask every time", "Auto-approve edits"],
+          description:
+            "Choose the permission mode for the active task from the permissions chip in the composer.",
         },
         {
-          kind: "switch",
-          label: "Auto-approve file edits",
-          description: "Apply patches without a review prompt.",
-          checked: true,
+          label: "Tool access",
+          description:
+            "Tools come from the engine, its configured agents, plugins, skills, and MCP servers.",
         },
       ],
     },
@@ -292,15 +242,12 @@ const SECTIONS: SettingsSectionDefinition[] = [
       note: "Memory is not exposed by the local engine yet, so there is nothing to review or clear from this build.",
       rows: [
         {
-          kind: "switch",
-          label: "Enable memory",
-          description: "Let the agent store useful facts between sessions.",
+          label: "Stored memories",
+          description: "The local engine reports no memory store for this workspace.",
         },
         {
-          kind: "button",
-          label: "Stored memories",
-          description: "Remove everything the agent has remembered.",
-          actionLabel: "Clear all memory",
+          label: "Memory controls",
+          description: "Recall and clearing options will appear here if the engine adds support.",
         },
       ],
     },
@@ -318,75 +265,24 @@ const SECTIONS: SettingsSectionDefinition[] = [
     label: "Plugins",
     icon: Blocks,
     groupId: "agentCapabilities",
-    description: "Extend Vulcan with installed plugins and views.",
-    keywords: "plugins extensions",
-    placeholder: {
-      note: "Plugin management needs the extension host, which is not available in this build.",
-      rows: [
-        {
-          kind: "button",
-          label: "Plugin store",
-          description: "Browse plugins published for Vulcan.",
-          actionLabel: "Browse plugins",
-        },
-        {
-          kind: "switch",
-          label: "Enable plugins",
-          description: "Load installed plugins at startup.",
-          checked: true,
-        },
-      ],
-    },
+    description: "Engine plugins and extensions installed for this workspace.",
+    keywords: "plugins extensions updates features",
   },
   {
     id: "mcp",
     label: "MCP Servers",
     icon: Cable,
     groupId: "agentCapabilities",
-    description: "Model Context Protocol servers that add tools.",
-    keywords: "mcp server tools",
-    placeholder: {
-      note: "MCP server configuration is owned by the engine, and this client cannot edit it yet.",
-      rows: [
-        {
-          kind: "button",
-          label: "Configured servers",
-          description: "Servers available to the current workspace.",
-          actionLabel: "Add MCP server",
-        },
-        {
-          kind: "input",
-          label: "Server command",
-          description: "Command used to launch a stdio server.",
-          placeholder: "npx @modelcontextprotocol/server-filesystem",
-        },
-      ],
-    },
+    description: "Model Context Protocol servers that add tools to the engine.",
+    keywords: "mcp server tools connect disconnect local remote",
   },
   {
     id: "skills",
     label: "Skills",
     icon: WandSparkles,
     groupId: "agentCapabilities",
-    description: "Reusable instructions the agent can load on demand.",
-    keywords: "skills abilities",
-    placeholder: {
-      note: "Skills are discovered from the workspace and engine profile. There is no skill editor in this build.",
-      rows: [
-        {
-          kind: "button",
-          label: "Available skills",
-          description: "Skills found for this workspace.",
-          actionLabel: "Add skill",
-        },
-        {
-          kind: "switch",
-          label: "Enable workspace skills",
-          description: "Load skills defined inside the workspace.",
-          checked: true,
-        },
-      ],
-    },
+    description: "Reusable instructions the engine can load on demand.",
+    keywords: "skills abilities autoinvoke content",
   },
   {
     id: "commands",
@@ -395,48 +291,14 @@ const SECTIONS: SettingsSectionDefinition[] = [
     groupId: "agentCapabilities",
     description: "Reusable prompts available from the composer.",
     keywords: "commands prompts slash",
-    placeholder: {
-      note: "Commands come from the engine's command directory. This build can list them but not create new ones.",
-      rows: [
-        {
-          kind: "button",
-          label: "Custom commands",
-          description: "Prompts exposed with a leading slash.",
-          actionLabel: "New command",
-        },
-        {
-          kind: "input",
-          label: "Command name",
-          description: "The word typed after the slash.",
-          placeholder: "review",
-        },
-      ],
-    },
   },
   {
     id: "automations",
     label: "Automations",
     icon: AlarmClock,
     groupId: "agentCapabilities",
-    description: "Scheduled prompts and recurring agent work.",
-    keywords: "automations schedule cron",
-    placeholder: {
-      note: "Automations need the background scheduler, which is not running in this build.",
-      rows: [
-        {
-          kind: "button",
-          label: "Scheduled work",
-          description: "Prompts that run on a schedule.",
-          actionLabel: "New automation",
-        },
-        {
-          kind: "switch",
-          label: "Run automations",
-          description: "Allow scheduled work to start on this machine.",
-          checked: true,
-        },
-      ],
-    },
+    description: "Scheduled prompts and recurring agent work run by the engine.",
+    keywords: "automations schedule cron interval at prompt shell",
   },
   {
     id: "hooks",
@@ -446,20 +308,16 @@ const SECTIONS: SettingsSectionDefinition[] = [
     description: "Scripts that run around agent tool calls.",
     keywords: "hooks events scripts",
     placeholder: {
-      note: "Hooks are read from workspace configuration. Editing them from the settings page is not wired up yet.",
+      note: "Hooks are read from workspace and engine configuration. Adding or editing hooks from the settings page is not wired up yet.",
       rows: [
         {
-          kind: "button",
-          label: "Configured hooks",
-          description: "Scripts registered for agent lifecycle events.",
-          actionLabel: "Add hook",
+          label: "Workspace hooks",
+          description:
+            "Scripts registered in workspace configuration run around agent lifecycle events.",
         },
         {
-          kind: "select",
-          label: "Event",
-          description: "Lifecycle moment the hook listens for.",
-          value: "Post tool use",
-          options: ["Pre tool use", "Post tool use", "Session end"],
+          label: "Engine hooks",
+          description: "Engine-level hook definitions are managed outside Vulcan.",
         },
       ],
     },
@@ -472,18 +330,15 @@ const SECTIONS: SettingsSectionDefinition[] = [
     description: "Keep sessions and settings aligned across devices.",
     keywords: "sync remote backup",
     placeholder: {
-      note: "Data sync requires the Vulcan source server. It is not available in this build.",
+      note: "Data sync requires the Vulcan source server, which is not running in this build.",
       rows: [
         {
-          kind: "switch",
-          label: "Enable data sync",
-          description: "Copy sessions and preferences to paired devices.",
+          label: "Sync status",
+          description: "No source server is connected, so sessions and settings stay on this machine.",
         },
         {
-          kind: "button",
-          label: "Last sync",
-          description: "Push local changes to the paired devices now.",
-          actionLabel: "Sync now",
+          label: "Paired devices",
+          description: "Unavailable until the source server is configured.",
         },
       ],
     },
@@ -493,58 +348,24 @@ const SECTIONS: SettingsSectionDefinition[] = [
     label: "Usage stats",
     icon: BarChart3,
     groupId: "dataAndStats",
-    description: "Session, token, and cost totals for every task in this workspace.",
-    keywords: "usage tokens cost sessions stats",
+    description: "Session, token, and cost totals reported by the local engine.",
+    keywords: "usage tokens cost sessions stats models",
   },
   {
     id: "projects",
     label: "Project Management",
     icon: Folders,
     groupId: "dataAndStats",
-    description: "Folders Vulcan treats as projects.",
-    keywords: "projects folders workspace",
-    placeholder: {
-      note: "Projects are inferred from the sessions returned by the engine. Explicit project management is not available yet.",
-      rows: [
-        {
-          kind: "input",
-          label: "Project path",
-          description: "Folder to add as a project.",
-          placeholder: "C:\\Users\\you\\code\\project",
-        },
-        {
-          kind: "button",
-          label: "Add project",
-          description: "Register a folder for future sessions.",
-          actionLabel: "Add project",
-        },
-      ],
-    },
+    description: "Folders registered as projects with the local engine.",
+    keywords: "projects folders workspace sandbox vcs",
   },
   {
     id: "worktrees",
     label: "Worktrees",
     icon: FolderGit2,
     groupId: "dataAndStats",
-    description: "Git worktrees managed for parallel work.",
-    keywords: "git worktree branch",
-    placeholder: {
-      note: "Managed worktrees are a desktop git capability that this build does not ship.",
-      rows: [
-        {
-          kind: "input",
-          label: "Branch name",
-          description: "Branch created inside the new worktree.",
-          placeholder: "feature/parallel-work",
-        },
-        {
-          kind: "button",
-          label: "New worktree",
-          description: "Create an isolated checkout for a task.",
-          actionLabel: "Create worktree",
-        },
-      ],
-    },
+    description: "Git worktrees managed by the engine for parallel tasks.",
+    keywords: "git worktree branch task",
   },
   {
     id: "archives",
@@ -554,18 +375,15 @@ const SECTIONS: SettingsSectionDefinition[] = [
     description: "Finished tasks that were moved out of the active list.",
     keywords: "archive restore completed tasks",
     placeholder: {
-      note: "Task archiving is not persisted by this build, so there is nothing to manage yet.",
+      note: "Tasks archived from the task list are hidden by the engine. Browsing or restoring archived tasks from settings is not available yet.",
       rows: [
         {
-          kind: "switch",
-          label: "Auto-archive finished tasks",
-          description: "Move completed tasks out of the active list.",
+          label: "Archived tasks",
+          description: "Archived sessions stay with the engine and are not listed here.",
         },
         {
-          kind: "button",
-          label: "Archived tasks",
-          description: "Bring a previous task back into the list.",
-          actionLabel: "Restore archived tasks",
+          label: "Restore",
+          description: "Restoring an archived task is not supported from this page.",
         },
       ],
     },
@@ -578,18 +396,15 @@ const SECTIONS: SettingsSectionDefinition[] = [
     description: "Conversations shared outside this workspace.",
     keywords: "share link public conversation",
     placeholder: {
-      note: "Share links are created by the hosted service and are not available in this build.",
+      note: "Share links are created by the hosted Vulcan service and are not available in this build.",
       rows: [
         {
-          kind: "switch",
-          label: "Public sharing",
-          description: "Allow conversations to be published as links.",
+          label: "Public links",
+          description: "No hosted sharing service is connected.",
         },
         {
-          kind: "button",
-          label: "Active share links",
-          description: "Create a link for the current conversation.",
-          actionLabel: "Create share link",
+          label: "Active shares",
+          description: "There are no share links to manage in this build.",
         },
       ],
     },
@@ -609,4 +424,8 @@ export const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = GROUPS.map((group) => ({
 
 export function findSettingsGroup(id: SettingsGroupId): SettingsNavGroup {
   return SETTINGS_NAV_GROUPS.find((group) => group.id === id) ?? SETTINGS_NAV_GROUPS[0]
+}
+
+export function findSettingsSection(id: string): SettingsSectionDefinition | undefined {
+  return SECTIONS.find((section) => section.id === id)
 }
