@@ -263,13 +263,17 @@ export function WorktreesSection() {
               spellCheck={false}
             />
           </SettingsFormField>
-          <SettingsFormField label="Branch (optional)" htmlFor="worktree-branch">
+          <SettingsFormField
+            label="Base branch or commit (optional)"
+            htmlFor="worktree-branch"
+            description="An existing branch or commit to start from. Leave empty for the current HEAD."
+          >
             <SettingsInput
               id="worktree-branch"
               value={branch}
               onChange={setBranch}
-              placeholder="fix/auth"
-              ariaLabel="Branch name"
+              placeholder="master"
+              ariaLabel="Base branch or commit"
               disabled={submitting || !engineConnected}
               autoComplete="off"
               spellCheck={false}

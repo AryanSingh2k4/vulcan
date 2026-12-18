@@ -362,19 +362,22 @@ export function NewWorktreeDialog({
             htmlFor="vulcan-worktree-branch"
             className="block text-ui-sm font-medium text-foreground-subtle"
           >
-            Branch (optional)
+            Base branch or commit (optional)
           </label>
           <input
             id="vulcan-worktree-branch"
             type="text"
             value={branch}
             onChange={(event) => setBranch(event.target.value)}
-            placeholder="feature/fix-auth"
+            placeholder="master"
             disabled={busy}
             autoComplete="off"
             spellCheck={false}
             className={fieldClassName}
           />
+          <p className="text-ui-xs text-foreground-subtlest">
+            An existing branch or commit to start from. Leave empty for the current HEAD.
+          </p>
         </div>
 
         <div className="space-y-1.5">

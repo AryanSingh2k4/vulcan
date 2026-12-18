@@ -2799,7 +2799,9 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
     try {
       const created = await createWorktree(liveClient, projectId, {
         name: input.name?.trim() || undefined,
-        branch: input.branch?.trim() || undefined,
+        // The engine treats this as the base ref to branch the worktree from;
+        // omit it to start at the main worktree's current HEAD.
+        from: input.branch?.trim() || undefined,
       })
       const directory = created.directory
       const git = await workspaceGitInfo(directory)
