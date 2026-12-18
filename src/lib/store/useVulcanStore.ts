@@ -2785,7 +2785,10 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
   },
 
   createWorktreeTask: async (input) => {
-    if (!liveClient) return
+    if (!liveClient) {
+      set({ actionError: "The engine is not connected." })
+      return
+    }
     const state = get()
     const projectId = state.projectId ?? state.projects[0]?.id
     if (!projectId) {
