@@ -1,5 +1,5 @@
 import { Check, ChevronRight, Loader2, ShieldAlert, X } from "lucide-react"
-import { useState } from "react"
+import { useId, useState } from "react"
 import type { ToolCall } from "../../lib/data/types"
 import { cn } from "../../lib/utils"
 
@@ -32,6 +32,7 @@ function StatusIcon({ status }: { status: ToolCall["status"] }) {
  */
 export function ToolCallCard({ tool }: { tool: ToolCall }) {
   const [expanded, setExpanded] = useState(() => openState.get(tool.id) ?? false)
+  const detailId = useId()
   const hasDetail = Boolean(tool.detail || tool.target || tool.additions || tool.deletions)
   const hasDiff = tool.additions !== undefined || tool.deletions !== undefined
   const statusLabel = STATUS_LABEL[tool.status]
@@ -102,6 +103,7 @@ export function ToolCallCard({ tool }: { tool: ToolCall }) {
       <button
         type="button"
         aria-expanded={expanded}
+        aria-controls={expanded ? detailId : undefined}
         onClick={toggle}
         className="group/tool-summary flex min-h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-ui-base transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
       >
@@ -109,7 +111,10 @@ export function ToolCallCard({ tool }: { tool: ToolCall }) {
       </button>
 
       {expanded && (
-        <div className="mt-1 rounded-lg border border-border bg-surface p-3 font-mono text-ui-sm">
+        <div
+          id={detailId}
+          className="mt-1 rounded-lg border border-border bg-surface p-3 font-mono text-ui-sm"
+        >
           {tool.target && (
             <div className="whitespace-pre-wrap break-words text-foreground-subtle">
               {tool.kind === "bash" && (

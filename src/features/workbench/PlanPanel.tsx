@@ -2,6 +2,7 @@ import { Check, Circle, LoaderCircle, Sparkles, Target } from "lucide-react"
 import { StatusDot } from "../../components/ui/status-dot"
 import type { PlanStep } from "../../lib/data/types"
 import { cn } from "../../lib/utils"
+import { planProgress } from "./planLogic"
 
 interface PlanPanelProps {
   goal?: string
@@ -40,8 +41,8 @@ function StepIcon({ status }: { status: PlanStep["status"] }) {
 }
 
 export function PlanPanel({ goal, progress, steps }: PlanPanelProps) {
-  const percent = Math.max(0, Math.min(100, Math.round(progress * 100)))
-  const stepLabel = `${steps.length} ${steps.length === 1 ? "step" : "steps"}`
+  const { completed, total, percent } = planProgress(steps, progress)
+  const stepLabel = `${total} ${total === 1 ? "step" : "steps"}`
 
   return (
     <div className="flex h-full flex-col">
@@ -51,15 +52,15 @@ export function PlanPanel({ goal, progress, steps }: PlanPanelProps) {
           Goal
         </div>
         <p className="mt-2 text-ui-caption leading-relaxed text-foreground text-pretty">
-          {goal ?? "No goal has been recorded for this task yet."}
+          {goal?.trim() || "No goal has been recorded for this task yet."}
         </p>
 
         <div className="mt-3 flex items-baseline justify-between gap-3">
           <span className="text-ui-xs text-foreground-subtle">
-            {steps.length > 0 ? "Plan progress" : "Plan"}
+            {total > 0 ? `Plan progress · ${completed}/${total}` : "Plan"}
           </span>
           <span className="font-mono text-ui-xs tabular-nums text-foreground-subtle">
-            {steps.length > 0 ? `${percent}%` : "Not started"}
+            {total > 0 ? `${percent}%` : "Not started"}
           </span>
         </div>
         <div
@@ -68,6 +69,7 @@ export function PlanPanel({ goal, progress, steps }: PlanPanelProps) {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
+          aria-valuetext={total > 0 ? `${completed} of ${total} steps done` : undefined}
           className="mt-1.5 h-1 overflow-hidden rounded-full bg-surface"
         >
           <div
@@ -99,9 +101,10 @@ export function PlanPanel({ goal, progress, steps }: PlanPanelProps) {
               </span>
             </div>
 
-            <ol>
+            <ol aria-label="Execution plan">
               {steps.map((step, index) => {
                 const running = step.status === "running"
+                const done = step.status === "done"
                 const isLast = index === steps.length - 1
 
                 return (
@@ -111,7 +114,7 @@ export function PlanPanel({ goal, progress, steps }: PlanPanelProps) {
                         aria-hidden="true"
                         className={cn(
                           "absolute bottom-0 left-[9.5px] top-5 w-px",
-                          step.status === "done" ? "bg-success/25" : "bg-border",
+                          done ? "bg-success/25" : "bg-border",
                         )}
                       />
                     ) : null}
@@ -129,7 +132,11 @@ export function PlanPanel({ goal, progress, steps }: PlanPanelProps) {
                       <p
                         className={cn(
                           "text-ui-caption leading-snug",
-                          running ? "font-medium text-foreground" : "text-foreground-subtle",
+                          running
+                            ? "font-medium text-foreground"
+                            : done
+                              ? "text-foreground-subtlest line-through"
+                              : "text-foreground-subtle",
                         )}
                       >
                         {step.title}

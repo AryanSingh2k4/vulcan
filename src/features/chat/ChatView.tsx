@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react"
+import { AlertCircle, Plus, RotateCcw } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { VulcanMark } from "../../components/brand/VulcanMark"
 import { taskTemplates } from "../../lib/data/templates"
@@ -6,6 +6,8 @@ import type { Message } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { Composer } from "./Composer"
 import { MessageItem } from "./MessageItem"
+import { TodoPanel } from "./TodoPanel"
+import { shouldShowFailedBanner, shouldShowInlinePlan } from "./chatLogic"
 
 const BOTTOM_ANCHOR_EPSILON_PX = 48
 
@@ -26,7 +28,9 @@ export function ChatView() {
   const tasks = useVulcanStore((state) => state.tasks)
   const activeTaskId = useVulcanStore((state) => state.activeTaskId)
   const messagesByTask = useVulcanStore((state) => state.messages)
+  const plans = useVulcanStore((state) => state.plans)
   const sendMessage = useVulcanStore((state) => state.sendMessage)
+  const retryTask = useVulcanStore((state) => state.retryTask)
   const engine = useVulcanStore((state) => state.engine)
   const engineError = useVulcanStore((state) => state.engineError)
   const engineBusy = useVulcanStore((state) => state.engineBusy)
@@ -36,6 +40,7 @@ export function ChatView() {
 
   const task = tasks.find((item) => item.id === activeTaskId) ?? tasks[0]
   const messages = task ? (messagesByTask[task.id] ?? []) : []
+  const plan = task ? (plans[task.id] ?? []) : []
   const turns = groupTurns(messages)
   const last = messages[messages.length - 1]
 
@@ -111,7 +116,7 @@ export function ChatView() {
             <button
               type="button"
               onClick={() => void bootstrapEngine()}
-              className="mt-3 rounded-lg border border-border bg-surface px-3 py-1.5 text-ui-sm text-foreground transition-colors hover:bg-surface-hover"
+              className="mt-3 rounded-lg border border-border bg-surface px-3 py-1.5 text-ui-sm text-foreground transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
             >
               Retry connection
             </button>
@@ -120,6 +125,9 @@ export function ChatView() {
       </div>
     )
   }
+
+  const showInlinePlan = shouldShowInlinePlan(plan)
+  const showFailedBanner = shouldShowFailedBanner(task.status, last)
 
   return (
     <div className="flex h-full min-w-0 flex-col">
@@ -142,7 +150,7 @@ export function ChatView() {
                     key={template}
                     type="button"
                     onClick={() => sendMessage(task.id, template)}
-                    className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-left text-ui-sm text-foreground-subtle transition-colors hover:bg-surface-hover"
+                    className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-left text-ui-sm text-foreground-subtle transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
                   >
                     <Plus className="size-3.5 shrink-0 text-foreground-subtlest" aria-hidden="true" />
                     {template}
@@ -165,7 +173,12 @@ export function ChatView() {
                       }
                     >
                       {turn.messages.map((message) => (
-                        <MessageItem key={message.id} message={message} task={task} />
+                        <MessageItem
+                          key={message.id}
+                          message={message}
+                          task={task}
+                          isLast={message.id === last?.id}
+                        />
                       ))}
                     </section>
                   )
@@ -175,6 +188,34 @@ export function ChatView() {
           )}
         </div>
       </div>
+
+      {showInlinePlan || showFailedBanner ? (
+        <div className="mx-auto flex w-full max-w-[1152px] shrink-0 flex-col gap-2 px-4 pt-2">
+          {showInlinePlan ? (
+            <TodoPanel steps={plan} running={task.status === "running"} />
+          ) : null}
+          {showFailedBanner ? (
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-xl border border-destructive/25 bg-destructive-surface px-3 py-2 text-ui-sm text-destructive-surface-foreground"
+            >
+              <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                The last run failed. Retry the request or send a new message.
+              </span>
+              <button
+                type="button"
+                onClick={() => retryTask(task.id)}
+                aria-label="Retry last request"
+                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-destructive/25 bg-background/40 px-2.5 text-ui-sm font-medium text-foreground transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+              >
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                Retry
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       <Composer task={task} />
     </div>
