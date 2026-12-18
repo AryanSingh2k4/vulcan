@@ -6,16 +6,25 @@ import { cn } from "../../lib/utils"
 import { SettingsSearchDialog } from "./SettingsSearchDialog"
 import {
   SETTINGS_NAV_GROUPS,
+  findSettingsSection,
   type SettingsSectionDefinition,
   type SettingsSectionId,
 } from "./settingsNav"
 import { AppearanceSection } from "./sections/AppearanceSection"
+import { AutomationsSection } from "./sections/AutomationsSection"
+import { BrowserSection } from "./sections/BrowserSection"
+import { CommandsSection } from "./sections/CommandsSection"
 import { GeneralSection } from "./sections/GeneralSection"
+import { McpSection } from "./sections/McpSection"
 import { ModelSettingsSection } from "./sections/ModelSettingsSection"
 import { PlaceholderSection } from "./sections/PlaceholderSection"
+import { PluginsSection } from "./sections/PluginsSection"
+import { ProjectsSection } from "./sections/ProjectsSection"
 import { ShortcutsSection } from "./sections/ShortcutsSection"
+import { SkillsSection } from "./sections/SkillsSection"
 import { SubagentsSection } from "./sections/SubagentsSection"
 import { UsageSection } from "./sections/UsageSection"
+import { WorktreesSection } from "./sections/WorktreesSection"
 
 const NAV_ITEM_CLASSNAME =
   "flex h-8 w-full items-center gap-2 rounded-xl px-2.5 text-left text-ui-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused max-lg:mx-auto max-lg:size-10 max-lg:justify-center max-lg:px-0"
@@ -28,12 +37,28 @@ function renderSection(section: SettingsSectionDefinition) {
       return <AppearanceSection />
     case "models":
       return <ModelSettingsSection />
+    case "browser":
+      return <BrowserSection />
     case "shortcuts":
       return <ShortcutsSection />
     case "subagents":
       return <SubagentsSection />
+    case "plugins":
+      return <PluginsSection />
+    case "mcp":
+      return <McpSection />
+    case "skills":
+      return <SkillsSection />
+    case "commands":
+      return <CommandsSection />
+    case "automations":
+      return <AutomationsSection />
     case "usage":
       return <UsageSection />
+    case "projects":
+      return <ProjectsSection />
+    case "worktrees":
+      return <WorktreesSection />
     default:
       return <PlaceholderSection section={section} />
   }
@@ -41,6 +66,7 @@ function renderSection(section: SettingsSectionDefinition) {
 
 export function SettingsPage() {
   const setView = useVulcanStore((state) => state.setView)
+  const refreshSettings = useVulcanStore((state) => state.refreshSettings)
   const [activeId, setActiveId] = useState<SettingsSectionId>("general")
   const [searchOpen, setSearchOpen] = useState(false)
   const mainRef = useRef<HTMLElement | null>(null)
@@ -53,6 +79,21 @@ export function SettingsPage() {
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 })
   }, [activeId])
+
+  useEffect(() => {
+    void refreshSettings()
+  }, [refreshSettings])
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<unknown>).detail
+      if (typeof detail !== "string") return
+      const section = findSettingsSection(detail)
+      if (section) setActiveId(section.id)
+    }
+    window.addEventListener("vulcan:open-settings", handler)
+    return () => window.removeEventListener("vulcan:open-settings", handler)
+  }, [])
 
   return (
     <div className="grid h-full min-h-0 grid-cols-[68px_minmax(0,1fr)] lg:grid-cols-[268px_minmax(0,1fr)]">
