@@ -2,12 +2,18 @@ import type { KeyboardEvent } from "react"
 import { useEffect, useRef, useState } from "react"
 import type { LucideIcon } from "lucide-react"
 import {
+  AlarmClock,
   ArrowDown,
   ArrowUp,
+  BarChart3,
+  Blocks,
+  Cable,
   CornerDownLeft,
   Cpu,
   Folder,
+  FolderGit2,
   FolderOpen,
+  Folders,
   GitCompareArrows,
   Globe2,
   Inbox,
@@ -17,11 +23,14 @@ import {
   Search,
   Settings,
   SquareTerminal,
+  Terminal,
+  WandSparkles,
   X,
 } from "lucide-react"
 import { Kbd } from "../../components/ui/kbd"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
+import { openSettingsSection } from "../layout/settingsLink"
 
 interface Command {
   id: string
@@ -145,6 +154,86 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       icon: Folder,
       keywords: "files tree workspace browse",
       run: () => setWorkbenchTab("files"),
+    },
+    {
+      id: "settings-automations",
+      label: "Open Automations",
+      group: "Settings",
+      hint: "Open",
+      icon: AlarmClock,
+      detail: "Settings",
+      keywords: "settings automations schedule cron recurring",
+      run: () => openSettingsSection("automations"),
+    },
+    {
+      id: "settings-mcp",
+      label: "Open MCP servers",
+      group: "Settings",
+      hint: "Open",
+      icon: Cable,
+      detail: "Settings",
+      keywords: "settings mcp servers tools model context protocol",
+      run: () => openSettingsSection("mcp"),
+    },
+    {
+      id: "settings-plugins",
+      label: "Open Plugins",
+      group: "Settings",
+      hint: "Open",
+      icon: Blocks,
+      detail: "Settings",
+      keywords: "settings plugins extensions engine",
+      run: () => openSettingsSection("plugins"),
+    },
+    {
+      id: "settings-worktrees",
+      label: "Open Worktrees",
+      group: "Settings",
+      hint: "Open",
+      icon: FolderGit2,
+      detail: "Settings",
+      keywords: "settings worktrees git branch",
+      run: () => openSettingsSection("worktrees"),
+    },
+    {
+      id: "settings-projects",
+      label: "Open Projects",
+      group: "Settings",
+      hint: "Open",
+      icon: Folders,
+      detail: "Settings",
+      keywords: "settings projects folders workspace",
+      run: () => openSettingsSection("projects"),
+    },
+    {
+      id: "settings-skills",
+      label: "Open Skills",
+      group: "Settings",
+      hint: "Open",
+      icon: WandSparkles,
+      detail: "Settings",
+      keywords: "settings skills abilities instructions",
+      run: () => openSettingsSection("skills"),
+    },
+    {
+      id: "settings-commands",
+      label: "Open Commands",
+      group: "Settings",
+      hint: "Open",
+      icon: Terminal,
+      detail: "Settings",
+      keywords: "settings commands slash prompts",
+      run: () => openSettingsSection("commands"),
+    },
+    {
+      id: "settings-usage",
+      label: "Open Usage stats",
+      group: "Settings",
+      hint: "Open",
+      icon: BarChart3,
+      detail: "Settings",
+      keywords: "settings usage stats tokens cost sessions",
+      run: () => openSettingsSection("usage"),
     },
     ...(nextModel
       ? [
