@@ -521,6 +521,23 @@ export function revertCommit(client: OpenCodeClient, sessionID: string): Promise
 /* Questions / forms                                                          */
 /* -------------------------------------------------------------------------- */
 
+/** Writes a text file inside the engine's workspace root. */
+export async function writeWorkspaceFile(
+  client: OpenCodeClient,
+  directory: string,
+  path: string,
+  content: string,
+): Promise<void> {
+  const bytes = new TextEncoder().encode(content)
+  await call("file write", () =>
+    (client.experimental.file as any).write({
+      location: { directory },
+      path,
+      payload: bytes,
+    }),
+  )
+}
+
 /** Lists pending engine forms (questions) for a session. */
 export function listForms(client: OpenCodeClient, sessionID: string): Promise<any[]> {
   return call("session forms", () => client.session.form.list({ sessionID })) as Promise<any[]>

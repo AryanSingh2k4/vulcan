@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
-import { AlertCircle, ChevronRight, FileWarning, LoaderCircle, X } from "lucide-react"
+import {
+  AlertCircle,
+  ChevronRight,
+  FileWarning,
+  LoaderCircle,
+  Pencil,
+  Save,
+  X,
+} from "lucide-react"
 import { Button } from "../../../components/ui/button"
 import { readFileBytes, toEngineConnection } from "../../../lib/engine/fs"
 import type { EngineConnection } from "../../../lib/engine/types"
@@ -214,7 +222,42 @@ export function FileViewer({
   const baseUrl = resolvedConnection?.baseUrl ?? ""
   const password = resolvedConnection?.password
 
+  const activeTaskId = useVulcanStore((state) => state.activeTaskId)
+  const saveFile = useVulcanStore((state) => state.saveFile)
+  const actionError = useVulcanStore((state) => state.actionError)
+  const clearActionStatus = useVulcanStore((state) => state.clearActionStatus)
+
   const [state, setState] = useState<FileViewState>({ kind: "loading" })
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState("")
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setEditing(false)
+    setDraft("")
+    setSaveError(null)
+    setSaving(false)
+  }, [path, resolvedDirectory])
+
+  async function handleSave() {
+    if (state.kind !== "text" || saving) return
+    setSaving(true)
+    setSaveError(null)
+    const ok = await saveFile(activeTaskId, path, draft)
+    setSaving(false)
+    if (!ok) {
+      setSaveError(useVulcanStore.getState().actionError ?? "Could not save the file.")
+      return
+    }
+    setState({
+      kind: "text",
+      text: draft,
+      truncated: false,
+      bytes: new TextEncoder().encode(draft).byteLength,
+    })
+    setEditing(false)
+  }
 
   useEffect(() => {
     if (!baseUrl || !resolvedDirectory || !path) {
@@ -292,11 +335,13 @@ export function FileViewer({
   const fileName = fileNameOf(path)
 
   const normalizedText = state.kind === "text" ? state.text.replace(/\r\n?/g, "\n") : ""
+  const editorText = editing ? draft.replace(/\r\n?/g, "\n") : normalizedText
+  const dirty = editing && draft !== normalizedText
   const lineCount =
     state.kind === "text"
-      ? normalizedText.length === 0
+      ? editorText.length === 0
         ? 0
-        : normalizedText.split("\n").length
+        : editorText.split("\n").length
       : 0
   const lineNumbers = useMemo(
     () =>
@@ -330,6 +375,58 @@ export function FileViewer({
             </span>
           ))}
         </nav>
+        {state.kind === "text" && !state.truncated ? (
+          editing ? (
+            <>
+              <Button
+                type="button"
+                variant="primary"
+                size="xs"
+                disabled={!dirty || saving}
+                onClick={() => void handleSave()}
+                className="shrink-0"
+              >
+                {saving ? (
+                  <LoaderCircle aria-hidden="true" className="size-3 animate-spin" />
+                ) : (
+                  <Save aria-hidden="true" className="size-3" />
+                )}
+                Save
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                disabled={saving}
+                onClick={() => {
+                  setDraft(normalizedText)
+                  setEditing(false)
+                  setSaveError(null)
+                  clearActionStatus()
+                }}
+                className="shrink-0 text-foreground-subtle"
+              >
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Edit file"
+              title="Edit file"
+              onClick={() => {
+                setDraft(normalizedText)
+                setEditing(true)
+                setSaveError(null)
+              }}
+              className="shrink-0 text-foreground-subtle hover:bg-surface-hover hover:text-foreground"
+            >
+              <Pencil aria-hidden="true" className="size-3.5" />
+            </Button>
+          )
+        ) : null}
         {onClose ? (
           <Button
             type="button"
@@ -389,18 +486,57 @@ export function FileViewer({
               Showing the first 512 KiB of {formatBytes(state.bytes)}.
             </div>
           ) : null}
+          {saveError || (editing && actionError) ? (
+            <div className="flex shrink-0 items-center gap-2 bg-destructive/15 px-3 py-1.5 text-ui-xs text-destructive">
+              <span className="min-w-0 flex-1 truncate">{saveError ?? actionError}</span>
+              <button
+                type="button"
+                aria-label="Dismiss save error"
+                onClick={() => {
+                  setSaveError(null)
+                  clearActionStatus()
+                }}
+                className="grid size-4 place-items-center rounded hover:bg-hover"
+              >
+                <X aria-hidden="true" className="size-3" />
+              </button>
+            </div>
+          ) : null}
 
           <div className="min-h-0 flex-1 overflow-auto">
             <div className="flex min-w-max">
               <pre
                 aria-hidden="true"
-                className="sticky left-0 z-10 m-0 shrink-0 select-none border-r border-border-subtle bg-panel py-3 pl-3 pr-3 text-right font-mono text-[12px] leading-5 text-foreground-subtlest"
+                className="sticky left-0 z-10 m-0 shrink-0 select-none border-r border-border-subtle bg-panel py-3 pl-3 pr-3 text-right font-mono text-ui-sm leading-5 text-foreground-subtlest"
               >
                 {lineNumbers}
               </pre>
-              <pre className="m-0 py-3 pl-3 pr-6 font-mono text-[12px] leading-5 text-foreground">
-                {normalizedText}
-              </pre>
+              {editing ? (
+                <textarea
+                  aria-label={`Edit ${fileName}`}
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+                      event.preventDefault()
+                      void handleSave()
+                    }
+                    if (event.key === "Escape") {
+                      setDraft(normalizedText)
+                      setEditing(false)
+                      setSaveError(null)
+                    }
+                  }}
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  className="m-0 min-h-full min-w-[60ch] flex-1 resize-none bg-transparent py-3 pl-3 pr-6 font-mono text-ui-sm leading-5 text-foreground outline-none"
+                />
+              ) : (
+                <pre className="m-0 py-3 pl-3 pr-6 font-mono text-ui-sm leading-5 text-foreground">
+                  {normalizedText}
+                </pre>
+              )}
             </div>
           </div>
         </div>

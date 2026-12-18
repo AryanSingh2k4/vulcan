@@ -76,6 +76,7 @@ import {
   updateConfig,
   updatePlugin as updateEnginePlugin,
   updateSession,
+  writeWorkspaceFile,
 } from "../engine/opencode"
 import { parsePatchFiles } from "../diff/parse"
 import { readAccessMode, writeAccessMode, type AccessMode } from "../engine/accessMode"
@@ -287,6 +288,7 @@ interface VulcanState {
   ) => Promise<void>
   removeReviewComment: (taskId: string, commentId: string) => Promise<void>
   sendReviewComments: (taskId: string, summary?: string) => Promise<void>
+  saveFile: (taskId: string, path: string, content: string) => Promise<boolean>
 
   // Engine settings surfaces
   refreshSettings: () => Promise<void>
@@ -2392,6 +2394,26 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       reviewComments: { ...state.reviewComments, [taskId]: [] },
     }))
     get().sendMessage(taskId, text)
+  },
+
+  saveFile: async (taskId, path, content) => {
+    const state = get()
+    const task = state.tasks.find((item) => item.id === taskId)
+    const cwd = task?.directory?.trim() || state.workspacePath
+    if (!liveClient || !cwd) {
+      set({ actionError: "The engine is not connected." })
+      return false
+    }
+    try {
+      await writeWorkspaceFile(liveClient, cwd, path, content)
+      set({ actionError: null, actionStatus: `Saved ${path}` })
+      void get().refreshDiff(taskId)
+      void get().refreshGit()
+      return true
+    } catch (error) {
+      set({ actionError: messageOf(error) })
+      return false
+    }
   },
 
   /* ---------------------------------------------------------------------- */
