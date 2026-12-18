@@ -1,20 +1,25 @@
 import {
-  Boxes,
+  AlarmClock,
+  Blocks,
+  Cable,
   ChevronRight,
   Folder,
   GitPullRequest,
   Globe2,
   ListChecks,
-  MessageSquare,
+  Puzzle,
   Search,
   SquareTerminal,
   Workflow,
 } from "lucide-react"
 import { useMemo, useState } from "react"
 import type { LucideIcon } from "lucide-react"
+import { Button } from "../../components/ui/button"
+import { StatusDot } from "../../components/ui/status-dot"
 import type { WorkbenchTab } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
-import { cn } from "../../lib/utils"
+import { openSettingsSection } from "../layout/settingsLink"
+import type { SettingsDeepLinkSection } from "../layout/settingsLink"
 
 interface LauncherRow {
   id: string
@@ -22,7 +27,7 @@ interface LauncherRow {
   description: string
   icon: LucideIcon
   tab?: Exclude<WorkbenchTab, "launcher">
-  available: boolean
+  settings?: SettingsDeepLinkSection
 }
 
 const rows: LauncherRow[] = [
@@ -32,7 +37,6 @@ const rows: LauncherRow[] = [
     description: "Browse and open workspace files.",
     icon: Folder,
     tab: "files",
-    available: true,
   },
   {
     id: "browser",
@@ -40,7 +44,6 @@ const rows: LauncherRow[] = [
     description: "Browse websites and preview apps.",
     icon: Globe2,
     tab: "browser",
-    available: true,
   },
   {
     id: "terminal",
@@ -48,7 +51,6 @@ const rows: LauncherRow[] = [
     description: "Open the workspace terminal.",
     icon: SquareTerminal,
     tab: "terminal",
-    available: true,
   },
   {
     id: "review",
@@ -56,7 +58,6 @@ const rows: LauncherRow[] = [
     description: "Review code changes and diffs.",
     icon: GitPullRequest,
     tab: "changes",
-    available: true,
   },
   {
     id: "plan",
@@ -64,7 +65,6 @@ const rows: LauncherRow[] = [
     description: "Follow the agent's execution plan.",
     icon: Workflow,
     tab: "plan",
-    available: true,
   },
   {
     id: "tasks",
@@ -72,35 +72,79 @@ const rows: LauncherRow[] = [
     description: "Track what the agent is doing.",
     icon: ListChecks,
     tab: "tasks",
-    available: true,
   },
   {
-    id: "sites",
-    title: "Sites",
-    description: "View sites, deployments, and usage.",
-    icon: Boxes,
-    available: false,
+    id: "automations",
+    title: "Automations",
+    description: "Manage scheduled prompts and recurring agent work.",
+    icon: AlarmClock,
+    settings: "automations",
   },
   {
-    id: "side-conversation",
-    title: "Side conversation",
-    description: "Continue a conversation in the side pane.",
-    icon: MessageSquare,
-    available: false,
+    id: "mcp",
+    title: "MCP servers",
+    description: "Configure Model Context Protocol servers and tools.",
+    icon: Cable,
+    settings: "mcp",
+  },
+  {
+    id: "plugins",
+    title: "Plugins",
+    description: "Inspect engine plugins and updates.",
+    icon: Blocks,
+    settings: "plugins",
   },
 ]
 
+const pillClassName =
+  "inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-full border border-transparent bg-secondary px-2 text-ui-base/relaxed font-medium text-foreground"
+
+const rowClassName =
+  "group flex w-full min-w-0 items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+
+const chevronClassName =
+  "size-3.5 shrink-0 text-foreground-subtlest opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+
 export function LauncherPanel() {
   const setWorkbenchTab = useVulcanStore((state) => state.setWorkbenchTab)
+  const plugins = useVulcanStore((state) => state.plugins)
   const [query, setQuery] = useState("")
 
+  const needle = query.trim().toLowerCase()
+
   const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase()
     if (!needle) return rows
     return rows.filter((row) =>
       `${row.title} ${row.description}`.toLowerCase().includes(needle),
     )
-  }, [query])
+  }, [needle])
+
+  const filteredPlugins = useMemo(() => {
+    if (!needle) return plugins
+    return plugins.filter((plugin) =>
+      `${plugin.id} ${plugin.target ?? ""} ${plugin.sourceLabel} ${plugin.version ?? ""} ${plugin.status} plugin`
+        .toLowerCase()
+        .includes(needle),
+    )
+  }, [needle, plugins])
+
+  const managePluginsVisible =
+    !needle || "manage plugins settings engine".toLowerCase().includes(needle)
+  const emptyPluginsVisible =
+    !needle ||
+    "no engine plugins loaded manage plugins".toLowerCase().includes(needle)
+  const showPluginsSection =
+    plugins.length === 0
+      ? emptyPluginsVisible
+      : filteredPlugins.length > 0 || managePluginsVisible
+
+  function openRow(row: LauncherRow) {
+    if (row.tab) {
+      setWorkbenchTab(row.tab)
+      return
+    }
+    if (row.settings) openSettingsSection(row.settings)
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -111,7 +155,9 @@ export function LauncherPanel() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search tools"
-            className="h-9 w-full rounded-xl border border-input-border bg-input pl-9 pr-3 text-ui-base text-foreground outline-none placeholder:text-foreground-subtlest hover:border-input-border-hover focus:border-input-border-focused"
+            aria-label="Search tools"
+            spellCheck={false}
+            className="h-9 w-full rounded-xl border border-input-border bg-input pl-9 pr-3 text-ui-base text-foreground outline-none placeholder:text-foreground-subtlest hover:border-input-border-hover focus:border-input-border-focused focus-visible:ring-2 focus-visible:ring-input-border-focused"
           />
         </div>
       </div>
@@ -128,14 +174,8 @@ export function LauncherPanel() {
                 <button
                   key={row.id}
                   type="button"
-                  onClick={() => row.tab && setWorkbenchTab(row.tab)}
-                  disabled={!row.available}
-                  className={cn(
-                    "group flex w-full min-w-0 items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors",
-                    row.available
-                      ? "hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
-                      : "cursor-default opacity-55",
-                  )}
+                  onClick={() => openRow(row)}
+                  className={rowClassName}
                 >
                   <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-surface">
                     <Icon className="size-6 text-foreground-subtle" aria-hidden="true" />
@@ -148,41 +188,108 @@ export function LauncherPanel() {
                       {row.description}
                     </span>
                   </span>
-                  {row.available ? (
-                    <span className="inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-full border border-transparent bg-secondary px-2 text-ui-base/relaxed font-medium text-foreground">
-                      Open
-                    </span>
-                  ) : (
-                    <span className="inline-flex h-4 shrink-0 items-center rounded-sm bg-tag px-1 text-ui-xs font-medium text-foreground-subtle">
-                      Soon
-                    </span>
-                  )}
-                  <ChevronRight className="size-3.5 shrink-0 text-foreground-subtlest opacity-0 transition-opacity group-hover:opacity-100" />
+                  <span className={pillClassName}>Open</span>
+                  <ChevronRight className={chevronClassName} aria-hidden="true" />
                 </button>
               )
             })}
+            {filtered.length === 0 ? (
+              <div className="px-2 py-2 text-ui-sm text-foreground-subtle">
+                No matching tools
+              </div>
+            ) : null}
           </div>
         </section>
 
-        <section className="mt-6 min-w-0 border-t border-border/50 pt-4">
-          <div className="mb-2 flex items-center justify-between pl-2">
-            <h2 className="text-ui-lg font-semibold text-foreground">App plugins</h2>
-          </div>
-          <div className="flex w-full min-w-0 items-center gap-3 rounded-xl px-2 py-2.5 opacity-55">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-surface text-ui-xs font-semibold text-foreground-subtle">
-              PDF
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-ui-base font-semibold text-foreground">PDF</span>
-              <span className="mt-0.5 block truncate text-ui-sm text-foreground-subtle">
-                View PDF files in the side pane.
-              </span>
-            </span>
-            <span className="inline-flex h-4 shrink-0 items-center rounded-sm bg-tag px-1 text-ui-xs font-medium text-foreground-subtle">
-              Soon
-            </span>
-          </div>
-        </section>
+        {showPluginsSection ? (
+          <section className="mt-6 min-w-0 border-t border-border/50 pt-4">
+            <div className="mb-2 flex items-center justify-between pl-2">
+              <h2 className="text-ui-lg font-semibold text-foreground">Engine plugins</h2>
+            </div>
+
+            {plugins.length === 0 ? (
+              <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-border/60 bg-surface px-3 py-2.5">
+                <span className="flex min-w-0 items-center gap-2 text-ui-sm text-foreground-subtle">
+                  <Puzzle className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">No engine plugins loaded</span>
+                </span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => openSettingsSection("plugins")}
+                  className="shrink-0 focus-visible:ring-2 focus-visible:ring-input-border-focused"
+                >
+                  Manage plugins
+                </Button>
+              </div>
+            ) : (
+              <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-1">
+                {filteredPlugins.map((plugin) => {
+                  const title = plugin.id || plugin.target || "Plugin"
+                  const description = [
+                    plugin.sourceLabel,
+                    plugin.version,
+                    plugin.status === "failed" ? "Failed" : "Active",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                  return (
+                    <button
+                      key={plugin.id}
+                      type="button"
+                      onClick={() => openSettingsSection("plugins")}
+                      className={rowClassName}
+                    >
+                      <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-surface">
+                        <Puzzle className="size-6 text-foreground-subtle" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="truncate text-ui-base font-semibold text-foreground">
+                            {title}
+                          </span>
+                          <span aria-hidden="true" className="flex shrink-0 items-center">
+                            <StatusDot
+                              tone={plugin.status === "failed" ? "danger" : "success"}
+                            />
+                          </span>
+                        </span>
+                        <span className="mt-0.5 block truncate text-ui-sm text-foreground-subtle">
+                          {description}
+                        </span>
+                      </span>
+                      <span className={pillClassName}>Open</span>
+                      <ChevronRight className={chevronClassName} aria-hidden="true" />
+                    </button>
+                  )
+                })}
+
+                {managePluginsVisible ? (
+                  <button
+                    type="button"
+                    onClick={() => openSettingsSection("plugins")}
+                    className={rowClassName}
+                  >
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-surface">
+                      <Blocks className="size-6 text-foreground-subtle" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-ui-base font-semibold text-foreground">
+                        Manage plugins
+                      </span>
+                      <span className="mt-0.5 block truncate text-ui-sm text-foreground-subtle">
+                        Inspect engine plugins, updates, and status.
+                      </span>
+                    </span>
+                    <span className={pillClassName}>Manage</span>
+                    <ChevronRight className={chevronClassName} aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+            )}
+          </section>
+        ) : null}
       </div>
     </div>
   )

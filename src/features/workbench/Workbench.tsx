@@ -90,11 +90,12 @@ export function Workbench() {
           <div className="flex h-7 items-center gap-2 rounded-lg bg-selected px-2.5 text-ui-base font-medium text-foreground">
             <span>New tab</span>
             <button
+              type="button"
               aria-label="Close side pane"
               onClick={() => setWorkbenchOpen(false)}
-              className="grid size-4 place-items-center rounded text-foreground-subtle hover:bg-hover hover:text-foreground"
+              className="grid size-4 place-items-center rounded text-foreground-subtle hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
             >
-              <X className="size-3" />
+              <X className="size-3" aria-hidden="true" />
             </button>
           </div>
         ) : (

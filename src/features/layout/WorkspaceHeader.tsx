@@ -1,8 +1,10 @@
-import { FolderOpen, GitBranch, PanelRight, SquareTerminal } from "lucide-react"
+import { FolderGit2, FolderOpen, GitBranch, PanelRight, SquareTerminal } from "lucide-react"
+import { Badge } from "../../components/ui/badge"
 import { Tooltip } from "../../components/ui/tooltip"
 import type { Task, TaskStatus } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
+import { TaskActionsMenu } from "./TaskActionsMenu"
 
 function tone(status: TaskStatus) {
   if (status === "running") return "bg-icon-blue"
@@ -14,7 +16,7 @@ function tone(status: TaskStatus) {
 }
 
 const iconButton =
-  "grid size-7 shrink-0 place-items-center rounded-lg text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+  "grid size-7 shrink-0 place-items-center rounded-lg text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused disabled:pointer-events-none disabled:opacity-40"
 
 /**
  * ZCode workspace header: 48px, hairline bottom border, title on the left,
@@ -55,7 +57,7 @@ export function WorkspaceHeader({ task }: { task?: Task }) {
           onClick={() => void openWorkspace()}
           className={iconButton}
         >
-          <FolderOpen className="size-4" />
+          <FolderOpen className="size-4" aria-hidden="true" />
         </button>
       </Tooltip>
 
@@ -74,6 +76,17 @@ export function WorkspaceHeader({ task }: { task?: Task }) {
           <span className="hidden shrink-0 truncate text-ui-sm text-foreground-subtlest sm:block">
             {task.agent}
           </span>
+        ) : null}
+        {workspace?.worktree ? (
+          <Badge
+            variant="neutral"
+            size="sm"
+            className="h-5 shrink-0 gap-1 px-1.5"
+            title={`Worktree · ${workspace.name || workspace.branch || "workspace"}`}
+          >
+            <FolderGit2 className="size-3" aria-hidden="true" />
+            Worktree
+          </Badge>
         ) : null}
         {workspace?.branch ? (
           <>
@@ -96,6 +109,14 @@ export function WorkspaceHeader({ task }: { task?: Task }) {
       </div>
 
       <div className="flex shrink-0 items-center gap-0.5">
+        {task ? (
+          <TaskActionsMenu
+            task={task}
+            ariaLabel="Task actions"
+            align="end"
+            triggerClassName="size-7 rounded-lg"
+          />
+        ) : null}
         <Tooltip content="Toggle terminal">
           <button
             type="button"
@@ -104,7 +125,7 @@ export function WorkspaceHeader({ task }: { task?: Task }) {
             onClick={toggleTerminal}
             className={cn(iconButton, terminalOpen && "bg-selected text-foreground")}
           >
-            <SquareTerminal className="size-4" />
+            <SquareTerminal className="size-4" aria-hidden="true" />
           </button>
         </Tooltip>
         <Tooltip content={workbenchOpen ? "Hide side pane · Ctrl+Alt+B" : "Show side pane · Ctrl+Alt+B"}>
@@ -115,7 +136,7 @@ export function WorkspaceHeader({ task }: { task?: Task }) {
             onClick={toggleWorkbench}
             className={cn(iconButton, workbenchOpen && "bg-selected text-foreground")}
           >
-            <PanelRight className="size-4" />
+            <PanelRight className="size-4" aria-hidden="true" />
           </button>
         </Tooltip>
       </div>
