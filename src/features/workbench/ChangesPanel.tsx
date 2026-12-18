@@ -1,186 +1,260 @@
-import { useState } from "react"
-import { Check, CornerDownRight, FileDiff, Inbox } from "lucide-react"
-import { Badge } from "../../components/ui/badge"
+import { useEffect, useMemo, useState } from "react"
+import { Check, FileDiff, Inbox, RefreshCw, X } from "lucide-react"
 import { Button } from "../../components/ui/button"
-import type { DiffFile } from "../../lib/data/types"
+import type { DiffFile, GitCommitInfo } from "../../lib/data/types"
+import type { ReviewComment } from "../../lib/db/types"
+import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
 import { DiffView } from "./DiffView"
+import { CommitBox } from "./changes/CommitBox"
+import { CommitHistory } from "./changes/CommitHistory"
+import { FileList } from "./changes/FileList"
+import { OtherFileComments } from "./changes/OtherFileComments"
+import { ReviewFeedback } from "./changes/ReviewFeedback"
+import {
+  commentsForMissingPaths,
+  diffStats,
+  reconcileSelection,
+  selectedPathsFor,
+} from "./changes/reviewHelpers"
 
 interface ChangesPanelProps {
   files: DiffFile[]
 }
 
-type Review = "accepted" | "changes"
-
-const statusLetter: Record<DiffFile["status"], string> = {
-  modified: "M",
-  added: "A",
-  deleted: "D",
-  renamed: "R",
-}
-
-const statusLabel: Record<DiffFile["status"], string> = {
-  modified: "Modified",
-  added: "Added",
-  deleted: "Deleted",
-  renamed: "Renamed",
-}
-
-const statusTone: Record<DiffFile["status"], string> = {
-  modified: "text-warning",
-  added: "text-success",
-  deleted: "text-destructive",
-  renamed: "text-info",
-}
+const EMPTY_COMMENTS: ReviewComment[] = []
+const EMPTY_COMMITS: GitCommitInfo[] = []
 
 export function ChangesPanel({ files }: ChangesPanelProps) {
+  const activeTaskId = useVulcanStore((state) => state.activeTaskId)
+  const task = useVulcanStore((state) => state.tasks.find((item) => item.id === state.activeTaskId))
+  const needs = useVulcanStore((state) => state.needs)
+  const reviewCommentsByTask = useVulcanStore((state) => state.reviewComments)
+  const commitsByTask = useVulcanStore((state) => state.commits)
+  const reviewBusy = useVulcanStore((state) => state.reviewBusy)
+  const actionStatus = useVulcanStore((state) => state.actionStatus)
+  const actionError = useVulcanStore((state) => state.actionError)
+  const refreshDiff = useVulcanStore((state) => state.refreshDiff)
+  const refreshGit = useVulcanStore((state) => state.refreshGit)
+  const acceptReview = useVulcanStore((state) => state.acceptReview)
+  const clearActionStatus = useVulcanStore((state) => state.clearActionStatus)
+  const loadReviewComments = useVulcanStore((state) => state.loadReviewComments)
+
+  const comments = reviewCommentsByTask[activeTaskId] ?? EMPTY_COMMENTS
+  const commits = commitsByTask[activeTaskId] ?? EMPTY_COMMITS
+
   const [selectedPath, setSelectedPath] = useState<string | null>(null)
-  const [reviews, setReviews] = useState<Record<string, Review>>({})
+  const [selectionState, setSelectionState] = useState<Record<string, boolean> | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
+
+  useEffect(() => {
+    if (!activeTaskId) return
+    if (useVulcanStore.getState().reviewComments[activeTaskId] === undefined) {
+      void loadReviewComments(activeTaskId)
+    }
+  }, [activeTaskId, loadReviewComments])
+
+  const paths = useMemo(() => files.map((file) => file.path), [files])
+  const selection = useMemo(() => reconcileSelection(selectionState, paths), [selectionState, paths])
+  const selectedPaths = useMemo(() => selectedPathsFor(selection, paths), [selection, paths])
+  const allSelected = files.length > 0 && selectedPaths.length === files.length
+  const stats = useMemo(() => diffStats(files), [files])
+  const missingFileComments = useMemo(
+    () => commentsForMissingPaths(files, comments),
+    [files, comments],
+  )
 
   const active = files.find((file) => file.path === selectedPath) ?? files[0]
-  const review = active ? reviews[active.path] : undefined
-  const additions = files.reduce((total, file) => total + file.additions, 0)
-  const deletions = files.reduce((total, file) => total + file.deletions, 0)
+  const reviewNeeded =
+    task?.status === "ready_for_review" ||
+    needs.some((need) => need.taskId === activeTaskId && need.kind === "review")
 
-  function reviewFile(path: string, next: Review) {
-    setReviews((previous) => ({ ...previous, [path]: next }))
+  function toggleFile(path: string, checked: boolean) {
+    setSelectionState((previous) => ({
+      ...reconcileSelection(previous, paths),
+      [path]: checked,
+    }))
   }
 
-  if (files.length === 0) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
-        <span className="flex size-9 items-center justify-center rounded-xl border border-border bg-surface text-foreground-subtlest">
-          <Inbox aria-hidden="true" className="size-4" />
-        </span>
-        <p className="text-ui-caption text-foreground-subtle">No changes yet</p>
-        <p className="text-ui-xs leading-relaxed text-foreground-subtlest">
-          Files the agent edits will show up here with their diff.
-        </p>
-      </div>
-    )
+  async function handleRefresh() {
+    if (!activeTaskId || refreshing) return
+    setRefreshing(true)
+    try {
+      await Promise.all([refreshDiff(activeTaskId), refreshGit()])
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
+  function dismissNotice() {
+    clearActionStatus()
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="shrink-0 border-b border-border px-4 py-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="flex items-center gap-1.5 text-ui-2xs font-medium uppercase tracking-wider text-foreground-subtlest">
-            <FileDiff aria-hidden="true" className="size-3" />
-            Changed files
-          </h2>
-          <span className="font-mono text-ui-2xs tabular-nums text-foreground-subtlest">
-            {files.length} {files.length === 1 ? "file" : "files"}
-          </span>
-        </div>
-        <div className="mt-1.5 flex items-baseline gap-2.5 text-ui-xs">
-          <span className="font-mono tabular-nums text-diff-added">+{additions}</span>
-          <span className="font-mono tabular-nums text-diff-removed">−{deletions}</span>
-          <span aria-hidden="true" className="text-foreground-subtlest">
-            ·
-          </span>
-          <span className="text-foreground-subtle">Working tree</span>
-        </div>
-      </div>
-
-      <div className="max-h-52 shrink-0 overflow-y-auto border-b border-border p-1.5">
-        <ul className="space-y-0.5">
-          {files.map((file) => {
-            const isActive = active?.path === file.path
-
-            return (
-              <li key={file.path}>
-                <button
-                  type="button"
-                  aria-pressed={isActive}
-                  aria-label={`${statusLabel[file.status]} ${file.path}, ${file.additions} additions, ${file.deletions} deletions`}
-                  onClick={() => setSelectedPath(file.path)}
-                  className={cn(
-                    "flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left transition-colors",
-                    isActive
-                      ? "border-border bg-surface text-foreground"
-                      : "border-transparent text-foreground-subtle hover:bg-surface/50 hover:text-foreground",
-                  )}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "flex size-4 shrink-0 items-center justify-center rounded font-mono text-ui-2xs font-semibold leading-none",
-                      statusTone[file.status],
-                    )}
-                  >
-                    {statusLetter[file.status]}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate font-mono text-ui-xs" title={file.path}>
-                    {file.path}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1.5 font-mono text-ui-2xs tabular-nums">
-                    <span className={file.additions ? "text-diff-added" : "text-foreground-subtlest"}>
-                      +{file.additions}
-                    </span>
-                    <span className={file.deletions ? "text-diff-removed" : "text-foreground-subtlest"}>
-                      −{file.deletions}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </div>
-
-      {active ? (
-        <>
-          <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border-subtle px-3">
-              <FileDiff aria-hidden="true" className="size-3.5 shrink-0 text-foreground-subtlest" />
-              <span
-                className="min-w-0 flex-1 truncate font-mono text-ui-xs text-foreground-subtle"
-                title={active.path}
-              >
-                {active.path}
-              </span>
-              {review ? (
-                <Badge
-                  variant={review === "accepted" ? "success" : "warning"}
-                  size="sm"
-                  className="shrink-0"
-                >
-                  {review === "accepted" ? "Accepted" : "Changes requested"}
-                </Badge>
-              ) : null}
-            </div>
-            <DiffView file={active} className="min-h-0 flex-1" />
+    <div className="flex h-full min-h-0 flex-col">
+      <header className="shrink-0 border-b border-border px-3 py-2.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <FileDiff aria-hidden="true" className="size-3.5 shrink-0 text-foreground-subtlest" />
+            <h2 className="min-w-0 truncate text-ui-sm font-medium uppercase tracking-wider text-foreground-subtlest">
+              Changed files
+            </h2>
+            <span className="shrink-0 rounded-md bg-surface px-1.5 py-0.5 font-mono text-ui-sm tabular-nums text-foreground-subtle">
+              {files.length}
+            </span>
           </div>
-
-          <div className="shrink-0 border-t border-border px-3 py-2.5">
-            <div className="flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={!activeTaskId || refreshing || reviewBusy}
+              onClick={() => void handleRefresh()}
+              aria-label="Refresh changes"
+              className="h-7 px-2 text-ui-sm text-foreground-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+            >
+              <RefreshCw
+                aria-hidden="true"
+                className={cn("size-3.5", refreshing && "animate-spin")}
+              />
+              Refresh
+            </Button>
+            {reviewNeeded ? (
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
-                className="flex-1"
-                onClick={() => reviewFile(active.path, "accepted")}
+                disabled={!activeTaskId || reviewBusy}
+                onClick={() => acceptReview(activeTaskId)}
+                className="h-7 px-2 text-ui-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
               >
                 <Check aria-hidden="true" className="size-3.5 text-success" />
-                Accept file
+                Accept review
               </Button>
-              <Button
+            ) : null}
+          </div>
+        </div>
+        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-ui-sm">
+          <span className="font-mono tabular-nums text-diff-added">+{stats.additions}</span>
+          <span className="font-mono tabular-nums text-diff-removed">−{stats.deletions}</span>
+          <span aria-hidden="true" className="text-foreground-subtlest">
+            ·
+          </span>
+          <span className="text-foreground-subtle">Working tree</span>
+          {files.length > 0 ? (
+            <>
+              <span aria-hidden="true" className="text-foreground-subtlest">
+                ·
+              </span>
+              <span className="text-foreground-subtlest">
+                {selectedPaths.length} of {files.length} selected
+              </span>
+            </>
+          ) : null}
+        </div>
+      </header>
+
+      {actionError || actionStatus ? (
+        <div className="shrink-0 space-y-1 border-b border-border px-3 py-2">
+          {actionError ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-destructive/20 bg-destructive-soft px-2 py-1.5 text-ui-sm text-destructive"
+            >
+              <span className="min-w-0 flex-1 break-words">{actionError}</span>
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
-                className="flex-1 text-foreground-subtle"
-                onClick={() => reviewFile(active.path, "changes")}
+                aria-label="Dismiss error"
+                title="Dismiss"
+                onClick={dismissNotice}
+                className="-mr-0.5 grid size-5 shrink-0 place-items-center rounded text-destructive/80 transition-colors hover:bg-hover hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
               >
-                <CornerDownRight aria-hidden="true" className="size-3.5" />
-                Request changes
-              </Button>
+                <X aria-hidden="true" className="size-3.5" />
+              </button>
             </div>
-            <p className="mt-1.5 text-center text-ui-2xs text-foreground-subtlest">
-              Visual review only · no files are written.
+          ) : null}
+          {actionStatus ? (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-ui-sm text-foreground-subtle"
+            >
+              <span className="min-w-0 flex-1 break-words">{actionStatus}</span>
+              <button
+                type="button"
+                aria-label="Dismiss status"
+                title="Dismiss"
+                onClick={dismissNotice}
+                className="-mr-0.5 grid size-5 shrink-0 place-items-center rounded text-foreground-subtlest transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+              >
+                <X aria-hidden="true" className="size-3.5" />
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {files.length === 0 ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+            <span className="flex size-9 items-center justify-center rounded-xl border border-border bg-surface text-foreground-subtlest">
+              <Inbox aria-hidden="true" className="size-4" />
+            </span>
+            <p className="text-ui-caption text-foreground-subtle">No changes yet</p>
+            <p className="max-w-xs text-ui-sm leading-relaxed text-foreground-subtlest">
+              Files the agent edits will show up here with their diff.
             </p>
           </div>
+          {missingFileComments.length > 0 ? (
+            <OtherFileComments
+              taskId={activeTaskId}
+              comments={missingFileComments}
+              className="border-t border-border px-3 py-2.5"
+            />
+          ) : null}
+          {commits.length > 0 ? (
+            <div className="border-t border-border px-3 py-2.5">
+              <CommitHistory commits={commits} />
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <>
+          <FileList
+            taskId={activeTaskId}
+            files={files}
+            activePath={active?.path}
+            onSelect={setSelectedPath}
+            selection={selection}
+            onToggle={toggleFile}
+            className="max-h-[40%] shrink-0 overflow-y-auto border-b border-border"
+          />
+          {active ? (
+            <>
+              <div className="flex min-h-0 flex-1 flex-col">
+                <DiffView key={active.path} file={active} className="min-h-0 flex-1" />
+              </div>
+              <footer className="max-h-[45%] shrink-0 overflow-y-auto border-t border-border">
+                {missingFileComments.length > 0 ? (
+                  <OtherFileComments
+                    taskId={activeTaskId}
+                    comments={missingFileComments}
+                    className="border-b border-border px-3 py-2.5"
+                  />
+                ) : null}
+                <ReviewFeedback taskId={activeTaskId} comments={comments} />
+                <CommitBox
+                  taskId={activeTaskId}
+                  files={files}
+                  selectedPaths={selectedPaths}
+                  allSelected={allSelected}
+                  commits={commits}
+                  className="border-b-0"
+                />
+              </footer>
+            </>
+          ) : null}
         </>
-      ) : null}
+      )}
     </div>
   )
 }
