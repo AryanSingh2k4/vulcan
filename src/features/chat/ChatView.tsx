@@ -136,7 +136,7 @@ export function ChatView() {
         className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable_both_edges]"
       >
         <div className="flex min-h-full flex-col">
-          {messages.length === 0 ? (
+          {messages.every((message) => message.role === "system") ? (
             <div className="mx-auto flex w-full max-w-[1152px] flex-1 flex-col items-center justify-center px-4 pb-6 pt-10 text-center">
               <VulcanMark size="xl" />
               <h2 className="mt-4 text-ui-lg font-medium text-foreground">What should we build?</h2>

@@ -76,6 +76,7 @@ import {
   updateConfig,
   updatePlugin as updateEnginePlugin,
   updateSession,
+  vcsDiff,
   writeWorkspaceFile,
 } from "../engine/opencode"
 import { parsePatchFiles } from "../diff/parse"
@@ -292,6 +293,7 @@ interface VulcanState {
 
   // Engine settings surfaces
   refreshSettings: () => Promise<void>
+  clearSettingsStatus: () => void
   refreshStats: (range?: { from?: number; to?: number }) => Promise<void>
   refreshWorktrees: () => Promise<void>
   setEngineShell: (shell: string) => Promise<void>
@@ -1287,6 +1289,11 @@ function handleEngineEvent(event: any) {
       return
     }
 
+    case "session.archived": {
+      removeTaskLocally(sessionID)
+      return
+    }
+
     case "session.deleted": {
       useVulcanStore.setState((state) => {
         const tasks = state.tasks.filter((item) => item.id !== sessionID)
@@ -1469,7 +1476,15 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
 
   toggleWorkbench: () => set((state) => ({ workbenchOpen: !state.workbenchOpen })),
   setWorkbenchOpen: (open) => set({ workbenchOpen: open }),
-  setWorkbenchTab: (tab) => set({ workbenchTab: tab, workbenchOpen: true }),
+  setWorkbenchTab: (tab) => {
+    set({ workbenchTab: tab, workbenchOpen: true })
+    const taskId = get().activeTaskId
+    if (!taskId) return
+    if (tab === "changes") {
+      void get().refreshDiff(taskId)
+      void get().loadReviewComments(taskId)
+    }
+  },
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
   setTerminalOpen: (open) => set({ terminalOpen: open }),
@@ -1618,7 +1633,9 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
           description: agent.description,
         }))
 
-      let sessions: any[] = sessionsResponse?.data ?? []
+      let sessions: any[] = (sessionsResponse?.data ?? []).filter(
+        (session: any) => !session?.time?.archived,
+      )
       if (sessions.length === 0) {
         const created: any = await createSession(client, engineDirectory, "New session")
         const session = created?.data ?? created
@@ -1788,10 +1805,30 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
 
   refreshDiff: async (taskId) => {
     if (!liveClient) return
+    const task = get().tasks.find((item) => item.id === taskId)
+    const directory = task?.directory?.trim() || get().workspacePath
+    let data: any[] | null = null
+    // The review surface and the commit box operate on the git working tree,
+    // so prefer the workspace VCS diff (including untracked files). Sessions
+    // outside a git repository fall back to the session diff.
+    if (directory) {
+      try {
+        const response: any = await vcsDiff(liveClient, directory, "working")
+        data = Array.isArray(response) ? response : (response?.data ?? [])
+      } catch {
+        data = null
+      }
+    }
+    if (data === null) {
+      try {
+        const response: any = await sessionDiff(liveClient, taskId)
+        data = Array.isArray(response) ? response : (response?.data ?? [])
+      } catch {
+        // A missing diff is normal before the agent changes files.
+        data = []
+      }
+    }
     try {
-      const response = await sessionDiff(liveClient, taskId)
-      const raw: any = response
-      const data = Array.isArray(raw) ? raw : (raw?.data ?? [])
       const files = parsePatchFiles(
         (Array.isArray(data) ? data : []).map((file: any) => ({
           file: file.file,
@@ -1803,7 +1840,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       )
       set((state) => ({ diffs: { ...state.diffs, [taskId]: files } }))
     } catch {
-      // A missing diff is normal before the agent changes files.
+      // Ignore malformed patches rather than breaking the review panel.
     }
   },
 
@@ -2553,6 +2590,8 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
     }
   },
 
+  clearSettingsStatus: () => set({ settingsError: null, settingsMessage: null }),
+
   refreshStats: async (range) => {
     if (!liveClient) return
     const projectId = get().projectId
@@ -2958,6 +2997,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
 
 /** Remove a task locally and move to the next one (or create one if empty). */
 function removeTaskLocally(taskId: string) {
+  if (!useVulcanStore.getState().tasks.some((task) => task.id === taskId)) return
   let remaining = 0
   useVulcanStore.setState((state) => {
     const tasks = state.tasks.filter((item) => item.id !== taskId)

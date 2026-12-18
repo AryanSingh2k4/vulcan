@@ -67,6 +67,7 @@ function renderSection(section: SettingsSectionDefinition) {
 export function SettingsPage() {
   const setView = useVulcanStore((state) => state.setView)
   const refreshSettings = useVulcanStore((state) => state.refreshSettings)
+  const clearSettingsStatus = useVulcanStore((state) => state.clearSettingsStatus)
   const [activeId, setActiveId] = useState<SettingsSectionId>("general")
   const [searchOpen, setSearchOpen] = useState(false)
   const mainRef = useRef<HTMLElement | null>(null)
@@ -78,7 +79,10 @@ export function SettingsPage() {
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 })
-  }, [activeId])
+    // Notices belong to the section that produced them; don't carry an MCP or
+    // automation status into another page.
+    clearSettingsStatus()
+  }, [activeId, clearSettingsStatus])
 
   useEffect(() => {
     void refreshSettings()
