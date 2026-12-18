@@ -20,7 +20,7 @@ export function Markdown({ children }: { children: string }) {
               href={href}
               target="_blank"
               rel="noreferrer"
-              className="break-words font-medium text-icon-blue underline-offset-2 hover:underline"
+              className="break-words font-medium text-icon-blue underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
             >
               {children}
             </a>
@@ -68,12 +68,12 @@ export function Markdown({ children }: { children: string }) {
             const text = String(children ?? "")
             const isFenced = Boolean(className?.includes("language-")) || text.includes("\n")
             if (isFenced) {
-              return <code className={cn("font-mono text-[13px]", className)}>{children}</code>
+              return <code className={cn("font-mono text-ui-sm", className)}>{children}</code>
             }
             return <code className="rounded bg-tag px-1 py-0.5 font-mono text-ui-sm">{children}</code>
           },
           pre: ({ children }) => (
-            <pre className="my-3 overflow-x-auto rounded-lg border border-border bg-surface p-3 font-mono text-[13px] leading-5">
+            <pre className="my-3 overflow-x-auto rounded-lg border border-border bg-surface p-3 font-mono text-ui-sm leading-5">
               {children}
             </pre>
           ),

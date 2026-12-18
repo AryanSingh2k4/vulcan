@@ -65,7 +65,7 @@ export function ApprovalCard({ approval, taskId }: { approval: Approval; taskId:
           </button>
           <button
             type="button"
-            onClick={() => approve(taskId, approval.id)}
+            onClick={() => approve(taskId, approval.id, "always")}
             className="h-7 rounded-lg border border-border px-3 text-ui-base font-medium text-foreground transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
           >
             Allow for session
@@ -83,7 +83,7 @@ export function ApprovalCard({ approval, taskId }: { approval: Approval; taskId:
           {approval.status === "allowed" ? (
             <>
               <Check className="size-3.5 text-success" aria-hidden="true" />
-              <span className="text-foreground-subtle">Allowed for this run</span>
+              <span className="text-foreground-subtle">Allowed</span>
             </>
           ) : (
             <>
