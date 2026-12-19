@@ -35,11 +35,6 @@ export default function App() {
       const mod = event.metaKey || event.ctrlKey
       const key = event.key.toLowerCase()
 
-      if (mod && key === "o" && !event.shiftKey) {
-        event.preventDefault()
-        void useVulcanStore.getState().openWorkspace()
-        return
-      }
       if (mod && key === "k") {
         event.preventDefault()
         setCommandOpen(!useVulcanStore.getState().commandOpen)

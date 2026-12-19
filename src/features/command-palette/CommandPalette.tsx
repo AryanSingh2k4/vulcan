@@ -8,23 +8,28 @@ import {
   ArrowUp,
   BarChart3,
   Blocks,
+  Bot,
   Cable,
   CornerDownLeft,
   Cpu,
   Folder,
   FolderGit2,
-  FolderOpen,
   Folders,
   GitCompareArrows,
   Globe2,
   Inbox,
+  Keyboard,
   KeyRound,
   ListTree,
   Lock,
+  Package,
+  Palette,
+  PanelLeft,
   PanelRight,
   Plus,
   Search,
   Settings,
+  Settings2,
   ShieldCheck,
   SquareTerminal,
   Terminal,
@@ -40,7 +45,7 @@ interface Command {
   id: string
   label: string
   group: string
-  hint: string
+  hint?: string
   icon: LucideIcon
   keywords?: string
   detail?: string
@@ -63,8 +68,9 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const setView = useVulcanStore((state) => state.setView)
   const setWorkbenchTab = useVulcanStore((state) => state.setWorkbenchTab)
   const toggleWorkbench = useVulcanStore((state) => state.toggleWorkbench)
+  const toggleSidebar = useVulcanStore((state) => state.toggleSidebar)
+  const toggleTerminal = useVulcanStore((state) => state.toggleTerminal)
   const createTask = useVulcanStore((state) => state.createTask)
-  const openWorkspace = useVulcanStore((state) => state.openWorkspace)
   const setModel = useVulcanStore((state) => state.setModel)
   const model = useVulcanStore((state) => state.model)
   const models = useVulcanStore((state) => state.models)
@@ -75,7 +81,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const [activeIndex, setActiveIndex] = useState(0)
 
   const modelIndex = models.findIndex((option) => option.id === model)
-  const nextModel = models.length > 0 ? models[(Math.max(0, modelIndex) + 1) % models.length] : null
+  const nextModel = models.length > 1 ? models[(modelIndex + 1) % models.length] : null
 
   const commands: Command[] = [
     {
@@ -88,15 +94,6 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       run: () => createTask("Untitled task"),
     },
     {
-      id: "open-workspace",
-      label: "Open workspace folder",
-      group: "Actions",
-      hint: "Ctrl+O",
-      icon: FolderOpen,
-      keywords: "folder project directory workspace open switch",
-      run: () => void openWorkspace(),
-    },
-    {
       id: "needs",
       label: "Open Needs you",
       group: "Actions",
@@ -106,6 +103,15 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       run: () => setView("needs"),
     },
     {
+      id: "toggle-sidebar",
+      label: "Toggle sidebar",
+      group: "Workbench",
+      hint: "Ctrl+B",
+      icon: PanelLeft,
+      keywords: "sidebar hide show collapse expand",
+      run: toggleSidebar,
+    },
+    {
       id: "toggle-workbench",
       label: "Toggle workbench",
       group: "Workbench",
@@ -113,6 +119,15 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       icon: PanelRight,
       keywords: "sidebar panel hide show collapse expand",
       run: toggleWorkbench,
+    },
+    {
+      id: "toggle-terminal",
+      label: "Toggle terminal",
+      group: "Workbench",
+      hint: "Ctrl+J",
+      icon: SquareTerminal,
+      keywords: "terminal shell console toggle hide show",
+      run: toggleTerminal,
     },
     {
       id: "plan",
@@ -136,7 +151,6 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       id: "jobs",
       label: "Show Jobs",
       group: "Workbench",
-      hint: "Open",
       icon: Activity,
       keywords: "jobs background shell subagent running cancel output",
       run: () => setWorkbenchTab("jobs"),
@@ -169,60 +183,99 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       run: () => setWorkbenchTab("files"),
     },
     {
-      id: "settings-automations",
-      label: "Open Automations",
+      id: "settings-general",
+      label: "Open General",
       group: "Settings",
-      hint: "Open",
-      icon: AlarmClock,
+      icon: Settings2,
       detail: "Settings",
-      keywords: "settings automations schedule cron recurring",
-      run: () => openSettingsSection("automations"),
+      keywords: "settings general language display terminal shell engine server",
+      run: () => openSettingsSection("general"),
     },
     {
-      id: "settings-mcp",
-      label: "Open MCP servers",
+      id: "settings-appearance",
+      label: "Open Appearance",
       group: "Settings",
-      hint: "Open",
-      icon: Cable,
+      icon: Palette,
       detail: "Settings",
-      keywords: "settings mcp servers tools model context protocol",
-      run: () => openSettingsSection("mcp"),
+      keywords: "settings appearance theme font typography",
+      run: () => openSettingsSection("appearance"),
+    },
+    {
+      id: "settings-models",
+      label: "Open Model settings",
+      group: "Settings",
+      icon: Package,
+      detail: "Settings",
+      keywords: "settings model choose default engine",
+      run: () => openSettingsSection("models"),
+    },
+    {
+      id: "settings-providers",
+      label: "Open Providers",
+      group: "Settings",
+      icon: KeyRound,
+      detail: "Settings",
+      keywords: "settings providers credentials api key oauth integrations connect",
+      run: () => openSettingsSection("providers"),
+    },
+    {
+      id: "settings-browser",
+      label: "Open Browser Use",
+      group: "Settings",
+      icon: Globe2,
+      detail: "Settings",
+      keywords: "settings browser playwright mcp automation agent browser",
+      run: () => openSettingsSection("browser"),
+    },
+    {
+      id: "settings-shortcuts",
+      label: "Open Keyboard Shortcuts",
+      group: "Settings",
+      icon: Keyboard,
+      detail: "Settings",
+      keywords: "settings keyboard shortcuts hotkeys bindings",
+      run: () => openSettingsSection("shortcuts"),
+    },
+    {
+      id: "settings-subagents",
+      label: "Open Subagents",
+      group: "Settings",
+      icon: Bot,
+      detail: "Settings",
+      keywords: "settings subagents agents delegation model permissions",
+      run: () => openSettingsSection("subagents"),
+    },
+    {
+      id: "settings-permissions",
+      label: "Open Permissions",
+      group: "Settings",
+      icon: ShieldCheck,
+      detail: "Settings",
+      keywords: "settings permissions approvals allow deny saved rules",
+      run: () => openSettingsSection("permissions"),
     },
     {
       id: "settings-plugins",
       label: "Open Plugins",
       group: "Settings",
-      hint: "Open",
       icon: Blocks,
       detail: "Settings",
       keywords: "settings plugins extensions engine",
       run: () => openSettingsSection("plugins"),
     },
     {
-      id: "settings-worktrees",
-      label: "Open Worktrees",
+      id: "settings-mcp",
+      label: "Open MCP servers",
       group: "Settings",
-      hint: "Open",
-      icon: FolderGit2,
+      icon: Cable,
       detail: "Settings",
-      keywords: "settings worktrees git branch",
-      run: () => openSettingsSection("worktrees"),
-    },
-    {
-      id: "settings-projects",
-      label: "Open Projects",
-      group: "Settings",
-      hint: "Open",
-      icon: Folders,
-      detail: "Settings",
-      keywords: "settings projects folders workspace",
-      run: () => openSettingsSection("projects"),
+      keywords: "settings mcp servers tools model context protocol",
+      run: () => openSettingsSection("mcp"),
     },
     {
       id: "settings-skills",
       label: "Open Skills",
       group: "Settings",
-      hint: "Open",
       icon: WandSparkles,
       detail: "Settings",
       keywords: "settings skills abilities instructions",
@@ -232,37 +285,24 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       id: "settings-commands",
       label: "Open Commands",
       group: "Settings",
-      hint: "Open",
       icon: Terminal,
       detail: "Settings",
       keywords: "settings commands slash prompts",
       run: () => openSettingsSection("commands"),
     },
     {
-      id: "settings-providers",
-      label: "Open Providers",
+      id: "settings-automations",
+      label: "Open Automations",
       group: "Settings",
-      hint: "Open",
-      icon: KeyRound,
+      icon: AlarmClock,
       detail: "Settings",
-      keywords: "settings providers credentials api key oauth integrations connect",
-      run: () => openSettingsSection("providers"),
-    },
-    {
-      id: "settings-permissions",
-      label: "Open Permissions",
-      group: "Settings",
-      hint: "Open",
-      icon: ShieldCheck,
-      detail: "Settings",
-      keywords: "settings permissions approvals allow deny saved rules",
-      run: () => openSettingsSection("permissions"),
+      keywords: "settings automations schedule cron recurring",
+      run: () => openSettingsSection("automations"),
     },
     {
       id: "settings-websearch",
       label: "Open Web search",
       group: "Settings",
-      hint: "Open",
       icon: Search,
       detail: "Settings",
       keywords: "settings web search provider query test",
@@ -272,7 +312,6 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       id: "settings-secrets",
       label: "Open Secrets",
       group: "Settings",
-      hint: "Open",
       icon: Lock,
       detail: "Settings",
       keywords: "settings secrets environment variables env project global",
@@ -282,11 +321,28 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       id: "settings-usage",
       label: "Open Usage stats",
       group: "Settings",
-      hint: "Open",
       icon: BarChart3,
       detail: "Settings",
       keywords: "settings usage stats tokens cost sessions limits",
       run: () => openSettingsSection("usage"),
+    },
+    {
+      id: "settings-projects",
+      label: "Open Projects",
+      group: "Settings",
+      icon: Folders,
+      detail: "Settings",
+      keywords: "settings projects folders workspace",
+      run: () => openSettingsSection("projects"),
+    },
+    {
+      id: "settings-worktrees",
+      label: "Open Worktrees",
+      group: "Settings",
+      icon: FolderGit2,
+      detail: "Settings",
+      keywords: "settings worktrees git branch",
+      run: () => openSettingsSection("worktrees"),
     },
     ...(nextModel
       ? [
@@ -501,7 +557,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
                           {command.detail}
                         </span>
                       ) : null}
-                      <Kbd className="shrink-0">{command.hint}</Kbd>
+                      {command.hint ? <Kbd className="shrink-0">{command.hint}</Kbd> : null}
                     </div>
                   )
                 })}
