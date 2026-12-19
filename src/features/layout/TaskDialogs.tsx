@@ -11,7 +11,7 @@ import { cn } from "../../lib/utils"
 const fieldClassName =
   "h-9 w-full min-w-0 rounded-xl border border-input-border bg-input px-3 text-ui-base text-foreground outline-none transition-colors placeholder:text-foreground-subtlest hover:border-input-border-hover focus-visible:border-input-border-focused focus-visible:ring-2 focus-visible:ring-input-border-focused"
 
-function DialogShell({
+export function DialogShell({
   open,
   onOpenChange,
   title,
@@ -55,7 +55,7 @@ function DialogShell({
   )
 }
 
-function DialogError({ message }: { message: string }) {
+export function DialogError({ message }: { message: string }) {
   return (
     <p
       role="alert"
