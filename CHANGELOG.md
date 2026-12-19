@@ -5,6 +5,70 @@ All notable changes to Vulcan are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-19
+
+### Added
+
+- **Providers & connections.** Settings → Providers lists engine providers and
+  the default model, manages stored credentials (add key, activate, rename,
+  remove), and connects service integrations through their real key, external,
+  OAuth, command, or env methods with status polling.
+- **Permissions.** Settings → Permissions shows pending permission requests
+  across tasks with Approve once / Always allow / Deny and manages saved engine
+  permission rules (filter, edit action/resource, remove).
+- **Environment secrets.** Settings → Secrets enables the engine `env_secrets`
+  feature flag, lists global/project secrets, and adds or removes write-only
+  values without ever displaying them again.
+- **Web search.** Settings → Web search lists engine providers and runs live
+  test queries with linked results and snippets.
+- **Subagent details and models.** Settings → Subagents expands each agent via
+  `agent.get` to show permissions and instructions, and saves per-agent model
+  overrides through engine config.
+- **Project editing, usage limits and engine info.** Project Management edits
+  name, icon color, and start command; Usage stats shows engine usage limits and
+  budgets; General shows server info, feature flags, and migration status.
+- **Chat attachments.** The composer attaches local files through the engine's
+  `file://` attachment support, shows removable chips, and renders them on sent
+  messages.
+- **Context usage meter.** Shows the engine's context estimate against the
+  model window with a bucket breakdown, compaction count, refresh, and a
+  Compact context action.
+- **Prompt inbox.** Pending engine prompts appear above the composer; follow-ups
+  can be sent as Steer or Queue, and pending items can switch delivery or be
+  cancelled.
+- **Background jobs panel.** A new Workbench → Jobs tab lists engine jobs for
+  the task or all tasks, filters by status, cancels running jobs, expands shell
+  job output (live refresh and shell removal), and opens subagent child
+  sessions.
+- **Session transfer and move.** Task actions export a session to a JSON file
+  (native save dialog or browser download), import a session JSON file with
+  validation and sync the new task, and move a task to another folder.
+- **Branch switcher.** The header branch chip opens a popover listing branches
+  with filter, base/default branch info, switch/create-branch actions via git,
+  and an Initialize Git repository action for non-repo workspaces.
+- **Engine event bus.** Every engine event is fanned out to feature views so
+  jobs, inbox, context, permissions, secrets, providers, integrations, web
+  search, and branches refresh from real engine state.
+
+### Changed
+
+- Launcher and command palette link to the new Providers, Permissions, Web
+  search, Secrets, and Jobs surfaces.
+- `refreshGit` now refreshes branch/dirty state for every known workspace and
+  task directory, so branch switches update worktree chips too.
+
+### Removed
+
+- Removed the placeholder settings sections and renderer: Computer Use, Remote
+  devices, Workspace Search Scope, Personalization, Behavior and tools, Memory,
+  Hooks, Data sync, Archive management, and Shares.
+
+### Fixed
+
+- `permission.replied` events now resolve the engine `requestID`, clear the
+  matching Needs-you approval, and update pending approval cards in the
+  transcript when a decision is made from Settings → Permissions.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added

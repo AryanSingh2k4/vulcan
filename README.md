@@ -22,6 +22,16 @@ Built with Tauri 2, React 19, TypeScript, Vite, and Tailwind CSS 4.
 - Streams a real conversation surface: slash commands from the engine, primary
   agent switching, retry for failed runs, reasoning blocks, and the agent's todo
   plan inline and in the side-pane Plan/Tasks tabs.
+- Attaches local files to prompts (sent to the engine as `file://` attachments),
+  shows the engine's context-usage meter with a breakdown and compaction
+  action, and lists the prompt inbox so queued/steered follow-ups can be
+  switched or cancelled.
+- Shows a workbench **Jobs** tab with engine background jobs (shell commands,
+  subagents, media/codemode), shell output streaming, cancellation, and child
+  session opening.
+- Exports and imports session JSON files and moves tasks to another workspace
+  folder from the task actions menu, and switches or creates git branches (or
+  initializes a repository) from the header branch chip.
 - Builds a real review loop: unified diffs, inline comments anchored to diff
   lines, sending review feedback to the agent, per-file revert, file-selective
   commits through git, commit history, and accepting a review.
@@ -32,11 +42,16 @@ Built with Tauri 2, React 19, TypeScript, Vite, and Tailwind CSS 4.
 - Creates managed git worktrees through the engine so tasks can run on their
   own branches, and shows branches, dirty state, and worktrees in the sidebar
   and header.
-- Wires settings to engine surfaces: terminal shell config, Browser Use
-  (Playwright MCP setup), MCP servers, skills, commands, plugins (check/update),
-  automations (create, pause, resume, run, delete), projects, worktrees, and
-  engine usage statistics. Features the engine does not expose are shown as
-  honest read-only notices rather than fake controls.
+- Wires settings to engine surfaces: terminal shell config and engine server
+  info, Browser Use (Playwright MCP setup), MCP servers, skills, commands,
+  plugins (check/update), automations (create, pause, resume, run, delete),
+  providers/credentials/integrations, saved permissions and pending approvals,
+  web search providers with live queries, environment secrets, subagent details
+  and model overrides, project editing, worktrees, and engine usage statistics
+  with usage limits. Settings pages that had no engine endpoint (Computer Use,
+  Remote devices, Workspace Search Scope, Personalization, Behavior and tools,
+  Memory, Hooks, Data sync, Archive management, Shares) were removed rather than
+  left as placeholders; every remaining page maps to a real engine API.
 - Ships working side-pane tools: a keep-alive tabbed PTY terminal, a workspace
   file tree and viewer with editing and save, diffs, plan/task views, and a
   native embedded browser (iframe fallback in the browser preview).
@@ -67,10 +82,12 @@ npm run test:watch
 npm run typecheck
 ```
 
-Tests cover pure logic only: diff/patch parsing, chat/composer logic, review
-helpers, needs-you form validation, plan extraction from todo tool calls,
-settings helpers, UI font-size normalisation and migration, access-mode
-persistence, and formatting helpers (97 tests). React components and the engine
+Tests cover pure logic only: diff/patch parsing, chat/composer logic, attachment
+URI conversion, context-usage formatting, review helpers, needs-you form
+validation, plan extraction from todo tool calls, settings and engine-feature
+helpers, background-job helpers, session transfer validation, branch helpers,
+UI font-size normalisation and migration, access-mode persistence, and
+formatting helpers (191 tests across 17 files). React components and the engine
 are not mounted or launched. Build and release steps, including installers and
 versioning, are documented in `docs/BUILD_AND_RELEASE.md`; the engine features
 wired into the UI are listed in `docs/ENGINE_FEATURES.md`.
