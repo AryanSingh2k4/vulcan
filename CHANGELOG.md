@@ -5,6 +5,54 @@ All notable changes to Vulcan are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-20
+
+### Added
+
+- **Multi-page website** in `website/`: landing page with a custom ember canvas,
+  bento feature tour, interactive scripted app demo, workflow and privacy
+  sections; full documentation; download page with checksums; changelog; about,
+  privacy and terms pages; 404 page; sitemap, manifest and Vercel/Cloudflare
+  Pages configuration.
+- **About settings section** that clearly credits OpenCode as the base engine,
+  shows Vulcan and engine versions, local-first privacy posture and third-party
+  credits. It is the only place in the app UI that names the base engine.
+- **Real folder selector on the new-chat screen** (and offline screen) with
+  recent workspaces, replacing folder pickers elsewhere.
+- **Branch switcher** header popover and worktree actions remain available
+  through the sidebar task-list filter menu and Settings → Worktrees.
+
+### Changed
+
+- **Brand refresh:** the Vulcan mark now uses a luminous ember-to-cream gradient
+  with a bright spark, aligned to the app palette; public SVG brand assets,
+  favicon and generated Windows application icons were regenerated.
+- **Theme names:** theme modes are now Vulcan Dark / Vulcan Light; old stored
+  values fall back to the default dark theme.
+- **Sidebar redesign:** matched the reference geometry with a brand-tile top
+  row, New task / Automations / Plugins / Needs you nav rows, a two-icon Task
+  list header, collapsible Projects grouping, compact task ages and a footer
+  with the Vulcan identity, sidebar toggle and settings gear only.
+- **Copy scrub:** removed the base engine name from visible app copy, error
+  messages, provider/model labels, integration names, usage labels, bundled
+  skill entry, job copy and bundle metadata — only About names OpenCode.
+- **Legacy product names removed** from code, UI, docs, README, changelog,
+  notice and theme identifiers; UI reference doc renamed to
+  `docs/UI_REFERENCE.md`.
+- Command palette now covers every settings section including About, removes
+  fake shortcut hints on commands without bindings, adds Toggle sidebar and
+  Toggle terminal, and drops the open-folder command.
+- General settings removed the disabled Language row and read-only zoom row.
+- Project Management no longer embeds a folder picker; folder changes happen on
+  the new-chat screen.
+- Context usage meter maps the built-in provider label to Built-in.
+
+### Removed
+
+- Global `Ctrl+O` folder picker shortcut, header folder button, sidebar footer
+  folder button, Projects settings folder buttons and palette open-folder
+  command — folder selection now lives only on the new-chat screen.
+
 ## [0.5.0] - 2026-12-19
 
 ### Added

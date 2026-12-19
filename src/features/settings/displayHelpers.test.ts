@@ -6,6 +6,7 @@ import {
   isEngineProviderId,
   mentionsEngineBrand,
   modelRefDisplayLabel,
+  pluginDisplayId,
   providerDisplayId,
   providerDisplayName,
   providerDisplayPackage,
@@ -78,5 +79,12 @@ describe("integration and skill display helpers", () => {
     expect(isBundledEngineSkill({ id: "opencode-helper", name: "Helper" })).toBe(false)
     expect(isBundledEngineSkill({ id: "skills", name: "Skills" })).toBe(false)
     expect(isBundledEngineSkill({})).toBe(false)
+  })
+
+  it("formats plugin ids without the base-engine namespace", () => {
+    expect(pluginDisplayId("opencode.tool.input.repair")).toBe("tool.input.repair")
+    expect(pluginDisplayId("opencode")).toBe("Built-in")
+    expect(pluginDisplayId("my-plugin")).toBe("my-plugin")
+    expect(pluginDisplayId("@opencode/plugin")).toBe("plugin")
   })
 })

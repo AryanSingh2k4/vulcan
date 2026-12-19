@@ -12,12 +12,16 @@ Built with Tauri 2, React 19, TypeScript, Vite, and Tailwind CSS 4.
   touched (see `docs/ENGINE_ISOLATION.md`).
 - Streams real sessions, prompts, model output, tool calls, permissions, and
   diffs from that engine.
-- Opens any project folder with **Open workspace folder** (`Ctrl+O`), restarts
-  the private engine there, remembers the choice, and shows the real git branch
-  and dirty state.
-- Dense workspace UI: a 264px sidebar rail, 6px panel geometry, the floating
-  top overlay, the 48px workspace header, the 480px side pane, the composer,
+- Chooses any project folder from the **new-chat screen**, restarts the private
+  engine there, remembers the choice, and shows the real git branch and dirty
+  state. The sidebar footer stays a brand/settings row instead of a folder
+  picker.
+- Dense workspace UI: a 264px sidebar with primary nav, searchable task list,
+  project grouping and a compact footer, 6px panel geometry, the floating top
+  overlay, the 48px workspace header, the 480px side pane, the composer,
   settings, and the conversation surface, under the native Windows title bar.
+  The brand mark uses a bright ember gradient aligned with the app palette and
+  generated Windows icons.
 - Streams a real conversation surface: slash commands from the engine, primary
   agent switching, retry for failed runs, reasoning blocks, and the agent's todo
   plan inline and in the side-pane Plan/Tasks tabs.
@@ -46,11 +50,11 @@ Built with Tauri 2, React 19, TypeScript, Vite, and Tailwind CSS 4.
   plugins (check/update), automations (create, pause, resume, run, delete),
   providers/credentials/integrations, saved permissions and pending approvals,
   web search providers with live queries, environment secrets, subagent details
-  and model overrides, project editing, worktrees, and engine usage statistics
-  with usage limits. Settings pages that had no engine endpoint (Computer Use,
-  Remote devices, Workspace Search Scope, Personalization, Behavior and tools,
-  Memory, Hooks, Data sync, Archive management, Shares) were removed rather than
-  left as placeholders; every remaining page maps to a real engine API.
+  and model overrides, project editing, worktrees, engine usage statistics with
+  usage limits, and an About page that credits the OpenCode base. Settings pages
+  that had no engine endpoint were removed rather than left as placeholders;
+  every remaining page maps to a real engine API, and the base engine name is
+  kept out of the rest of the UI.
 - Ships working side-pane tools: a keep-alive tabbed PTY terminal, a workspace
   file tree and viewer with editing and save, diffs, plan/task views, and a
   native embedded browser (iframe fallback in the browser preview).
@@ -84,12 +88,26 @@ npm run typecheck
 Tests cover pure logic only: diff/patch parsing, chat/composer logic, attachment
 URI conversion, context-usage formatting, review helpers, needs-you form
 validation, plan extraction from todo tool calls, settings and engine-feature
-helpers, background-job helpers, session transfer validation, branch helpers,
-UI font-size normalisation and migration, access-mode persistence, and
-formatting helpers (191 tests across 17 files). React components and the engine
-are not mounted or launched. Build and release steps, including installers and
-versioning, are documented in `docs/BUILD_AND_RELEASE.md`; the engine features
-wired into the UI are listed in `docs/ENGINE_FEATURES.md`.
+helpers, display-label scrubbing, background-job helpers, session transfer
+validation, branch helpers, sidebar/workspace helpers, UI font-size
+normalisation and migration, access-mode persistence, and formatting helpers
+(213 tests across 20 files). React components and the engine are not mounted or
+launched. Build and release steps, including installers and versioning, are
+documented in `docs/BUILD_AND_RELEASE.md`; the engine features wired into the UI
+are listed in `docs/ENGINE_FEATURES.md`.
+
+## Website
+
+The multi-page marketing and documentation site lives in `website/` as its own
+Vite + React + TypeScript + Tailwind app, deployed as a static site to Vercel
+or Cloudflare Pages.
+
+```bash
+cd website
+npm install
+npm run dev       # http://localhost:5180
+npm run build     # static output in website/dist
+```
 
 ## Layout
 
@@ -102,6 +120,7 @@ src/lib/engine           isolated OpenCode client and adapter
 src/lib/terminal         PTY transport
 src-tauri/src/engine.rs  private engine supervisor
 docs/port                per-surface UI specifications
+website/                 multi-page website (landing, docs, download, changelog, about)
 ```
 
 ## Conventions

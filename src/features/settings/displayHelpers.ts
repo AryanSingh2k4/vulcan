@@ -98,3 +98,12 @@ export function isBundledEngineSkill(skill: {
     (value) => typeof value === "string" && value.trim().toLowerCase() === "opencode",
   )
 }
+
+/** Display form of a plugin id; strips the base-engine namespace prefix. */
+export function pluginDisplayId(value: string | null | undefined): string {
+  const id = typeof value === "string" ? value.trim() : ""
+  if (!id) return "Plugin"
+  if (id.toLowerCase() === "opencode") return BUILT_IN_PROVIDER_LABEL
+  const stripped = id.replace(/^@?opencode[./]/i, "")
+  return scrubEngineBrand(stripped || id)
+}

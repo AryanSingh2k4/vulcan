@@ -8,6 +8,7 @@ import {
 import { useEngineEvents } from "../../lib/engine/useEngineEvents"
 import { getLiveClient, useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
+import { modelRefDisplayLabel } from "../settings/displayHelpers"
 import {
   contextLevel,
   contextPercent,
@@ -148,7 +149,7 @@ export function ContextUsage({ task }: { task: Task }) {
         ? "bg-warning"
         : "bg-icon-blue"
   const modelLabel = usage.window?.model
-    ? `${usage.window.model.providerID}/${usage.window.model.id}`
+    ? modelRefDisplayLabel(`${usage.window.model.providerID}/${usage.window.model.id}`)
     : "Unknown model"
   const trigger = usage.window?.compactionTrigger
   const measured = usage.window?.measured

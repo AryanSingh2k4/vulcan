@@ -123,7 +123,8 @@ const id = () => {
 
 const nowIso = (value?: number) => new Date(value ?? Date.now()).toISOString()
 
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+const messageOf = (error: unknown) =>
+  scrubEngineBrand(error instanceof Error ? error.message : String(error))
 
 export interface SendMessageOptions {
   files?: PromptFileInput[]
@@ -545,7 +546,7 @@ function mapEngineMessages(messages: any[]): Message[] {
         result.push({
           id: `${message.id}-error`,
           role: "system",
-          content: `Engine error: ${message.error.message}`,
+          content: `Engine error: ${scrubEngineBrand(String(message.error.message))}`,
           createdAt: nowIso(message.time?.completed ?? message.time?.created),
           error: true,
         })
@@ -653,7 +654,7 @@ function appendSystem(taskId: string, text: string) {
         {
           id: id(),
           role: "system",
-          content: text,
+          content: scrubEngineBrand(text),
           createdAt: new Date().toISOString(),
         },
       ],
@@ -1286,8 +1287,8 @@ function handleEngineEvent(event: any) {
     }
 
     case "session.execution.failed": {
-      const errorMessage = String(
-        data.error?.message ?? data.error?.type ?? "The run failed.",
+      const errorMessage = scrubEngineBrand(
+        String(data.error?.message ?? data.error?.type ?? "The run failed."),
       )
       useVulcanStore.setState((state) => ({
         tasks: state.tasks.map((item) =>
@@ -2689,10 +2690,14 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
         .map((raw: any) => ({
           id: String(raw?.id ?? raw?.name ?? ""),
           name: String(raw?.name ?? raw?.id ?? ""),
-          description: typeof raw?.description === "string" ? raw.description : undefined,
+          description:
+            typeof raw?.description === "string"
+              ? scrubEngineBrand(raw.description)
+              : undefined,
           path: String(raw?.path ?? ""),
           autoinvoke: Boolean(raw?.autoinvoke),
-          content: typeof raw?.content === "string" ? raw.content : undefined,
+          content:
+            typeof raw?.content === "string" ? scrubEngineBrand(raw.content) : undefined,
         }))
         .filter((skill: EngineSkill) => !isBundledEngineSkill(skill))
 

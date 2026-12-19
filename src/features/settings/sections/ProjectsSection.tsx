@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react"
 import * as Dialog from "@radix-ui/react-dialog"
-import { FolderOpen, LoaderCircle, Pencil, RefreshCw, X } from "lucide-react"
+import { LoaderCircle, Pencil, RefreshCw, X } from "lucide-react"
 import { updateProject } from "../../../lib/engine/extras"
 import { listProjects } from "../../../lib/engine/opencode"
 import { getLiveClient, useVulcanStore } from "../../../lib/store/useVulcanStore"
@@ -30,13 +30,11 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 export function ProjectsSection() {
   const projects = useVulcanStore((state) => state.projects)
   const engine = useVulcanStore((state) => state.engine)
-  const engineBusy = useVulcanStore((state) => state.engineBusy)
   const engineError = useVulcanStore((state) => state.engineError)
   const settingsLoading = useVulcanStore((state) => state.settingsLoading)
   const settingsError = useVulcanStore((state) => state.settingsError)
   const settingsMessage = useVulcanStore((state) => state.settingsMessage)
   const refreshSettings = useVulcanStore((state) => state.refreshSettings)
-  const openWorkspace = useVulcanStore((state) => state.openWorkspace)
 
   const [editingProject, setEditingProject] = useState<ProjectItem | null>(null)
   const [baseline, setBaseline] = useState<ProjectEditValues>(EMPTY_VALUES)
@@ -148,8 +146,8 @@ export function ProjectsSection() {
       />
       {!engineConnected ? (
         <SettingsNotice>
-          No engine is connected to a workspace. Use “Open workspace folder” to choose a project
-          folder and start the local engine there.
+          No engine is connected to a workspace. Choose a project folder from a new chat to start
+          the local engine there.
         </SettingsNotice>
       ) : null}
 
@@ -158,53 +156,27 @@ export function ProjectsSection() {
           title="Projects"
           count={projects.length}
           actions={
-            <>
-              <SettingsButton
-                type="button"
-                variant="primary"
-                size="sm"
-                disabled={engineBusy}
-                onClick={() => void openWorkspace()}
-                aria-label="Open workspace folder"
-              >
-                <FolderOpen className="size-3.5" aria-hidden="true" />
-                Open workspace folder
-              </SettingsButton>
-              <SettingsButton
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={settingsLoading || !engineConnected}
-                onClick={() => void refreshSettings()}
-                aria-label="Refresh projects"
-              >
-                <RefreshCw
-                  className={cn("size-3.5", settingsLoading && "animate-spin")}
-                  aria-hidden="true"
-                />
-                Refresh
-              </SettingsButton>
-            </>
+            <SettingsButton
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={settingsLoading || !engineConnected}
+              onClick={() => void refreshSettings()}
+              aria-label="Refresh projects"
+            >
+              <RefreshCw
+                className={cn("size-3.5", settingsLoading && "animate-spin")}
+                aria-hidden="true"
+              />
+              Refresh
+            </SettingsButton>
           }
         />
 
         {projects.length === 0 ? (
           <SettingsEmptyState
             title="No projects reported"
-            description="Projects are folders registered with the local engine. Open a workspace folder or refresh after the engine connects."
-            actions={
-              <SettingsButton
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={engineBusy}
-                onClick={() => void openWorkspace()}
-                aria-label="Open workspace folder"
-              >
-                <FolderOpen className="size-3.5" aria-hidden="true" />
-                Open workspace folder
-              </SettingsButton>
-            }
+            description="Projects are folders registered with the local engine. Choose a folder from a new chat, or refresh after the engine connects."
           />
         ) : (
           <SettingsGroupCard>
@@ -255,7 +227,7 @@ export function ProjectsSection() {
 
       <SettingsNotice>
         Projects are tracked by the local engine from the workspace folder and its git worktrees.
-        Opening a workspace folder restarts the engine in the selected directory.
+        Choose or change the project folder from a new chat.
       </SettingsNotice>
 
       <Dialog.Root

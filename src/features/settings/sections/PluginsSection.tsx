@@ -10,6 +10,7 @@ import {
   SettingsNotice,
   SettingsResourceHeader,
 } from "../SettingsControls"
+import { pluginDisplayId } from "../displayHelpers"
 
 export function PluginsSection() {
   const plugins = useVulcanStore((state) => state.plugins)
@@ -86,7 +87,7 @@ export function PluginsSection() {
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="break-all font-mono text-ui-base font-medium text-foreground">
-                        {plugin.id}
+                        {pluginDisplayId(plugin.id)}
                       </span>
                       <SettingsBadge variant="neutral">{plugin.sourceLabel}</SettingsBadge>
                       {plugin.version ? (
@@ -127,7 +128,7 @@ export function PluginsSection() {
                       size="sm"
                       disabled={controlsDisabled || plugin.updating}
                       onClick={() => void updatePlugin(plugin.id)}
-                      aria-label={`Update ${plugin.id}`}
+                      aria-label={`Update ${pluginDisplayId(plugin.id)}`}
                     >
                       {plugin.updating ? (
                         <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />

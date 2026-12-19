@@ -24,6 +24,7 @@ import type { WorkbenchTab } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { openSettingsSection } from "../layout/settingsLink"
 import type { SettingsDeepLinkSection } from "../layout/settingsLink"
+import { pluginDisplayId } from "../settings/displayHelpers"
 
 interface LauncherRow {
   id: string
@@ -161,7 +162,7 @@ export function LauncherPanel() {
   const filteredPlugins = useMemo(() => {
     if (!needle) return plugins
     return plugins.filter((plugin) =>
-      `${plugin.id} ${plugin.target ?? ""} ${plugin.sourceLabel} ${plugin.version ?? ""} ${plugin.status} plugin`
+      `${pluginDisplayId(plugin.id)} ${plugin.target ?? ""} ${plugin.sourceLabel} ${plugin.version ?? ""} ${plugin.status} plugin`
         .toLowerCase()
         .includes(needle),
     )
@@ -265,7 +266,7 @@ export function LauncherPanel() {
             ) : (
               <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-1">
                 {filteredPlugins.map((plugin) => {
-                  const title = plugin.id || plugin.target || "Plugin"
+                  const title = pluginDisplayId(plugin.id) || plugin.target || "Plugin"
                   const description = [
                     plugin.sourceLabel,
                     plugin.version,

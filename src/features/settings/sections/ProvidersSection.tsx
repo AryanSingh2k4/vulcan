@@ -15,6 +15,7 @@ import { getLiveClient, useVulcanStore } from "../../../lib/store/useVulcanStore
 import { cn } from "../../../lib/utils"
 import { CredentialsPanel } from "../connections/CredentialsPanel"
 import {
+  mentionsEngineBrand,
   providerDisplayId,
   providerDisplayName,
   providerDisplayPackage,
@@ -103,7 +104,12 @@ export function ProvidersSection() {
         setCredentials(credentialsResult.value ?? [])
       }
       if (integrationsResult.status === "fulfilled") {
-        setIntegrations(integrationsResult.value ?? [])
+        setIntegrations(
+          (integrationsResult.value ?? []).filter(
+            (integration) =>
+              !mentionsEngineBrand(integration.id) && !mentionsEngineBrand(integration.name),
+          ),
+        )
       }
       if (defaultModelResult.status === "fulfilled") {
         setDefaultModel((defaultModelResult.value ?? null) as DefaultModelSummary | null)

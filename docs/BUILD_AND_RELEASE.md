@@ -38,6 +38,15 @@ npm run dev       # browser UI only: Vite on http://localhost:5173
   no engine, so engine-backed surfaces stay offline. Use it for fast layout and
   component work.
 
+The multi-page website lives in `website/` with its own package and build:
+
+```bash
+cd website
+npm install
+npm run dev      # Vite on http://localhost:5180
+npm run build    # static output in website/dist (Vercel / Cloudflare Pages)
+```
+
 ## Checks
 
 Run these before committing:

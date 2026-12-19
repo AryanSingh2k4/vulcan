@@ -18,6 +18,7 @@ import {
   GitCompareArrows,
   Globe2,
   Inbox,
+  Info,
   Keyboard,
   KeyRound,
   ListTree,
@@ -343,6 +344,15 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       detail: "Settings",
       keywords: "settings worktrees git branch",
       run: () => openSettingsSection("worktrees"),
+    },
+    {
+      id: "settings-about",
+      label: "Open About",
+      group: "Settings",
+      icon: Info,
+      detail: "Settings",
+      keywords: "settings about version credits privacy engine base",
+      run: () => openSettingsSection("about"),
     },
     ...(nextModel
       ? [

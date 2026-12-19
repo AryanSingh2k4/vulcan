@@ -9,7 +9,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     watch: {
-      ignored: ["**/.vulcan-engine-test/**", "**/src-tauri/target/**"],
+      ignored: ["**/.vulcan-engine-test/**", "**/src-tauri/target/**", "**/website/**"],
     },
   },
   envPrefix: ["VITE_", "TAURI_"],

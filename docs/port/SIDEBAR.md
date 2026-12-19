@@ -33,5 +33,7 @@ aside (h-full, bg-sidebar #161616, select-none)
 
 ## Footer
 
-Avatar 32px, name `text-ui-base font-semibold`, settings button 32px. No plan
-line and no wordmark.
+Vulcan brand tile 32px, name `text-ui-base font-semibold` with muted "Local
+workspace" line, sidebar hide button 32px and settings gear 32px. The footer
+never contains a folder picker: project folder selection lives only on the
+new-chat screen (and the offline/no-task screen).

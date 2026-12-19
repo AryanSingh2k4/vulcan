@@ -43,6 +43,7 @@ real and where it lives.
 | Engine config | `config.get/shells/update` | Settings → General (terminal shell), Settings → Subagents |
 | Desktop notifications | `tauri-plugin-notification` | Needs-you events while a task is in the background |
 | Local file dialogs | Rust `read_text_file`, `write_text_file` | Session export/import JSON files |
+| About | Tauri `app_version` + engine info | Settings → About (the only app UI surface naming OpenCode as the base engine) |
 
 ## Removed placeholder screens
 
@@ -60,11 +61,13 @@ frontend instead of being shown as read-only placeholders:
 
 ## Local-only state
 
-Approval posture (`vulcan:access-mode`), theme, UI font size, selected model,
-review comments, dismissed needs, and the workspace folder are stored on the
-user's machine. Session history, diffs, worktrees, usage statistics, providers,
+Approval posture (`vulcan:access-mode`), theme (Vulcan Dark / Vulcan Light), UI
+font size, selected model, review comments, dismissed needs, and the workspace
+folder are stored on the user's machine. Folder selection lives only on the
+new-chat screen. Session history, diffs, worktrees, usage statistics, providers,
 credentials, secrets, permission rules and all agent activity remain owned by
-the private engine.
+the private engine. Visible app copy and engine-provided display labels keep the
+base engine name out of the UI except in Settings → About.
 
 ## Engine events bus
 

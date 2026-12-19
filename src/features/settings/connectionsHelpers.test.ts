@@ -172,7 +172,7 @@ describe("secret helpers", () => {
 describe("web search helpers", () => {
   it("validates queries and labels providers", () => {
     expect(validateWebSearchQuery(" ")).toMatch(/Enter a search query/)
-    expect(validateWebSearchQuery("opencode")).toBeNull()
+    expect(validateWebSearchQuery("vulcan")).toBeNull()
     expect(webSearchProviderLabel({ id: "exa", name: "Exa" })).toBe("Exa (exa)")
     expect(webSearchProviderLabel({ id: "exa", name: "exa" })).toBe("exa")
     expect(webSearchProviderLabel({ id: "exa", name: "" })).toBe("exa")
