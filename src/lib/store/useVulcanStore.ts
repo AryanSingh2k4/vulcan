@@ -1220,8 +1220,24 @@ function handleEngineEvent(event: any) {
     }
 
     case "permission.replied": {
-      const permissionID = data.id
-      removeNeed(approvalNeedId(permissionID))
+      const permissionID = data.requestID ?? data.id
+      if (permissionID) {
+        removeNeed(approvalNeedId(permissionID))
+        const reply = data.reply ?? data.decision
+        const status: Approval["status"] =
+          reply === "reject" || reply === "denied" ? "denied" : "allowed"
+        useVulcanStore.setState((state) => {
+          const messages: Record<string, Message[]> = {}
+          for (const [taskId, list] of Object.entries(state.messages)) {
+            messages[taskId] = list.map((message) => {
+              const approval = message.approval
+              if (!approval || approval.permissionId !== permissionID) return message
+              return { ...message, approval: { ...approval, status } }
+            })
+          }
+          return { messages }
+        })
+      }
       const current = useVulcanStore.getState().tasks.find((item) => item.id === sessionID)
       if (current?.status === "needs_approval") setTaskStatus(sessionID, "running")
       return
@@ -1914,16 +1930,35 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
   },
 
   refreshGit: async () => {
-    const path = get().workspacePath
-    if (!path) return
-    const git = await workspaceGitInfo(path)
-    if (!git?.isRepository) return
-    set((state) => ({
-      workspaces: state.workspaces.map((workspace) =>
-        normalizePath(workspace.path) === normalizePath(path)
-          ? { ...workspace, branch: git.branch, dirty: git.dirty }
-          : workspace,
-      ),
+    const state = get()
+    const paths = new Set<string>()
+    if (state.workspacePath) paths.add(state.workspacePath)
+    for (const task of state.tasks) {
+      if (task.directory?.trim()) paths.add(task.directory.trim())
+    }
+    for (const workspace of state.workspaces) {
+      if (workspace.path?.trim()) paths.add(workspace.path.trim())
+    }
+    if (paths.size === 0) return
+    const results = await Promise.all(
+      Array.from(paths).map(async (path) => {
+        const info = await workspaceGitInfo(path)
+        return [normalizePath(path), info] as const
+      }),
+    )
+    const infoByPath = new Map(
+      results
+        .filter((entry): entry is readonly [string, NonNullable<(typeof entry)[1]>] =>
+          Boolean(entry[1]?.isRepository),
+        )
+        .map(([key, info]) => [key, info] as const),
+    )
+    if (infoByPath.size === 0) return
+    set((current) => ({
+      workspaces: current.workspaces.map((workspace) => {
+        const info = infoByPath.get(normalizePath(workspace.path))
+        return info ? { ...workspace, branch: info.branch, dirty: info.dirty } : workspace
+      }),
     }))
   },
 
