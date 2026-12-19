@@ -1,9 +1,10 @@
-import { FolderGit2, FolderOpen, GitBranch, PanelRight, SquareTerminal } from "lucide-react"
+import { FolderGit2, FolderOpen, PanelRight, SquareTerminal } from "lucide-react"
 import { Badge } from "../../components/ui/badge"
 import { Tooltip } from "../../components/ui/tooltip"
 import type { Task, TaskStatus } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
+import { BranchSwitcher } from "./BranchSwitcher"
 import { TaskActionsMenu } from "./TaskActionsMenu"
 
 function tone(status: TaskStatus) {
@@ -88,24 +89,7 @@ export function WorkspaceHeader({ task }: { task?: Task }) {
             Worktree
           </Badge>
         ) : null}
-        {workspace?.branch ? (
-          <>
-            <span className="h-3 w-px shrink-0 bg-border" />
-            <span
-              title={`${workspace.branch}${workspace.dirty ? " · uncommitted changes" : ""}`}
-              className="flex min-w-0 shrink items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-ui-sm text-foreground-subtle"
-            >
-              <GitBranch className="size-3.5 shrink-0 text-foreground-subtlest" />
-              <span className="max-w-48 truncate font-mono">{workspace.branch}</span>
-              {workspace.dirty ? (
-                <span
-                  aria-label="Uncommitted changes"
-                  className="size-1.5 shrink-0 rounded-full bg-warning"
-                />
-              ) : null}
-            </span>
-          </>
-        ) : null}
+        <BranchSwitcher task={task} workspace={workspace} />
       </div>
 
       <div className="flex shrink-0 items-center gap-0.5">
