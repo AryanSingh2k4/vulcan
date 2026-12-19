@@ -43,6 +43,7 @@ import {
   normalizeAttemptStatus,
   type NormalizedAttemptStatus,
 } from "../connectionsHelpers"
+import { integrationDisplayName, providerDisplayId } from "../displayHelpers"
 import { openExternalUrl } from "./openExternalUrl"
 import { PasswordInput } from "./PasswordInput"
 
@@ -152,7 +153,7 @@ function KeyMethodControl({
       setKeyValue("")
       setLabel("")
       const ok = await onRefresh()
-      if (ok) onMessage(`Connected ${integration.name}.`)
+      if (ok) onMessage(`Connected ${integrationDisplayName(integration)}.`)
     } catch (error) {
       onError(errorMessage(error))
     } finally {
@@ -174,7 +175,7 @@ function KeyMethodControl({
     <form
       onSubmit={(event) => void handleSubmit(event)}
       className="space-y-3 rounded-lg border border-border bg-surface p-3"
-      aria-label={`${integrationMethodLabel(method)} for ${integration.name}`}
+      aria-label={`${integrationMethodLabel(method)} for ${integrationDisplayName(integration)}`}
     >
       <MethodHeader method={method} />
       <div className="grid gap-3 sm:grid-cols-2">
@@ -184,7 +185,7 @@ function KeyMethodControl({
             value={keyValue}
             onChange={setKeyValue}
             placeholder="Paste API key"
-            ariaLabel={`API key for ${integration.name}`}
+            ariaLabel={`API key for ${integrationDisplayName(integration)}`}
             disabled={controlsDisabled}
             autoComplete="off"
           />
@@ -195,7 +196,7 @@ function KeyMethodControl({
             value={label}
             onChange={setLabel}
             placeholder="Work key"
-            ariaLabel={`Label for ${integration.name} key`}
+            ariaLabel={`Label for ${integrationDisplayName(integration)} key`}
             disabled={controlsDisabled}
             autoComplete="off"
           />
@@ -207,7 +208,7 @@ function KeyMethodControl({
           variant="primary"
           size="sm"
           disabled={controlsDisabled}
-          aria-label={`Connect API key for ${integration.name}`}
+          aria-label={`Connect API key for ${integrationDisplayName(integration)}`}
         >
           {busy ? "Connecting…" : "Connect"}
         </SettingsButton>
@@ -249,7 +250,7 @@ function ExternalMethodControl({
         directory,
       })
       const ok = await onRefresh()
-      if (ok) onMessage(`Connected ${integration.name}.`)
+      if (ok) onMessage(`Connected ${integrationDisplayName(integration)}.`)
     } catch (error) {
       onError(errorMessage(error))
     } finally {
@@ -276,7 +277,7 @@ function ExternalMethodControl({
           size="sm"
           disabled={disabled || busy}
           onClick={() => void handleConnect()}
-          aria-label={`Connect ${integration.name} externally`}
+          aria-label={`Connect ${integrationDisplayName(integration)} externally`}
         >
           {busy ? "Connecting…" : "Connect externally"}
         </SettingsButton>
@@ -340,6 +341,7 @@ function CommandMethodControl({
   const commandPreview = formatCommandPreview(method.command)
   const attemptID = attempt?.attemptID ?? ""
   const pending = attempt?.status.status === "pending"
+  const integrationLabel = integrationDisplayName(integration)
 
   useEffect(() => {
     if (!attemptID || !pending) return
@@ -370,11 +372,11 @@ function CommandMethodControl({
         handledRef.current = attemptID
         if (status.status === "complete") {
           const ok = await onRefresh()
-          if (ok && !cancelled) onMessage(`Connected ${integration.name}.`)
+          if (ok && !cancelled) onMessage(`Connected ${integrationLabel}.`)
         } else if (status.status === "failed") {
-          onError(status.message || `Connecting ${integration.name} failed.`)
+          onError(status.message || `Connecting ${integrationLabel} failed.`)
         } else if (status.status === "expired") {
-          onError(`The connection command for ${integration.name} expired.`)
+          onError(`The connection command for ${integrationLabel} expired.`)
         }
       } catch (error) {
         if (cancelled) return
@@ -396,7 +398,16 @@ function CommandMethodControl({
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [attemptID, pending, directory, integration.id, integration.name, onRefresh, onError, onMessage])
+  }, [
+    attemptID,
+    pending,
+    directory,
+    integration.id,
+    integrationLabel,
+    onRefresh,
+    onError,
+    onMessage,
+  ])
 
   async function handleStart() {
     onClearNotice()
@@ -445,7 +456,7 @@ function CommandMethodControl({
       })
       handledRef.current = attempt.attemptID
       setAttempt(null)
-      onMessage(`Cancelled connecting ${integration.name}.`)
+      onMessage(`Cancelled connecting ${integrationDisplayName(integration)}.`)
     } catch (error) {
       onError(errorMessage(error))
     } finally {
@@ -495,7 +506,7 @@ function CommandMethodControl({
                 size="sm"
                 disabled={disabled || busy}
                 onClick={() => void handleCancel()}
-                aria-label={`Cancel connecting ${integration.name}`}
+                aria-label={`Cancel connecting ${integrationDisplayName(integration)}`}
               >
                 Cancel
               </SettingsButton>
@@ -526,7 +537,7 @@ function CommandMethodControl({
             size="sm"
             disabled={disabled || busy}
             onClick={() => void handleStart()}
-            aria-label={`${attempt ? "Start again connecting" : "Start connection command for"} ${integration.name}`}
+            aria-label={`${attempt ? "Start again connecting" : "Start connection command for"} ${integrationDisplayName(integration)}`}
           >
             <Play className="size-3.5" aria-hidden="true" />
             {busy ? "Starting…" : attempt ? "Start again" : "Start command"}
@@ -565,6 +576,7 @@ function OAuthMethodControl({
   const formSummary = analyzeMethodForm(method.form)
   const attemptID = attempt?.attemptID ?? ""
   const pending = attempt?.status.status === "pending"
+  const integrationLabel = integrationDisplayName(integration)
 
   useEffect(() => {
     if (!attemptID || !pending) return
@@ -595,11 +607,11 @@ function OAuthMethodControl({
         handledRef.current = attemptID
         if (status.status === "complete") {
           const ok = await onRefresh()
-          if (ok && !cancelled) onMessage(`Connected ${integration.name}.`)
+          if (ok && !cancelled) onMessage(`Connected ${integrationLabel}.`)
         } else if (status.status === "failed") {
-          onError(status.message || `Connecting ${integration.name} failed.`)
+          onError(status.message || `Connecting ${integrationLabel} failed.`)
         } else if (status.status === "expired") {
-          onError(`The OAuth attempt for ${integration.name} expired.`)
+          onError(`The OAuth attempt for ${integrationLabel} expired.`)
         }
       } catch (error) {
         if (cancelled) return
@@ -621,7 +633,16 @@ function OAuthMethodControl({
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [attemptID, pending, directory, integration.id, integration.name, onRefresh, onError, onMessage])
+  }, [
+    attemptID,
+    pending,
+    directory,
+    integration.id,
+    integrationLabel,
+    onRefresh,
+    onError,
+    onMessage,
+  ])
 
   async function handleStart() {
     onClearNotice()
@@ -684,7 +705,7 @@ function OAuthMethodControl({
       handledRef.current = attempt.attemptID
       setAttempt(null)
       setCode("")
-      onMessage(`Cancelled OAuth connection for ${integration.name}.`)
+      onMessage(`Cancelled OAuth connection for ${integrationDisplayName(integration)}.`)
     } catch (error) {
       onError(errorMessage(error))
     } finally {
@@ -724,7 +745,7 @@ function OAuthMethodControl({
           : previous,
       )
       const ok = await onRefresh()
-      if (ok) onMessage(`Connected ${integration.name}.`)
+      if (ok) onMessage(`Connected ${integrationDisplayName(integration)}.`)
     } catch (error) {
       onError(errorMessage(error))
     } finally {
@@ -796,7 +817,7 @@ function OAuthMethodControl({
                 size="sm"
                 disabled={busy}
                 onClick={() => void handleOpen()}
-                aria-label={`Open authorization page for ${integration.name}`}
+                aria-label={`Open authorization page for ${integrationDisplayName(integration)}`}
               >
                 <ExternalLink className="size-3.5" aria-hidden="true" />
                 Open authorization page
@@ -822,7 +843,7 @@ function OAuthMethodControl({
                   value={code}
                   onChange={setCode}
                   placeholder="Authorization code or redirect URL"
-                  ariaLabel={`Authorization code for ${integration.name}`}
+                  ariaLabel={`Authorization code for ${integrationDisplayName(integration)}`}
                   disabled={controlsDisabled}
                   autoComplete="off"
                   spellCheck={false}
@@ -835,7 +856,7 @@ function OAuthMethodControl({
                   size="sm"
                   disabled={controlsDisabled}
                   onClick={() => void handleComplete()}
-                  aria-label={`Complete OAuth connection for ${integration.name}`}
+                  aria-label={`Complete OAuth connection for ${integrationDisplayName(integration)}`}
                 >
                   {busy ? "Completing…" : "Complete connection"}
                 </SettingsButton>
@@ -845,7 +866,7 @@ function OAuthMethodControl({
                   size="sm"
                   disabled={controlsDisabled}
                   onClick={() => void handleCancel()}
-                  aria-label={`Cancel OAuth connection for ${integration.name}`}
+                  aria-label={`Cancel OAuth connection for ${integrationDisplayName(integration)}`}
                 >
                   Cancel
                 </SettingsButton>
@@ -878,7 +899,7 @@ function OAuthMethodControl({
             size="sm"
             disabled={controlsDisabled}
             onClick={() => void handleStart()}
-            aria-label={`${attempt ? "Start again signing in to" : "Sign in to"} ${integration.name}`}
+            aria-label={`${attempt ? "Start again signing in to" : "Sign in to"} ${integrationDisplayName(integration)}`}
           >
             {busy ? "Starting…" : attempt ? "Start again" : "Connect with OAuth"}
           </SettingsButton>
@@ -1007,9 +1028,11 @@ export function IntegrationsPanel({
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="truncate text-ui-base font-medium text-foreground">
-                    {integration.name || integration.id}
+                    {integrationDisplayName(integration)}
                   </span>
-                  <SettingsBadge variant="outline">{integration.id}</SettingsBadge>
+                  <SettingsBadge variant="outline">
+                    {providerDisplayId(integration.id) || integration.id}
+                  </SettingsBadge>
                   <SettingsBadge variant="neutral">
                     {integration.connections.length}{" "}
                     {integration.connections.length === 1 ? "connection" : "connections"}

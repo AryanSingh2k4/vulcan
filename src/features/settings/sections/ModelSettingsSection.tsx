@@ -1,5 +1,6 @@
 import { Check } from "lucide-react"
 import { useVulcanStore } from "../../../lib/store/useVulcanStore"
+import { providerDisplayName, scrubEngineBrand } from "../displayHelpers"
 import { SettingsEmptyState, SettingsGroupCard, SettingsNotice } from "../SettingsControls"
 
 export function ModelSettingsSection() {
@@ -27,11 +28,11 @@ export function ModelSettingsSection() {
                       {model.label}
                     </span>
                     <span className="shrink-0 rounded-md bg-surface px-2 py-0.5 text-ui-xs font-medium text-foreground-subtle">
-                      {model.provider || model.providerID}
+                      {providerDisplayName({ providerID: model.providerID, name: model.provider })}
                     </span>
                   </span>
                   <span className="truncate font-mono text-ui-sm text-foreground-subtle">
-                    {model.id}
+                    {scrubEngineBrand(model.id)}
                   </span>
                 </span>
                 {selected ? (

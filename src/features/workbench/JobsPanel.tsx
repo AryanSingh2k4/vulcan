@@ -323,7 +323,7 @@ export function JobsPanel() {
           <PanelEmpty
             icon={WifiOff}
             title="Engine disconnected"
-            description="Background jobs are reported by the local OpenCode engine. Reconnect the engine to inspect shell, subagent and media jobs."
+            description="Background jobs are reported by the local engine. Reconnect the engine to inspect shell, subagent and media jobs."
           />
         ) : scope === "task" && !activeSessionId ? (
           <PanelEmpty

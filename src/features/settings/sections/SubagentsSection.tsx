@@ -6,6 +6,11 @@ import { useEngineEvents } from "../../../lib/engine/useEngineEvents"
 import { getLiveClient, useVulcanStore } from "../../../lib/store/useVulcanStore"
 import { cn } from "../../../lib/utils"
 import {
+  modelRefDisplayLabel,
+  providerDisplayName,
+  scrubEngineBrand,
+} from "../displayHelpers"
+import {
   agentInstructionSections,
   agentModelString,
   permissionEffectBadgeVariant,
@@ -118,9 +123,13 @@ export function SubagentsSection() {
   const baseModelOptions: SettingsSelectOption[] = useMemo(() => {
     const options: SettingsSelectOption[] = [{ value: "", label: "Engine default" }]
     for (const model of models) {
+      const providerLabel = providerDisplayName({
+        providerID: model.providerID,
+        name: model.provider,
+      })
       options.push({
         value: `${model.providerID}/${model.id}`,
-        label: `${model.provider} / ${model.label}`,
+        label: `${providerLabel} / ${scrubEngineBrand(model.label)}`,
       })
     }
     return options
@@ -130,7 +139,11 @@ export function SubagentsSection() {
     if (!current || baseModelOptions.some((option) => option.value === current)) {
       return baseModelOptions
     }
-    return [baseModelOptions[0], { value: current, label: current }, ...baseModelOptions.slice(1)]
+    return [
+      baseModelOptions[0],
+      { value: current, label: modelRefDisplayLabel(current) },
+      ...baseModelOptions.slice(1),
+    ]
   }
 
   function toggleExpand(agentId: string) {
@@ -171,7 +184,7 @@ export function SubagentsSection() {
       setModelMessages((previous) => ({
         ...previous,
         [agentId]: model
-          ? `Model override saved as ${model}.`
+          ? `Model override saved as ${modelRefDisplayLabel(model)}.`
           : "Model override reset to the engine default.",
       }))
       await reloadAgents()
@@ -231,8 +244,10 @@ export function SubagentsSection() {
               const expanded = expandedId === agent.id
               const detail = details[agent.id]
               const summaryModel = agentModelString(agent.model)
+              const summaryModelDisplay = modelRefDisplayLabel(summaryModel)
               const detailModel = detail ? agentModelString(detail.model) : null
               const currentModel = detailModel ?? summaryModel
+              const currentModelDisplay = modelRefDisplayLabel(currentModel)
               const rules = detail?.permissions ?? []
               const instructionSections = detail ? agentInstructionSections(detail) : []
               const detailError = detailErrors[agent.id]
@@ -262,7 +277,7 @@ export function SubagentsSection() {
                           <SettingsBadge variant="outline">Hidden</SettingsBadge>
                         ) : null}
                         <span className="truncate font-mono text-ui-sm text-foreground-subtle">
-                          {summaryModel ?? "Engine default model"}
+                          {summaryModelDisplay || "Engine default model"}
                         </span>
                       </div>
                       <p className="mt-1 text-ui-base leading-6 text-foreground-subtle">
@@ -330,7 +345,7 @@ export function SubagentsSection() {
                                 </div>
                               ) : (
                                 <div className="break-all font-mono text-ui-sm text-foreground-subtle">
-                                  {currentModel ?? "Engine default model"}
+                                  {currentModelDisplay || "Engine default model"}
                                 </div>
                               )}
                               <p className="text-ui-sm leading-5 text-foreground-subtle">

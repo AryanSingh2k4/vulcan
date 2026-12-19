@@ -36,16 +36,10 @@ type EngineLocation = {
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-function readInterfaceZoom(): number {
-  const scale = window.visualViewport?.scale ?? 1
-  return Math.round(scale * 100)
-}
-
 export function GeneralSection() {
   const [dataDirectory, setDataDirectory] = useState<string | null>(null)
   const [openError, setOpenError] = useState<string | null>(null)
   const desktop = inTauri()
-  const zoom = readInterfaceZoom()
 
   const configShells = useVulcanStore((state) => state.configShells)
   const configState = useVulcanStore((state) => state.configState)
@@ -176,25 +170,6 @@ export function GeneralSection() {
       <SettingsActionNotices error={settingsError} message={settingsMessage} />
       <SettingsGroupCard>
         <SettingsRow
-          label="Language"
-          description="Vulcan ships with English only for now. More languages will appear here when translations land."
-          control={
-            <SettingsSelect
-              ariaLabel="Language"
-              value="English"
-              disabled
-              options={[{ value: "English", label: "English" }]}
-            />
-          }
-        />
-        <SettingsRow
-          label="Interface zoom"
-          description="Read-only. Zoom follows the display scale configured in your operating system."
-          control={
-            <span className="text-ui-base font-medium tabular-nums text-foreground">{zoom}%</span>
-          }
-        />
-        <SettingsRow
           label="Terminal shell"
           description={
             shellAvailable
@@ -278,7 +253,7 @@ export function GeneralSection() {
             />
             <SettingsRow
               label="Version"
-              description="OpenCode engine version reported at startup."
+              description="Engine version reported at startup."
               control={
                 <span className="truncate font-mono text-ui-sm text-foreground">
                   {engine.version ?? "Unknown"}

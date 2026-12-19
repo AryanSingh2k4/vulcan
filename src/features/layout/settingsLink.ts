@@ -20,6 +20,7 @@ export type SettingsDeepLinkSection =
   | "secrets"
   | "projects"
   | "worktrees"
+  | "about"
 
 /**
  * Open the Settings view on a specific section.

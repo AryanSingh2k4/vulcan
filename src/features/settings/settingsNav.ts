@@ -8,6 +8,7 @@ import {
   FolderGit2,
   Folders,
   Globe2,
+  Info,
   Keyboard,
   KeyRound,
   Lock,
@@ -39,6 +40,7 @@ export type SettingsSectionId =
   | "usage"
   | "projects"
   | "worktrees"
+  | "about"
 
 export type SettingsGroupId = "basics" | "agentCapabilities" | "dataAndStats"
 
@@ -63,8 +65,8 @@ const SECTIONS: SettingsSectionDefinition[] = [
     label: "General",
     icon: Settings2,
     groupId: "basics",
-    description: "Language, display, terminal shell, and engine details for this workspace.",
-    keywords: "language zoom directory terminal shell engine version workspace server flags",
+    description: "Terminal shell, data directory, and engine details for this workspace.",
+    keywords: "directory terminal shell engine version workspace server flags",
   },
   {
     id: "appearance",
@@ -205,6 +207,14 @@ const SECTIONS: SettingsSectionDefinition[] = [
     groupId: "dataAndStats",
     description: "Git worktrees managed by the engine for parallel tasks.",
     keywords: "git worktree branch task",
+  },
+  {
+    id: "about",
+    label: "About",
+    icon: Info,
+    groupId: "dataAndStats",
+    description: "Vulcan version, credits, and the open-source engine underneath.",
+    keywords: "about version credits license privacy engine third-party",
   },
 ]
 

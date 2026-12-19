@@ -62,7 +62,7 @@ function authHeaders(password?: string): Record<string, string> {
     return { Authorization: `Basic ${btoa(`opencode:${password}`)}` }
   } catch (cause) {
     throw new Error(
-      "OpenCode passwords must contain only ASCII characters (Basic auth is base64-encoded).",
+      "Engine passwords must contain only ASCII characters (Basic auth is base64-encoded).",
       { cause },
     )
   }
