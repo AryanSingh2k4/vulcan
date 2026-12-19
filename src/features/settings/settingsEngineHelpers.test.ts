@@ -190,6 +190,12 @@ describe("usage limit helpers", () => {
       models: [{ provider: "google", model: "gemini" }, { model: "solo" }],
     } as unknown as EngineUsageBudget
     expect(budgetModelLabels(extrasBudget)).toEqual(["google/gemini", "solo"])
+
+    const builtInBudget = {
+      ...schemaBudget,
+      models: [{ providerID: "opencode", modelID: "gpt-5", name: "GPT-5" }],
+    } as unknown as EngineUsageBudget
+    expect(budgetModelLabels(builtInBudget)).toEqual(["GPT-5 (Built-in/gpt-5)"])
     expect(budgetModelLabels({ ...schemaBudget, models: undefined } as unknown as EngineUsageBudget)).toEqual([])
   })
 })

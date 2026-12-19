@@ -109,6 +109,12 @@ import {
 } from "../db/vulcan"
 import type { ReviewComment } from "../db/types"
 import { inTauri } from "../tauri"
+import {
+  isBundledEngineSkill,
+  providerDisplayId,
+  providerDisplayName,
+  scrubEngineBrand,
+} from "../../features/settings/displayHelpers"
 
 const id = () => {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID()
@@ -197,8 +203,8 @@ async function loadEngineModels(
       .map((model: any) => ({
         id: model.id,
         providerID: model.providerID,
-        label: model.name ?? model.id,
-        provider: model.providerID,
+        label: scrubEngineBrand(model.name ?? model.id ?? ""),
+        provider: providerDisplayName({ providerID: model.providerID }),
       }))
     if (models.length > 0) return models
     await new Promise((resolve) => setTimeout(resolve, 400))
@@ -929,14 +935,18 @@ function mapStats(raw: any): EngineStats | null {
       ? raw.models.map((entry: any) => {
           const model = entry?.model
           const usage = entry?.tokens ?? {}
+          const providerId =
+            typeof model === "object" && model
+              ? model.providerID ?? entry?.providerID
+              : entry?.providerID
           return {
             model: String(
               typeof model === "string" ? model : model?.id ?? entry?.modelID ?? "unknown",
             ),
             provider:
-              typeof model === "object" && model
-                ? model.providerID ?? entry?.providerID
-                : entry?.providerID,
+              typeof providerId === "string" && providerId.trim()
+                ? providerDisplayId(providerId)
+                : providerId,
             cost: Number(entry?.cost ?? 0),
             tokens:
               (usage.input ?? 0) + (usage.output ?? 0) + (usage.reasoning ?? 0),
@@ -1678,14 +1688,14 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
           engineBusy: false,
           engine: { connected: false, mode: "mock" },
           engineError:
-            "This browser preview is not connected to an engine. Run `npm run desktop` to launch Vulcan, or set VITE_OPENCODE_URL and VITE_OPENCODE_PASSWORD.",
+            "This browser preview is not connected to an engine. Run `npm run desktop` to launch Vulcan.",
         })
         return
       }
 
       if (!(await probeEngine(connection))) {
         throw new Error(
-          `The isolated OpenCode engine is not reachable at ${connection.baseUrl}.`,
+          `The local engine is not reachable at ${connection.baseUrl}.`,
         )
       }
 
@@ -2675,16 +2685,16 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
         }),
       ).filter((command: EngineCommand) => command.name)
 
-      const skills: EngineSkill[] = (skillsR.status === "fulfilled" ? skillsR.value : []).map(
-        (raw: any) => ({
+      const skills: EngineSkill[] = (skillsR.status === "fulfilled" ? skillsR.value : [])
+        .map((raw: any) => ({
           id: String(raw?.id ?? raw?.name ?? ""),
           name: String(raw?.name ?? raw?.id ?? ""),
           description: typeof raw?.description === "string" ? raw.description : undefined,
           path: String(raw?.path ?? ""),
           autoinvoke: Boolean(raw?.autoinvoke),
           content: typeof raw?.content === "string" ? raw.content : undefined,
-        }),
-      )
+        }))
+        .filter((skill: EngineSkill) => !isBundledEngineSkill(skill))
 
       const mcpServers: McpServerInfo[] = (mcpR.status === "fulfilled" ? mcpR.value : []).map(
         mapMcpServer,
@@ -3216,7 +3226,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       return
     }
 
-    set({ engineError: "The isolated OpenCode engine is not connected." })
+    set({ engineError: "The local engine is not connected." })
   },
 }))
 

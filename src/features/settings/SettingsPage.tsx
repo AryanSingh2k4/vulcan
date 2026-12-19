@@ -10,6 +10,7 @@ import {
   type SettingsSectionDefinition,
   type SettingsSectionId,
 } from "./settingsNav"
+import { AboutSection } from "./sections/AboutSection"
 import { AppearanceSection } from "./sections/AppearanceSection"
 import { AutomationsSection } from "./sections/AutomationsSection"
 import { BrowserSection } from "./sections/BrowserSection"
@@ -70,6 +71,8 @@ function renderSection(section: SettingsSectionDefinition) {
       return <ProjectsSection />
     case "worktrees":
       return <WorktreesSection />
+    case "about":
+      return <AboutSection />
   }
 }
 

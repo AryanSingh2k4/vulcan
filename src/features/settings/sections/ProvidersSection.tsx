@@ -14,6 +14,12 @@ import { useEngineEvents } from "../../../lib/engine/useEngineEvents"
 import { getLiveClient, useVulcanStore } from "../../../lib/store/useVulcanStore"
 import { cn } from "../../../lib/utils"
 import { CredentialsPanel } from "../connections/CredentialsPanel"
+import {
+  providerDisplayId,
+  providerDisplayName,
+  providerDisplayPackage,
+  scrubEngineBrand,
+} from "../displayHelpers"
 import { IntegrationsPanel } from "../connections/IntegrationsPanel"
 import {
   errorMessage,
@@ -163,12 +169,16 @@ export function ProvidersSection() {
 
   const refresh = useCallback(() => load({ quiet: true }), [load])
 
-  const defaultModelName =
+  const defaultModelName = scrubEngineBrand(
     typeof defaultModel?.name === "string" && defaultModel.name.trim()
       ? defaultModel.name.trim()
       : typeof defaultModel?.id === "string" && defaultModel.id.trim()
         ? defaultModel.id.trim()
-        : "Default model"
+        : "Default model",
+  )
+  const defaultProviderLabel = defaultModel?.providerID
+    ? providerDisplayName({ providerID: defaultModel.providerID })
+    : null
 
   return (
     <div className="space-y-4">
@@ -218,47 +228,58 @@ export function ProvidersSection() {
               />
             ) : (
               <SettingsGroupCard>
-                {providers.map((provider, index) => (
-                  <div
-                    key={provider.id || String(index)}
-                    className="border-t border-border px-4 py-3 first:border-t-0"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-ui-base font-medium text-foreground">
-                        {provider.name || provider.id}
-                      </span>
-                      <SettingsBadge
-                        variant={providerActivationBadge(provider.activation)}
-                      >
-                        {providerActivationLabel(provider.activation)}
-                      </SettingsBadge>
-                    </div>
-                    <dl className="mt-2 grid gap-x-6 gap-y-1 text-ui-sm text-foreground-subtle sm:grid-cols-2">
-                      <div className="min-w-0">
-                        <dt className="inline font-medium">ID: </dt>
-                        <dd className="inline break-all font-mono">{provider.id}</dd>
+                {providers.map((provider, index) => {
+                  const providerName = providerDisplayName(provider)
+                  const providerIdLabel = providerDisplayId(provider.id)
+                  const integrationLabel = provider.integrationID
+                    ? providerDisplayId(provider.integrationID)
+                    : null
+                  const packageLabel = providerDisplayPackage(provider.package)
+                  const canonicalLabel = provider.canonical
+                    ? providerDisplayId(provider.canonical)
+                    : null
+                  return (
+                    <div
+                      key={provider.id || String(index)}
+                      className="border-t border-border px-4 py-3 first:border-t-0"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-ui-base font-medium text-foreground">
+                          {providerName}
+                        </span>
+                        <SettingsBadge
+                          variant={providerActivationBadge(provider.activation)}
+                        >
+                          {providerActivationLabel(provider.activation)}
+                        </SettingsBadge>
                       </div>
-                      {provider.integrationID ? (
+                      <dl className="mt-2 grid gap-x-6 gap-y-1 text-ui-sm text-foreground-subtle sm:grid-cols-2">
                         <div className="min-w-0">
-                          <dt className="inline font-medium">Integration: </dt>
-                          <dd className="inline break-all font-mono">{provider.integrationID}</dd>
+                          <dt className="inline font-medium">ID: </dt>
+                          <dd className="inline break-all font-mono">{providerIdLabel}</dd>
                         </div>
-                      ) : null}
-                      {provider.package ? (
-                        <div className="min-w-0">
-                          <dt className="inline font-medium">Package: </dt>
-                          <dd className="inline break-all font-mono">{provider.package}</dd>
-                        </div>
-                      ) : null}
-                      {provider.canonical && provider.canonical !== provider.id ? (
-                        <div className="min-w-0">
-                          <dt className="inline font-medium">Canonical: </dt>
-                          <dd className="inline break-all font-mono">{provider.canonical}</dd>
-                        </div>
-                      ) : null}
-                    </dl>
-                  </div>
-                ))}
+                        {integrationLabel ? (
+                          <div className="min-w-0">
+                            <dt className="inline font-medium">Integration: </dt>
+                            <dd className="inline break-all font-mono">{integrationLabel}</dd>
+                          </div>
+                        ) : null}
+                        {packageLabel ? (
+                          <div className="min-w-0">
+                            <dt className="inline font-medium">Package: </dt>
+                            <dd className="inline break-all font-mono">{packageLabel}</dd>
+                          </div>
+                        ) : null}
+                        {canonicalLabel && canonicalLabel !== providerIdLabel ? (
+                          <div className="min-w-0">
+                            <dt className="inline font-medium">Canonical: </dt>
+                            <dd className="inline break-all font-mono">{canonicalLabel}</dd>
+                          </div>
+                        ) : null}
+                      </dl>
+                    </div>
+                  )
+                })}
               </SettingsGroupCard>
             )}
           </div>
@@ -272,21 +293,23 @@ export function ProvidersSection() {
                     <span className="truncate text-ui-base font-medium text-foreground">
                       {defaultModelName}
                     </span>
-                    {defaultModel.providerID ? (
-                      <SettingsBadge variant="outline">{defaultModel.providerID}</SettingsBadge>
+                    {defaultProviderLabel ? (
+                      <SettingsBadge variant="outline">{defaultProviderLabel}</SettingsBadge>
                     ) : null}
                   </div>
                   <dl className="grid gap-x-6 gap-y-1 text-ui-sm text-foreground-subtle sm:grid-cols-2">
                     {defaultModel.id ? (
                       <div className="min-w-0">
                         <dt className="inline font-medium">Model ID: </dt>
-                        <dd className="inline break-all font-mono">{defaultModel.id}</dd>
+                        <dd className="inline break-all font-mono">
+                          {scrubEngineBrand(defaultModel.id)}
+                        </dd>
                       </div>
                     ) : null}
-                    {defaultModel.providerID ? (
+                    {defaultProviderLabel ? (
                       <div className="min-w-0">
                         <dt className="inline font-medium">Provider: </dt>
-                        <dd className="inline break-all font-mono">{defaultModel.providerID}</dd>
+                        <dd className="inline break-all font-mono">{defaultProviderLabel}</dd>
                       </div>
                     ) : null}
                   </dl>

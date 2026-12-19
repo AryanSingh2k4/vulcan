@@ -18,7 +18,7 @@ async function call<T>(label: string, fn: () => Promise<T>): Promise<T> {
   try {
     return await fn()
   } catch (cause) {
-    throw new Error(`OpenCode ${label} failed: ${messageOf(cause)}`, { cause })
+    throw new Error(`Engine ${label} failed: ${messageOf(cause)}`, { cause })
   }
 }
 

@@ -10,6 +10,7 @@ import type {
   EngineUsageLimits,
   EngineUsageMeter,
 } from "../../lib/engine/extras"
+import { providerDisplayId, scrubEngineBrand } from "./displayHelpers"
 
 /* -------------------------------------------------------------------------- */
 /* Permissions                                                                */
@@ -199,9 +200,9 @@ export function budgetModelLabels(budget: EngineUsageBudget): string[] {
     const model = raw as unknown as Record<string, unknown>
     const text = (value: unknown) =>
       typeof value === "string" && value.trim() ? value.trim() : ""
-    const name = text(model.name)
-    const provider = text(model.providerID) || text(model.provider)
-    const modelID = text(model.modelID) || text(model.model) || text(model.id)
+    const name = scrubEngineBrand(text(model.name))
+    const provider = providerDisplayId(text(model.providerID) || text(model.provider))
+    const modelID = scrubEngineBrand(text(model.modelID) || text(model.model) || text(model.id))
     if (provider && modelID) return name ? `${name} (${provider}/${modelID})` : `${provider}/${modelID}`
     if (name) return name
     if (modelID) return modelID

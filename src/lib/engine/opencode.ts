@@ -96,7 +96,7 @@ async function call<T>(label: string, fn: () => Promise<T>): Promise<T> {
     return await fn()
   } catch (cause) {
     if (isAbortError(cause)) throw cause
-    throw new Error(`OpenCode ${label} failed: ${messageOf(cause)}`, { cause })
+    throw new Error(`Engine ${label} failed: ${messageOf(cause)}`, { cause })
   }
 }
 
@@ -212,7 +212,7 @@ function basicAuthHeader(password: string): string {
     return `Basic ${btoa(`opencode:${password}`)}`
   } catch (cause) {
     throw new Error(
-      "OpenCode passwords must contain only ASCII characters (Basic auth is base64-encoded).",
+      "Engine passwords must contain only ASCII characters (Basic auth is base64-encoded).",
       { cause },
     )
   }
@@ -248,14 +248,14 @@ export async function createClient(connection: EngineConnection): Promise<OpenCo
   try {
     sdk = await import("@opencode/client")
   } catch (cause) {
-    throw new Error(`Failed to load @opencode/client: ${messageOf(cause)}`, { cause })
+    throw new Error(`Failed to load the engine client: ${messageOf(cause)}`, { cause })
   }
 
   try {
     return sdk.OpenCode.make({ baseUrl: connection.baseUrl, headers })
   } catch (cause) {
     throw new Error(
-      `Failed to create an OpenCode client for ${connection.baseUrl}: ${messageOf(cause)}`,
+      `Failed to create the engine client for ${connection.baseUrl}: ${messageOf(cause)}`,
       { cause },
     )
   }
@@ -281,7 +281,7 @@ export async function subscribe(
     }
   } catch (cause) {
     if (signal?.aborted || isAbortError(cause)) return
-    throw new Error(`OpenCode event subscription failed: ${messageOf(cause)}`, { cause })
+    throw new Error(`Engine event subscription failed: ${messageOf(cause)}`, { cause })
   }
 }
 
