@@ -1,4 +1,4 @@
-import { FolderGit2, FolderOpen, PanelRight, SquareTerminal } from "lucide-react"
+import { FolderGit2, PanelRight, SquareTerminal } from "lucide-react"
 import { Badge } from "../../components/ui/badge"
 import { Tooltip } from "../../components/ui/tooltip"
 import type { Task, TaskStatus } from "../../lib/data/types"
@@ -20,17 +20,16 @@ const iconButton =
   "grid size-7 shrink-0 place-items-center rounded-lg text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused disabled:pointer-events-none disabled:opacity-40"
 
 /**
- * ZCode workspace header: 48px, hairline bottom border, title on the left,
- * panel controls on the right. The window uses the native Windows title bar,
- * so this header is ordinary page chrome and never needs caption buttons.
+ * Workspace header: 48px, hairline bottom border, title on the left, panel
+ * controls on the right. The window uses the native Windows title bar, so
+ * this header is ordinary page chrome and never needs caption buttons.
+ * Workspace folder selection lives on the new-chat screen, not here.
  */
 export function WorkspaceHeader({ task }: { task?: Task }) {
   const workbenchOpen = useVulcanStore((state) => state.workbenchOpen)
   const terminalOpen = useVulcanStore((state) => state.terminalOpen)
   const toggleWorkbench = useVulcanStore((state) => state.toggleWorkbench)
   const toggleTerminal = useVulcanStore((state) => state.toggleTerminal)
-  const openWorkspace = useVulcanStore((state) => state.openWorkspace)
-  const engineBusy = useVulcanStore((state) => state.engineBusy)
   const sidebarOpen = useVulcanStore((state) => state.sidebarOpen)
   const workspace = useVulcanStore((state) =>
     task
@@ -50,18 +49,6 @@ export function WorkspaceHeader({ task }: { task?: Task }) {
         !sidebarOpen && "pl-[152px]",
       )}
     >
-      <Tooltip content="Open workspace folder">
-        <button
-          type="button"
-          aria-label="Open workspace folder"
-          disabled={engineBusy}
-          onClick={() => void openWorkspace()}
-          className={iconButton}
-        >
-          <FolderOpen className="size-4" aria-hidden="true" />
-        </button>
-      </Tooltip>
-
       <div className="flex min-w-0 flex-1 items-center gap-2">
         {task ? (
           <span

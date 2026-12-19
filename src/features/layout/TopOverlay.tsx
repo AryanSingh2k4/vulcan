@@ -9,9 +9,12 @@ import { VulcanMark } from "../../components/brand/VulcanMark"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
 
+const iconButton =
+  "grid size-7 shrink-0 place-items-center rounded-lg text-foreground transition-colors [app-region:no-drag] hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused disabled:pointer-events-none disabled:opacity-40"
+
 /**
- * ZCode desktop top overlay: absolute, left-aligned, 56px tall, exactly as wide
- * as the sidebar when it is open. Holds the brand/sidebar toggle, task
+ * Desktop top overlay: absolute, left-aligned, 56px tall, exactly as wide as
+ * the sidebar when it is open. Holds the brand/sidebar toggle, task
  * back/forward, and the hidden-sidebar "New task" action.
  */
 export function TopOverlay() {
@@ -24,9 +27,6 @@ export function TopOverlay() {
   const goBack = useVulcanStore((state) => state.goBack)
   const goForward = useVulcanStore((state) => state.goForward)
   const createTask = useVulcanStore((state) => state.createTask)
-
-  const iconButton =
-    "grid size-7 place-items-center rounded-lg text-foreground-subtle transition-colors [app-region:no-drag] enabled:hover:bg-hover enabled:hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
 
   return (
     <div
@@ -41,13 +41,22 @@ export function TopOverlay() {
           onClick={toggleSidebar}
           className={cn(iconButton, "group relative overflow-hidden")}
         >
-          <span className="flex items-center justify-center transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0">
+          <span
+            aria-hidden="true"
+            className="flex size-5 items-center justify-center rounded bg-panel text-foreground ring-1 ring-border transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
+          >
             <VulcanMark size="sm" />
           </span>
           {sidebarOpen ? (
-            <PanelLeftClose className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100" />
+            <PanelLeftClose
+              aria-hidden="true"
+              className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            />
           ) : (
-            <PanelLeftOpen className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100" />
+            <PanelLeftOpen
+              aria-hidden="true"
+              className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            />
           )}
         </button>
 
@@ -59,7 +68,7 @@ export function TopOverlay() {
           onClick={goBack}
           className={iconButton}
         >
-          <ArrowLeft className="size-4" />
+          <ArrowLeft className="size-4" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -69,7 +78,7 @@ export function TopOverlay() {
           onClick={goForward}
           className={iconButton}
         >
-          <ArrowRight className="size-4" />
+          <ArrowRight className="size-4" aria-hidden="true" />
         </button>
 
         <div
@@ -87,7 +96,7 @@ export function TopOverlay() {
             onClick={() => createTask("Untitled task")}
             className={iconButton}
           >
-            <MessageCirclePlus className="size-4" />
+            <MessageCirclePlus className="size-4" aria-hidden="true" />
           </button>
         </div>
       </div>

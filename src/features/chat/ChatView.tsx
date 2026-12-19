@@ -9,6 +9,7 @@ import { ContextUsage } from "./ContextUsage"
 import { InboxPanel } from "./InboxPanel"
 import { MessageItem } from "./MessageItem"
 import { TodoPanel } from "./TodoPanel"
+import { WorkspacePicker } from "./WorkspacePicker"
 import { shouldShowFailedBanner, shouldShowInlinePlan } from "./chatLogic"
 
 const BOTTOM_ANCHOR_EPSILON_PX = 48
@@ -89,22 +90,23 @@ export function ChatView() {
 
   if (!task) {
     const offline = !engine.connected
-    const detail = engineError ?? "The isolated OpenCode engine is not running."
+    const detail = engineError ?? "The isolated Vulcan engine is not running."
     const portConflict = /port 4319.*in use|4319.*in use/i.test(detail)
     const summary = engineBusy
-      ? "Vulcan is starting its private OpenCode engine."
+      ? "Vulcan is starting its private engine."
       : portConflict
         ? "Another Vulcan engine is still running on port 4319. Close the other window, then retry."
         : offline
           ? "Vulcan could not start its private engine."
           : "Create a task to get started."
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+      <div className="flex h-full flex-col items-center justify-center gap-2 overflow-y-auto px-6 py-8 text-center">
         <VulcanMark size="xl" />
         <h2 className="mt-2 text-ui-lg font-medium text-foreground">
           {engineBusy ? "Starting the engine…" : offline ? "Engine offline" : "No task selected"}
         </h2>
         <p className="max-w-md text-ui-sm leading-5 text-foreground-subtle">{summary}</p>
+        <WorkspacePicker className="mt-3" />
         {!engineBusy && offline ? (
           <>
             <details className="mt-2 w-full max-w-xl text-left">
@@ -146,7 +148,8 @@ export function ChatView() {
                 Describe the outcome. Vulcan will plan, edit, test, and surface anything that needs
                 your approval.
               </p>
-              <div className="mt-5 flex w-full max-w-sm flex-col items-stretch gap-0.5">
+              <WorkspacePicker className="mt-5" />
+              <div className="mt-4 flex w-full max-w-sm flex-col items-stretch gap-0.5">
                 {taskTemplates.map((template) => (
                   <button
                     key={template}
