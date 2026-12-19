@@ -79,6 +79,14 @@ import {
   vcsDiff,
   writeWorkspaceFile,
 } from "../engine/opencode"
+import {
+  cancelInboxItem as cancelEngineInboxItem,
+  listInbox,
+  sendPrompt,
+  updateInboxItem as updateEngineInboxItem,
+  type EngineInboxItem,
+  type PromptFileInput,
+} from "../engine/extras"
 import { parsePatchFiles } from "../diff/parse"
 import { readAccessMode, writeAccessMode, type AccessMode } from "../engine/accessMode"
 import {
@@ -110,6 +118,23 @@ const id = () => {
 const nowIso = (value?: number) => new Date(value ?? Date.now()).toISOString()
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+export interface SendMessageOptions {
+  files?: PromptFileInput[]
+  delivery?: "steer" | "queue"
+}
+
+const attachmentName = (file: PromptFileInput) => {
+  const explicit = file.name?.trim()
+  if (explicit) return explicit
+  const withoutQuery = (file.uri.split(/[?#]/, 1)[0] ?? file.uri).replace(/\/+$/, "")
+  const segment = withoutQuery.split("/").pop() ?? ""
+  try {
+    return decodeURIComponent(segment) || file.uri
+  } catch {
+    return segment || file.uri
+  }
+}
 
 const baseName = (path: string) => {
   const parts = path.split(/[\\/]/).filter(Boolean)
@@ -200,6 +225,7 @@ interface VulcanState {
   needs: Need[]
   messages: Record<string, Message[]>
   plans: Record<string, PlanStep[]>
+  inboxes: Record<string, EngineInboxItem[]>
   diffs: Record<string, DiffFile[]>
   terminals: Record<string, TerminalLine[]>
   engine: EngineStatus
@@ -257,7 +283,14 @@ interface VulcanState {
   clearActionStatus: () => void
 
   // Chat
-  sendMessage: (taskId: string, text: string) => void
+  sendMessage: (taskId: string, text: string, options?: SendMessageOptions) => void
+  refreshInbox: (taskId: string) => Promise<void>
+  cancelInboxItem: (taskId: string, inboxID: string) => Promise<void>
+  setInboxDelivery: (
+    taskId: string,
+    inboxID: string,
+    delivery: "steer" | "queue",
+  ) => Promise<void>
   stopTask: (taskId: string) => void
   retryTask: (taskId: string) => void
   setAgent: (agentId: string) => Promise<void>
@@ -1001,6 +1034,16 @@ function handleEngineEvent(event: any) {
       if (task?.status === "needs_input") setTaskStatus(task.id, "running")
       return
     }
+    case "session.inbox.enqueued":
+    case "session.inbox.delivered":
+    case "session.inbox.cancelled":
+    case "session.inbox.delivery.changed": {
+      const inboxSessionID =
+        data.sessionID ?? data.session?.id ?? data.inbox?.sessionID ?? data.item?.sessionID
+      if (!inboxSessionID) return
+      void store.refreshInbox(inboxSessionID)
+      return
+    }
   }
 
   const sessionID = data.sessionID ?? data.session?.id
@@ -1206,11 +1249,13 @@ function handleEngineEvent(event: any) {
         removeNeed(needId)
       }
       setTaskStatus(sessionID, "running")
+      void store.refreshInbox(sessionID)
       return
     }
 
     case "session.execution.succeeded": {
       void finishRun(sessionID)
+      void store.refreshInbox(sessionID)
       return
     }
 
@@ -1245,6 +1290,7 @@ function handleEngineEvent(event: any) {
         { notify: true },
       )
       void store.refreshDiff(sessionID)
+      void store.refreshInbox(sessionID)
       return
     }
 
@@ -1260,6 +1306,7 @@ function handleEngineEvent(event: any) {
           ),
         },
       }))
+      void store.refreshInbox(sessionID)
       return
     }
 
@@ -1267,6 +1314,7 @@ function handleEngineEvent(event: any) {
       const current = useVulcanStore.getState().tasks.find((item) => item.id === sessionID)
       if (current?.status === "running") void finishRun(sessionID)
       else void store.refreshDiff(sessionID)
+      void store.refreshInbox(sessionID)
       return
     }
 
@@ -1311,6 +1359,9 @@ function handleEngineEvent(event: any) {
           tasks,
           activeTaskId,
           needs: state.needs.filter((need) => need.taskId !== sessionID),
+          inboxes: Object.fromEntries(
+            Object.entries(state.inboxes).filter(([key]) => key !== sessionID),
+          ),
         }
       })
       return
@@ -1346,6 +1397,12 @@ function handleEngineEvent(event: any) {
     }
 
     default:
+      if (
+        typeof event.type === "string" &&
+        event.type.startsWith("session.execution.")
+      ) {
+        void store.refreshInbox(sessionID)
+      }
       return
   }
 }
@@ -1373,6 +1430,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
   needs: [],
   messages: {},
   plans: {},
+  inboxes: {},
   diffs: {},
   terminals: {},
   engine: { connected: false, mode: "mock" },
@@ -1426,6 +1484,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
     }
     void get().loadReviewComments(taskId)
     void get().refreshDiff(taskId)
+    void get().refreshInbox(taskId)
     // Surface any pending engine forms (questions) for this session.
     const forms = await listForms(liveClient, task.sessionId).catch(() => null)
     for (const form of forms ?? []) {
@@ -1749,6 +1808,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
         messages: { [active.id]: messages },
         needs: [],
         plans: plan.length > 0 ? { [active.id]: plan } : {},
+        inboxes: {},
         diffs: {},
         terminals: {},
         reviewComments: {},
@@ -1794,6 +1854,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
         needs: [],
         messages: {},
         plans: {},
+        inboxes: {},
         diffs: {},
         terminals: {},
         reviewComments: {},
@@ -1866,11 +1927,14 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
     }))
   },
 
-  sendMessage: (taskId, text) => {
+  sendMessage: (taskId, text, options) => {
     const trimmed = text.trim()
     if (!trimmed) return
     const task = get().tasks.find((item) => item.id === taskId)
     const sessionID = task?.sessionId
+    const files = options?.files && options.files.length > 0 ? options.files : undefined
+    const delivery = options?.delivery
+    const attachments = files?.map(attachmentName)
 
     if (liveClient && sessionID) {
       const userMessage: Message = {
@@ -1878,6 +1942,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
         role: "user",
         content: trimmed,
         createdAt: new Date().toISOString(),
+        ...(attachments && attachments.length > 0 ? { attachments } : {}),
       }
       set((state) => ({
         messages: {
@@ -1900,25 +1965,38 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       }))
 
       // Engine slash commands (`/review`, `/init`, ...) go through the command
-      // endpoint; anything else is a normal prompt.
-      const commandMatch = /^\/([A-Za-z0-9_-]+)(?:\s+([\s\S]*))?$/.exec(trimmed)
+      // endpoint; anything else is a normal prompt. Attached files always go
+      // through the prompt endpoint so the engine sees the attachments.
+      const commandMatch = files
+        ? null
+        : /^\/([A-Za-z0-9_-]+)(?:\s+([\s\S]*))?$/.exec(trimmed)
       const command = commandMatch
         ? get().commands.find((item) => item.name === commandMatch[1])
         : undefined
       if (commandMatch && command) {
-        void runEngineCommand(liveClient, sessionID, command.name, commandMatch[2] ?? "").catch(
-          (error: unknown) => {
+        void runEngineCommand(liveClient, sessionID, command.name, commandMatch[2] ?? "")
+          .catch((error: unknown) => {
             appendSystem(taskId, `Engine error: ${messageOf(error)}`)
             setTaskStatus(taskId, "failed")
-          },
-        )
+          })
+          .finally(() => {
+            void get().refreshInbox(taskId)
+          })
         return
       }
 
-      void promptSession(liveClient, sessionID, trimmed).catch((error: unknown) => {
-        appendSystem(taskId, `Engine error: ${messageOf(error)}`)
-        setTaskStatus(taskId, "failed")
+      void sendPrompt(liveClient, sessionID, {
+        text: trimmed,
+        ...(files ? { files } : {}),
+        ...(delivery ? { delivery } : {}),
       })
+        .catch((error: unknown) => {
+          appendSystem(taskId, `Engine error: ${messageOf(error)}`)
+          setTaskStatus(taskId, "failed")
+        })
+        .finally(() => {
+          void get().refreshInbox(taskId)
+        })
       return
     }
 
@@ -1927,6 +2005,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       role: "user",
       content: trimmed,
       createdAt: new Date().toISOString(),
+      ...(attachments && attachments.length > 0 ? { attachments } : {}),
     }
 
     // No engine means no answer. Show the message and a concrete system notice
@@ -1951,6 +2030,64 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       ),
       engineError: get().engineError ?? "The private engine is offline.",
     }))
+  },
+
+  refreshInbox: async (taskId) => {
+    if (!liveClient) return
+    const task = get().tasks.find((item) => item.id === taskId)
+    if (!task?.sessionId) return
+    try {
+      const items = await listInbox(liveClient, task.sessionId)
+      set((state) => ({
+        inboxes: { ...state.inboxes, [taskId]: Array.isArray(items) ? items : [] },
+      }))
+    } catch {
+      // Inbox refresh is best-effort; run events may race with a closing session.
+    }
+  },
+
+  cancelInboxItem: async (taskId, inboxID) => {
+    const task = get().tasks.find((item) => item.id === taskId)
+    if (!liveClient || !task?.sessionId) {
+      set({ actionError: "The engine is not connected." })
+      return
+    }
+    try {
+      await cancelEngineInboxItem(liveClient, task.sessionId, inboxID)
+      set((state) => ({
+        inboxes: {
+          ...state.inboxes,
+          [taskId]: (state.inboxes[taskId] ?? []).filter((item) => item.id !== inboxID),
+        },
+        actionError: null,
+      }))
+      void get().refreshInbox(taskId)
+    } catch (error) {
+      set({ actionError: messageOf(error) })
+    }
+  },
+
+  setInboxDelivery: async (taskId, inboxID, delivery) => {
+    const task = get().tasks.find((item) => item.id === taskId)
+    if (!liveClient || !task?.sessionId) {
+      set({ actionError: "The engine is not connected." })
+      return
+    }
+    try {
+      await updateEngineInboxItem(liveClient, task.sessionId, inboxID, delivery)
+      set((state) => ({
+        inboxes: {
+          ...state.inboxes,
+          [taskId]: (state.inboxes[taskId] ?? []).map((item) =>
+            item.id === inboxID ? { ...item, delivery } : item,
+          ),
+        },
+        actionError: null,
+      }))
+      void get().refreshInbox(taskId)
+    } catch (error) {
+      set({ actionError: messageOf(error) })
+    }
   },
 
   stopTask: (taskId) => {
@@ -2163,6 +2300,8 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       appendSystem(taskId, `Engine error: ${messageOf(error)}`)
       setTaskStatus(taskId, "failed")
       set({ actionError: messageOf(error) })
+    } finally {
+      void get().refreshInbox(taskId)
     }
   },
 
@@ -3064,6 +3203,9 @@ function removeTaskLocally(taskId: string) {
       ),
       plans: Object.fromEntries(
         Object.entries(state.plans).filter(([key]) => key !== taskId),
+      ),
+      inboxes: Object.fromEntries(
+        Object.entries(state.inboxes).filter(([key]) => key !== taskId),
       ),
       diffs: Object.fromEntries(
         Object.entries(state.diffs).filter(([key]) => key !== taskId),

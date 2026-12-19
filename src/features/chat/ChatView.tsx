@@ -5,6 +5,8 @@ import { taskTemplates } from "../../lib/data/templates"
 import type { Message } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { Composer } from "./Composer"
+import { ContextUsage } from "./ContextUsage"
+import { InboxPanel } from "./InboxPanel"
 import { MessageItem } from "./MessageItem"
 import { TodoPanel } from "./TodoPanel"
 import { shouldShowFailedBanner, shouldShowInlinePlan } from "./chatLogic"
@@ -217,7 +219,15 @@ export function ChatView() {
         </div>
       ) : null}
 
-      <Composer task={task} />
+      <div className="sticky bottom-0 z-20 flex w-full shrink-0 flex-col">
+        <div className="mx-auto w-full max-w-[1152px] px-4">
+          <InboxPanel task={task} />
+        </div>
+        <div className="mx-auto flex w-full max-w-[1152px] items-center px-4">
+          <ContextUsage task={task} />
+        </div>
+        <Composer task={task} />
+      </div>
     </div>
   )
 }
