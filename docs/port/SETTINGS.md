@@ -21,12 +21,10 @@ lg:text-ui-settings-title-lg`.
 
 ## Navigation
 
-Groups: **Basics** (General, Appearance, Model settings, Browser Use, Computer
-Use, Remote devices, Keyboard Shortcuts, Workspace Search Scope) —
-**Agent capabilities** (Personalization, Behavior and tools, Memory, Subagents,
-Plugins, MCP Servers, Skills, Commands, Automations, Hooks) —
-**Data and statistics** (Data sync, Usage stats, Project Management, Worktrees,
-Archive management, Shares).
+Groups: **Basics** (General, Appearance, Model settings, Providers, Browser Use,
+Keyboard Shortcuts) — **Agent capabilities** (Subagents, Permissions, Plugins,
+MCP Servers, Skills, Commands, Automations, Web search, Secrets) —
+**Data and statistics** (Usage stats, Project Management, Worktrees).
 
 Nav item: `h-8 rounded-xl px-2.5 text-ui-base`, active `bg-selected`, group
 caption `text-ui-sm font-medium text-foreground-subtle`.
@@ -50,9 +48,18 @@ mutates `--ui-font-size`, never the root font size.
 Engine-backed sections (data comes from the private OpenCode engine):
 
 - **General** — terminal shell from `config.get` / `config.shells`, updated via
-  `config.update`; engine version, workspace, and base URL are read-only.
+  `config.update`; engine version, workspace, base URL, server info, feature
+  flags and migration status are shown from the engine.
+- **Model settings** — engine model list for choosing the workspace model.
+- **Providers** — engine providers, default model, stored credentials
+  (activate/rename/remove/add key) and service integrations with their real
+  connect flows (key, external, OAuth, command).
 - **Browser Use** — installs/connects the Playwright MCP server so the agent can
   drive its own browser; the side-pane Browser remains a manual preview.
+- **Subagents** — agent definitions with expandable engine details and
+  permission rulesets.
+- **Permissions** — saved permission rules (edit/remove) and pending permission
+  requests with approve-once / always-allow / deny actions.
 - **MCP Servers** — list with status/error, connect/disconnect, remove, and add
   local-command or remote-URL servers.
 - **Skills / Commands** — read-only engine lists with content preview for
@@ -60,14 +67,17 @@ Engine-backed sections (data comes from the private OpenCode engine):
 - **Plugins** — engine plugin list, check for updates, update outdated plugins.
 - **Automations** — engine automations with every/cron/at schedules and
   prompt/shell actions; run now, pause/resume, delete.
-- **Projects / Worktrees** — engine projects and managed git worktrees; create a
-  worktree task, open its tasks, remove non-main worktrees.
-- **Usage stats** — engine session statistics for the project and model
-  breakdown.
-- **Subagents** — primary and subagent definitions reported by the engine.
+- **Web search** — engine web search providers and a live query tester.
+- **Secrets** — engine environment secrets (global and project scope), with the
+  real `env_secrets` feature toggle.
+- **Usage stats** — engine session statistics, model breakdown, and usage
+  limits/budgets.
+- **Projects / Worktrees** — engine projects (edit name, icon color, start
+  command) and managed git worktrees; create a worktree task, open its tasks,
+  remove non-main worktrees.
 
-Unavailable sections (Computer Use, Remote devices, Workspace Search Scope,
-Personalization, Behavior and tools, Memory, Hooks, Data sync, Archive
-management, Shares) render a read-only explanation with no disabled controls.
-A `vulcan:open-settings` window event deep-links from the sidebar, launcher, and
-command palette to a specific section.
+Placeholder sections that had no engine endpoint (Computer Use, Remote devices,
+Workspace Search Scope, Personalization, Behavior and tools, Memory, Hooks, Data
+sync, Archive management, Shares) were removed from the navigation and
+frontend. A `vulcan:open-settings` window event deep-links from the sidebar,
+launcher, and command palette to a specific section.
