@@ -1,16 +1,40 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
+import { RefreshCw } from "lucide-react"
 import { Button } from "../../../components/ui/button"
+import {
+  getFeatureFlags,
+  getLocation,
+  getMigrationStatus,
+  getServerInfo,
+  type EngineFeatureFlags,
+  type EngineServerInfo,
+} from "../../../lib/engine/extras"
 import { inTauri } from "../../../lib/tauri"
-import { useVulcanStore } from "../../../lib/store/useVulcanStore"
+import { getLiveClient, useVulcanStore } from "../../../lib/store/useVulcanStore"
+import { cn } from "../../../lib/utils"
 import { baseName } from "../settingsHelpers"
+import {
+  directoriesDiffer,
+  featureFlagEntries,
+  summarizeMigrationStatus,
+} from "../settingsEngineHelpers"
 import {
   SettingsActionNotices,
   SettingsBadge,
+  SettingsButton,
   SettingsGroupCard,
   SettingsNotice,
+  SettingsResourceHeader,
   SettingsRow,
   SettingsSelect,
 } from "../SettingsControls"
+
+type EngineLocation = {
+  directory: string
+  project?: { id: string; directory: string; canonical: string }
+}
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 function readInterfaceZoom(): number {
   const scale = window.visualViewport?.scale ?? 1
@@ -34,6 +58,62 @@ export function GeneralSection() {
   const setEngineShell = useVulcanStore((state) => state.setEngineShell)
   const refreshSettings = useVulcanStore((state) => state.refreshSettings)
 
+  const [serverInfo, setServerInfo] = useState<EngineServerInfo | null>(null)
+  const [featureFlags, setFeatureFlags] = useState<EngineFeatureFlags | null>(null)
+  const [migrationStatus, setMigrationStatus] = useState<unknown>(null)
+  const [locationInfo, setLocationInfo] = useState<EngineLocation | null>(null)
+  const [serverLoaded, setServerLoaded] = useState(false)
+  const [serverLoading, setServerLoading] = useState(false)
+  const [serverErrors, setServerErrors] = useState<string[]>([])
+
+  const loadEngineInfo = useCallback(async () => {
+    const client = getLiveClient()
+    if (!client) {
+      setServerErrors([])
+      return
+    }
+    setServerLoading(true)
+    try {
+      const directory = useVulcanStore.getState().workspacePath || undefined
+      const [serverResult, flagsResult, migrationResult, locationResult] =
+        await Promise.allSettled([
+          getServerInfo(client),
+          getFeatureFlags(client, directory),
+          getMigrationStatus(client),
+          getLocation(client),
+        ])
+      const errors: string[] = []
+      if (serverResult.status === "fulfilled") {
+        setServerInfo(serverResult.value)
+      } else {
+        setServerInfo(null)
+        errors.push(`Server info failed: ${messageOf(serverResult.reason)}`)
+      }
+      if (flagsResult.status === "fulfilled") {
+        setFeatureFlags(flagsResult.value)
+      } else {
+        setFeatureFlags(null)
+        errors.push(`Feature flags failed: ${messageOf(flagsResult.reason)}`)
+      }
+      if (migrationResult.status === "fulfilled") {
+        setMigrationStatus(migrationResult.value)
+      } else {
+        setMigrationStatus(null)
+        errors.push(`Migration status failed: ${messageOf(migrationResult.reason)}`)
+      }
+      if (locationResult.status === "fulfilled") {
+        setLocationInfo(locationResult.value)
+      } else {
+        setLocationInfo(null)
+        errors.push(`Location failed: ${messageOf(locationResult.reason)}`)
+      }
+      setServerErrors(errors)
+    } finally {
+      setServerLoading(false)
+      setServerLoaded(true)
+    }
+  }, [])
+
   useEffect(() => {
     if (!desktop) return
     let cancelled = false
@@ -48,6 +128,11 @@ export function GeneralSection() {
     }
   }, [desktop])
 
+  useEffect(() => {
+    if (!engine.connected) return
+    void loadEngineInfo()
+  }, [engine.connected, engine.baseUrl, workspacePath, loadEngineInfo])
+
   async function openDataDirectory() {
     if (!dataDirectory) return
     setOpenError(null)
@@ -57,6 +142,10 @@ export function GeneralSection() {
     } catch (error) {
       setOpenError(error instanceof Error ? error.message : String(error))
     }
+  }
+
+  async function refreshEngineDetails() {
+    await Promise.all([refreshSettings(), loadEngineInfo()])
   }
 
   const currentShell = configState.shell ?? ""
@@ -71,6 +160,16 @@ export function GeneralSection() {
     shellOptions.unshift({ value: "", label: "Engine default" })
   }
   const shellAvailable = configShells.length > 0
+
+  const flagEntries = featureFlagEntries(featureFlags)
+  const migrationSummary = summarizeMigrationStatus(migrationStatus)
+  const configuredDirectory = workspacePath || engine.workspace || ""
+  const showLocationRow =
+    Boolean(locationInfo?.directory) &&
+    directoriesDiffer(configuredDirectory, locationInfo?.directory)
+  const flagsFailed = serverErrors.some((message) => message.startsWith("Feature flags failed:"))
+  const serverFailed = serverErrors.some((message) => message.startsWith("Server info failed:"))
+  const refreshingDetails = serverLoading || settingsLoading
 
   return (
     <div className="space-y-4">
@@ -210,6 +309,157 @@ export function GeneralSection() {
             The local engine is not connected. Version, workspace path, and base URL will appear
             here once the desktop app connects to the engine.
           </SettingsNotice>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <SettingsResourceHeader
+          title="Engine server"
+          actions={
+            <SettingsButton
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={refreshingDetails || !engine.connected}
+              onClick={() => void refreshEngineDetails()}
+              aria-label="Refresh engine server details"
+            >
+              <RefreshCw
+                className={cn("size-3.5", refreshingDetails && "animate-spin")}
+                aria-hidden="true"
+              />
+              Refresh
+            </SettingsButton>
+          }
+        />
+        {!engine.connected ? (
+          <SettingsNotice>
+            The local engine is not connected. Server process details, feature flags, and migration
+            status will appear here once it connects.
+          </SettingsNotice>
+        ) : (
+          <>
+            {serverLoading && !serverLoaded ? (
+              <SettingsNotice>Loading engine server details…</SettingsNotice>
+            ) : null}
+            {serverErrors.length > 0 ? (
+              <SettingsNotice tone="error">{serverErrors.join(" ")}</SettingsNotice>
+            ) : null}
+            {serverLoaded ? (
+              <>
+                <SettingsGroupCard>
+                  <SettingsRow
+                    label="Process ID"
+                    description="Operating system process id of the engine server."
+                    control={
+                      <span className="truncate font-mono text-ui-sm text-foreground-subtle">
+                        {!serverFailed && typeof serverInfo?.pid === "number"
+                          ? String(serverInfo.pid)
+                          : "Not reported"}
+                      </span>
+                    }
+                  />
+                  <SettingsRow
+                    label="Hostname"
+                    description="Machine hostname reported by the engine server."
+                    control={
+                      <span className="min-w-0 break-all text-right font-mono text-ui-sm text-foreground-subtle">
+                        {!serverFailed && serverInfo?.hostname
+                          ? serverInfo.hostname
+                          : "Not reported"}
+                      </span>
+                    }
+                  />
+                  <SettingsRow
+                    label="Server URLs"
+                    description="Network addresses the engine server is listening on."
+                    control={
+                      <span className="min-w-0 break-all text-right font-mono text-ui-sm text-foreground-subtle">
+                        {!serverFailed && serverInfo?.urls?.length
+                          ? serverInfo.urls.join(", ")
+                          : "Not reported"}
+                      </span>
+                    }
+                  />
+                  <SettingsRow
+                    label="Temporary path"
+                    description="Scratch directory the engine server uses for temporary files."
+                    control={
+                      <span className="min-w-0 break-all text-right font-mono text-ui-sm text-foreground-subtle">
+                        {!serverFailed && serverInfo?.paths?.tmp
+                          ? serverInfo.paths.tmp
+                          : "Not reported"}
+                      </span>
+                    }
+                  />
+                  <SettingsRow
+                    label="Persistent PTY"
+                    description="Whether the engine supports persistent pseudo-terminals."
+                    control={
+                      !serverFailed &&
+                      typeof serverInfo?.capabilities?.persistentPty === "boolean" ? (
+                        <SettingsBadge
+                          variant={
+                            serverInfo.capabilities.persistentPty ? "success" : "outline"
+                          }
+                        >
+                          {serverInfo.capabilities.persistentPty ? "Supported" : "Not supported"}
+                        </SettingsBadge>
+                      ) : (
+                        <span className="text-ui-sm text-foreground-subtle">Not reported</span>
+                      )
+                    }
+                  />
+                  <SettingsRow
+                    label="Migration status"
+                    description={
+                      migrationSummary.detail ??
+                      "Workspace migration status reported by the engine."
+                    }
+                    control={
+                      <SettingsBadge variant={migrationSummary.tone}>
+                        {migrationSummary.label}
+                      </SettingsBadge>
+                    }
+                  />
+                  {showLocationRow && locationInfo?.directory ? (
+                    <SettingsRow
+                      label="Engine location"
+                      description="Directory reported by the engine location endpoint, which differs from the workspace path."
+                      control={
+                        <span className="min-w-0 break-all text-right font-mono text-ui-sm text-foreground-subtle">
+                          {locationInfo.directory}
+                        </span>
+                      }
+                    />
+                  ) : null}
+                </SettingsGroupCard>
+
+                <div className="space-y-2 pt-1">
+                  <h4 className="text-ui-base font-medium text-foreground">Feature flags</h4>
+                  {flagEntries.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {flagEntries.map((flag) => (
+                        <SettingsBadge
+                          key={flag.key}
+                          variant={flag.enabled ? "success" : "outline"}
+                        >
+                          <span className="font-mono">{flag.key}</span>
+                          {flag.enabled ? ": enabled" : ": disabled"}
+                        </SettingsBadge>
+                      ))}
+                    </div>
+                  ) : (
+                    <SettingsNotice>
+                      {flagsFailed
+                        ? "Feature flags could not be loaded from the engine."
+                        : "The engine reported no feature flags for this workspace."}
+                    </SettingsNotice>
+                  )}
+                </div>
+              </>
+            ) : null}
+          </>
         )}
       </div>
     </div>
