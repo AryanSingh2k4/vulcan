@@ -89,6 +89,7 @@ import {
   workspaceGitInfo,
 } from "../engine/git"
 import { extractPlanFromEngineMessages, extractPlanSteps, isPlanTool } from "../engine/plan"
+import { emitEngineEvent } from "../engine/eventBus"
 import { notifyDesktop, primeNotifications } from "../notifications"
 import {
   deleteReviewComment as deletePersistedReviewComment,
@@ -125,6 +126,11 @@ const approvalNeedId = (permissionId: string) => `need-${permissionId}`
 
 let liveClient: any = null
 let liveAbort: AbortController | null = null
+
+/** The live engine client, for feature views that call engine APIs directly. */
+export function getLiveClient(): any {
+  return liveClient
+}
 const toolNames = new Map<string, string>()
 const dismissedNeedIds = new Set<string>()
 const notifiedNeedIds = new Set<string>()
@@ -296,6 +302,7 @@ interface VulcanState {
   clearSettingsStatus: () => void
   refreshStats: (range?: { from?: number; to?: number }) => Promise<void>
   refreshWorktrees: () => Promise<void>
+  syncSessionsFromEngine: () => Promise<void>
   setEngineShell: (shell: string) => Promise<void>
   addMcpServer: (input: {
     name: string
@@ -940,6 +947,7 @@ async function finishRun(sessionID: string) {
 }
 
 function handleEngineEvent(event: any) {
+  emitEngineEvent(event)
   const data = event?.data ?? {}
   const store = useVulcanStore.getState()
 
@@ -2633,6 +2641,49 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       set({ worktrees })
     } catch {
       // Worktree listing is optional for plain folders.
+    }
+  },
+
+  syncSessionsFromEngine: async () => {
+    if (!liveClient) return
+    const state = get()
+    const directory = state.workspacePath
+    try {
+      const response = await listSessions(liveClient, directory)
+      const sessions = (response?.data ?? []).filter(
+        (session: any) => !session?.time?.archived,
+      )
+      if (sessions.length === 0) return
+      const existing = new Set(state.tasks.map((task) => task.sessionId ?? task.id))
+      const workspaces = [...state.workspaces]
+      const newTasks: Task[] = []
+      for (const session of sessions) {
+        if (existing.has(session.id)) continue
+        const sessionDirectory = session.location?.directory ?? directory
+        const workspaceId = `live:${sessionDirectory}`
+        if (!workspaces.some((workspace) => workspace.id === workspaceId)) {
+          workspaces.push({
+            id: workspaceId,
+            name: baseName(sessionDirectory) || "Vulcan workspace",
+            path: sessionDirectory,
+            branch: "",
+            dirty: false,
+            worktree: normalizePath(sessionDirectory) !== normalizePath(state.workspacePath),
+          })
+        }
+        newTasks.push(
+          mapSessionTask(
+            session,
+            workspaceId,
+            sessionDirectory,
+            normalizePath(sessionDirectory) !== normalizePath(state.workspacePath),
+          ),
+        )
+      }
+      if (newTasks.length === 0) return
+      set({ tasks: [...newTasks, ...state.tasks], workspaces, actionError: null })
+    } catch (error) {
+      set({ actionError: messageOf(error) })
     }
   },
 

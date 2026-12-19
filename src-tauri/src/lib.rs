@@ -1,5 +1,6 @@
 mod browser;
 mod engine;
+mod files;
 mod git;
 
 use tauri_plugin_sql::{Migration, MigrationKind};
@@ -65,6 +66,10 @@ pub fn run() {
       git::git_revert_file,
       git::git_stage_file,
       git::git_unstage_file,
+      git::git_checkout_branch,
+      git::git_create_branch,
+      files::read_text_file,
+      files::write_text_file,
       browser::browser_show,
       browser::browser_set_bounds,
       browser::browser_hide,

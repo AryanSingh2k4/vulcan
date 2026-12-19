@@ -17,13 +17,16 @@ import { CommandsSection } from "./sections/CommandsSection"
 import { GeneralSection } from "./sections/GeneralSection"
 import { McpSection } from "./sections/McpSection"
 import { ModelSettingsSection } from "./sections/ModelSettingsSection"
-import { PlaceholderSection } from "./sections/PlaceholderSection"
+import { PermissionsSection } from "./sections/PermissionsSection"
 import { PluginsSection } from "./sections/PluginsSection"
 import { ProjectsSection } from "./sections/ProjectsSection"
+import { ProvidersSection } from "./sections/ProvidersSection"
+import { SecretsSection } from "./sections/SecretsSection"
 import { ShortcutsSection } from "./sections/ShortcutsSection"
 import { SkillsSection } from "./sections/SkillsSection"
 import { SubagentsSection } from "./sections/SubagentsSection"
 import { UsageSection } from "./sections/UsageSection"
+import { WebSearchSection } from "./sections/WebSearchSection"
 import { WorktreesSection } from "./sections/WorktreesSection"
 
 const NAV_ITEM_CLASSNAME =
@@ -37,12 +40,16 @@ function renderSection(section: SettingsSectionDefinition) {
       return <AppearanceSection />
     case "models":
       return <ModelSettingsSection />
+    case "providers":
+      return <ProvidersSection />
     case "browser":
       return <BrowserSection />
     case "shortcuts":
       return <ShortcutsSection />
     case "subagents":
       return <SubagentsSection />
+    case "permissions":
+      return <PermissionsSection />
     case "plugins":
       return <PluginsSection />
     case "mcp":
@@ -53,14 +60,16 @@ function renderSection(section: SettingsSectionDefinition) {
       return <CommandsSection />
     case "automations":
       return <AutomationsSection />
+    case "websearch":
+      return <WebSearchSection />
+    case "secrets":
+      return <SecretsSection />
     case "usage":
       return <UsageSection />
     case "projects":
       return <ProjectsSection />
     case "worktrees":
       return <WorktreesSection />
-    default:
-      return <PlaceholderSection section={section} />
   }
 }
 

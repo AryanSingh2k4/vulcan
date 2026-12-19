@@ -160,6 +160,7 @@ export type WorkbenchTab =
   | "plan"
   | "tasks"
   | "changes"
+  | "jobs"
   | "terminal"
   | "files"
   | "browser"

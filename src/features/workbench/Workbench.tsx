@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from "react"
 import {
+  Activity,
   Folder,
   GitCompareArrows,
   Globe2,
@@ -17,6 +18,7 @@ import { cn } from "../../lib/utils"
 import { ChangesPanel } from "./ChangesPanel"
 import { BrowserPanel } from "./browser/BrowserPanel"
 import { FilesPanel } from "./files"
+import { JobsPanel } from "./JobsPanel"
 import { LauncherPanel } from "./LauncherPanel"
 import { PlanPanel } from "./PlanPanel"
 import { TasksPanel } from "./TasksPanel"
@@ -26,6 +28,7 @@ const TABS = [
   { id: "plan", label: "Plan", icon: Workflow },
   { id: "tasks", label: "Tasks", icon: ListChecks },
   { id: "changes", label: "Diff", icon: GitCompareArrows },
+  { id: "jobs", label: "Jobs", icon: Activity },
   { id: "terminal", label: "Terminal", icon: SquareTerminal },
   { id: "browser", label: "Browser", icon: Globe2 },
   { id: "files", label: "Files", icon: Folder },
@@ -183,6 +186,7 @@ export function Workbench() {
         {workbenchTab === "changes" ? (
           <ChangesPanel key={activeTaskId} files={files} />
         ) : null}
+        {workbenchTab === "jobs" ? <JobsPanel key={activeTaskId} /> : null}
         {workbenchTab === "terminal" ? (
           <div className="h-full min-h-0">
             <TerminalView cwd={cwd} />

@@ -53,3 +53,24 @@ export async function gitUnstageFile(workspace: string, file: string): Promise<v
   if (!inTauri()) throw new Error("Unstaging files is only available in the desktop app.")
   await invoke<void>("git_unstage_file", { workspace, file })
 }
+
+export async function gitCheckoutBranch(
+  workspace: string,
+  branch: string,
+): Promise<WorkspaceGitInfo> {
+  if (!inTauri()) throw new Error("Switching branches is only available in the desktop app.")
+  return invoke<WorkspaceGitInfo>("git_checkout_branch", { workspace, branch })
+}
+
+export async function gitCreateBranch(
+  workspace: string,
+  name: string,
+  from?: string,
+): Promise<WorkspaceGitInfo> {
+  if (!inTauri()) throw new Error("Creating branches is only available in the desktop app.")
+  return invoke<WorkspaceGitInfo>("git_create_branch", {
+    workspace,
+    name,
+    from: from?.trim() ? from.trim() : null,
+  })
+}

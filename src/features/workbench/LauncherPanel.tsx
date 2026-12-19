@@ -1,4 +1,5 @@
 import {
+  Activity,
   AlarmClock,
   Blocks,
   Cable,
@@ -44,6 +45,13 @@ const rows: LauncherRow[] = [
     description: "Browse websites and preview apps.",
     icon: Globe2,
     tab: "browser",
+  },
+  {
+    id: "jobs",
+    title: "Jobs",
+    description: "Monitor shell commands and background jobs run by the engine.",
+    icon: Activity,
+    tab: "jobs",
   },
   {
     id: "terminal",

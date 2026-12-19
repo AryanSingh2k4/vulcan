@@ -1,28 +1,22 @@
 import type { LucideIcon } from "lucide-react"
 import {
   AlarmClock,
-  Anchor,
-  Archive,
   BarChart3,
-  Bot,
-  Brain,
   Blocks,
+  Bot,
   Cable,
-  FileSearch,
   FolderGit2,
   Folders,
   Globe2,
-  HardDrive,
   Keyboard,
-  Monitor,
+  KeyRound,
+  Lock,
   Package,
   Palette,
-  RefreshCw,
+  Search,
   Settings2,
-  Share2,
-  SlidersHorizontal,
+  ShieldCheck,
   Terminal,
-  User,
   WandSparkles,
 } from "lucide-react"
 
@@ -30,34 +24,23 @@ export type SettingsSectionId =
   | "general"
   | "appearance"
   | "models"
+  | "providers"
   | "browser"
-  | "computerUse"
-  | "remoteDevices"
   | "shortcuts"
-  | "workspaceSearch"
-  | "personalization"
-  | "behavior"
-  | "memory"
   | "subagents"
+  | "permissions"
   | "plugins"
   | "mcp"
   | "skills"
   | "commands"
   | "automations"
-  | "hooks"
-  | "dataSync"
+  | "websearch"
+  | "secrets"
   | "usage"
   | "projects"
   | "worktrees"
-  | "archives"
-  | "shares"
 
 export type SettingsGroupId = "basics" | "agentCapabilities" | "dataAndStats"
-
-export interface PlaceholderRow {
-  label: string
-  description: string
-}
 
 export interface SettingsSectionDefinition {
   id: SettingsSectionId
@@ -66,10 +49,6 @@ export interface SettingsSectionDefinition {
   groupId: SettingsGroupId
   description: string
   keywords?: string
-  placeholder?: {
-    note: string
-    rows: PlaceholderRow[]
-  }
 }
 
 export interface SettingsNavGroup {
@@ -85,7 +64,7 @@ const SECTIONS: SettingsSectionDefinition[] = [
     icon: Settings2,
     groupId: "basics",
     description: "Language, display, terminal shell, and engine details for this workspace.",
-    keywords: "language zoom directory terminal shell engine version workspace",
+    keywords: "language zoom directory terminal shell engine version workspace server flags",
   },
   {
     id: "appearance",
@@ -102,7 +81,17 @@ const SECTIONS: SettingsSectionDefinition[] = [
     groupId: "basics",
     description:
       "Choose the model that new requests use. The list is reported by the local engine.",
-    keywords: "model provider engine",
+    keywords: "model provider engine default",
+  },
+  {
+    id: "providers",
+    label: "Providers",
+    icon: KeyRound,
+    groupId: "basics",
+    description:
+      "Model providers, stored credentials, and service integrations reported by the local engine.",
+    keywords:
+      "provider credential api key oauth integration connect disconnect github model",
   },
   {
     id: "browser",
@@ -113,49 +102,6 @@ const SECTIONS: SettingsSectionDefinition[] = [
     keywords: "browser automation playwright puppeteer chrome selenium mcp",
   },
   {
-    id: "computerUse",
-    label: "Computer Use",
-    icon: Monitor,
-    groupId: "basics",
-    description: "Give the agent control of this machine's desktop.",
-    keywords: "computer control desktop screen",
-    placeholder: {
-      note: "Computer Use requires an accessibility-gated desktop automation helper that is not bundled with this build, so the agent cannot control the pointer or keyboard.",
-      rows: [
-        {
-          label: "Pointer and keyboard control",
-          description: "No desktop automation helper is registered with the local engine.",
-        },
-        {
-          label: "System permissions",
-          description:
-            "Desktop accessibility permissions cannot be requested or checked from this build.",
-        },
-      ],
-    },
-  },
-  {
-    id: "remoteDevices",
-    label: "Remote devices",
-    icon: HardDrive,
-    groupId: "basics",
-    description: "Connect other machines and continue work started elsewhere.",
-    keywords: "remote device machine ssh",
-    placeholder: {
-      note: "Device pairing relies on the Vulcan source server, which is not running in this build.",
-      rows: [
-        {
-          label: "Paired devices",
-          description: "No remote devices are paired or discovered in this build.",
-        },
-        {
-          label: "Session handoff",
-          description: "Sessions cannot be continued from another machine without the source server.",
-        },
-      ],
-    },
-  },
-  {
     id: "shortcuts",
     label: "Keyboard Shortcuts",
     icon: Keyboard,
@@ -164,101 +110,21 @@ const SECTIONS: SettingsSectionDefinition[] = [
     keywords: "keyboard hotkey binding command",
   },
   {
-    id: "workspaceSearch",
-    label: "Workspace Search Scope",
-    icon: FileSearch,
-    groupId: "basics",
-    description: "Control which files the agent can find through workspace search.",
-    keywords: "search ignore files scope",
-    placeholder: {
-      note: "Workspace search follows the local engine's own ignore rules. A per-workspace scope editor is not available yet.",
-      rows: [
-        {
-          label: "Search rules",
-          description:
-            "Ignore files and engine defaults determine which workspace files the agent can search.",
-        },
-        {
-          label: "Per-workspace overrides",
-          description:
-            "Excluded paths and searching ignored files are not configurable from this page.",
-        },
-      ],
-    },
-  },
-  {
-    id: "personalization",
-    label: "Personalization",
-    icon: User,
-    groupId: "agentCapabilities",
-    description: "Standing instructions that apply to every conversation.",
-    keywords: "custom instructions agents AGENTS.md",
-    placeholder: {
-      note: "Standing instructions such as workspace AGENTS.md files and engine profile instructions are read from workspace and engine configuration. Editing them from this page is not available yet.",
-      rows: [
-        {
-          label: "Workspace instructions",
-          description: "Place an AGENTS.md file in the workspace root for the engine to pick up.",
-        },
-        {
-          label: "Engine profile instructions",
-          description:
-            "Profile-level instructions are managed by the engine outside Vulcan for now.",
-        },
-      ],
-    },
-  },
-  {
-    id: "behavior",
-    label: "Behavior and tools",
-    icon: SlidersHorizontal,
-    groupId: "agentCapabilities",
-    description: "Approval policy and the tools the agent may use.",
-    keywords: "approval tools permissions behavior",
-    placeholder: {
-      note: "The approval posture for a run is set from the permissions chip in the composer. This page cannot change the engine's stored default policy.",
-      rows: [
-        {
-          label: "Approval mode",
-          description:
-            "Choose the permission mode for the active task from the permissions chip in the composer.",
-        },
-        {
-          label: "Tool access",
-          description:
-            "Tools come from the engine, its configured agents, plugins, skills, and MCP servers.",
-        },
-      ],
-    },
-  },
-  {
-    id: "memory",
-    label: "Memory",
-    icon: Brain,
-    groupId: "agentCapabilities",
-    description: "Facts the agent remembers across sessions.",
-    keywords: "memory recall",
-    placeholder: {
-      note: "Memory is not exposed by the local engine yet, so there is nothing to review or clear from this build.",
-      rows: [
-        {
-          label: "Stored memories",
-          description: "The local engine reports no memory store for this workspace.",
-        },
-        {
-          label: "Memory controls",
-          description: "Recall and clearing options will appear here if the engine adds support.",
-        },
-      ],
-    },
-  },
-  {
     id: "subagents",
     label: "Subagents",
     icon: Bot,
     groupId: "agentCapabilities",
     description: "Specialized agents the engine can delegate work to.",
-    keywords: "agents subagents delegation",
+    keywords: "agents subagents delegation model permissions",
+  },
+  {
+    id: "permissions",
+    label: "Permissions",
+    icon: ShieldCheck,
+    groupId: "agentCapabilities",
+    description:
+      "Saved permission rules and pending approval requests held by the local engine.",
+    keywords: "permission approval allow deny saved rules tools action resource",
   },
   {
     id: "plugins",
@@ -301,55 +167,28 @@ const SECTIONS: SettingsSectionDefinition[] = [
     keywords: "automations schedule cron interval at prompt shell",
   },
   {
-    id: "hooks",
-    label: "Hooks",
-    icon: Anchor,
+    id: "websearch",
+    label: "Web search",
+    icon: Search,
     groupId: "agentCapabilities",
-    description: "Scripts that run around agent tool calls.",
-    keywords: "hooks events scripts",
-    placeholder: {
-      note: "Hooks are read from workspace and engine configuration. Adding or editing hooks from the settings page is not wired up yet.",
-      rows: [
-        {
-          label: "Workspace hooks",
-          description:
-            "Scripts registered in workspace configuration run around agent lifecycle events.",
-        },
-        {
-          label: "Engine hooks",
-          description: "Engine-level hook definitions are managed outside Vulcan.",
-        },
-      ],
-    },
+    description: "Search providers configured for the engine and a live query tester.",
+    keywords: "web search provider query test results",
   },
   {
-    id: "dataSync",
-    label: "Data sync",
-    icon: RefreshCw,
-    groupId: "dataAndStats",
-    description: "Keep sessions and settings aligned across devices.",
-    keywords: "sync remote backup",
-    placeholder: {
-      note: "Data sync requires the Vulcan source server, which is not running in this build.",
-      rows: [
-        {
-          label: "Sync status",
-          description: "No source server is connected, so sessions and settings stay on this machine.",
-        },
-        {
-          label: "Paired devices",
-          description: "Unavailable until the source server is configured.",
-        },
-      ],
-    },
+    id: "secrets",
+    label: "Secrets",
+    icon: Lock,
+    groupId: "agentCapabilities",
+    description: "Environment secrets stored by the engine for tools and shell commands.",
+    keywords: "secrets environment variables env keys project global",
   },
   {
     id: "usage",
     label: "Usage stats",
     icon: BarChart3,
     groupId: "dataAndStats",
-    description: "Session, token, and cost totals reported by the local engine.",
-    keywords: "usage tokens cost sessions stats models",
+    description: "Session, token, cost, and usage limits reported by the local engine.",
+    keywords: "usage tokens cost sessions stats models limits budget",
   },
   {
     id: "projects",
@@ -357,7 +196,7 @@ const SECTIONS: SettingsSectionDefinition[] = [
     icon: Folders,
     groupId: "dataAndStats",
     description: "Folders registered as projects with the local engine.",
-    keywords: "projects folders workspace sandbox vcs",
+    keywords: "projects folders workspace sandbox vcs name start command icon",
   },
   {
     id: "worktrees",
@@ -366,48 +205,6 @@ const SECTIONS: SettingsSectionDefinition[] = [
     groupId: "dataAndStats",
     description: "Git worktrees managed by the engine for parallel tasks.",
     keywords: "git worktree branch task",
-  },
-  {
-    id: "archives",
-    label: "Archive management",
-    icon: Archive,
-    groupId: "dataAndStats",
-    description: "Finished tasks that were moved out of the active list.",
-    keywords: "archive restore completed tasks",
-    placeholder: {
-      note: "Tasks archived from the task list are hidden by the engine. Browsing or restoring archived tasks from settings is not available yet.",
-      rows: [
-        {
-          label: "Archived tasks",
-          description: "Archived sessions stay with the engine and are not listed here.",
-        },
-        {
-          label: "Restore",
-          description: "Restoring an archived task is not supported from this page.",
-        },
-      ],
-    },
-  },
-  {
-    id: "shares",
-    label: "Shares",
-    icon: Share2,
-    groupId: "dataAndStats",
-    description: "Conversations shared outside this workspace.",
-    keywords: "share link public conversation",
-    placeholder: {
-      note: "Share links are created by the hosted Vulcan service and are not available in this build.",
-      rows: [
-        {
-          label: "Public links",
-          description: "No hosted sharing service is connected.",
-        },
-        {
-          label: "Active shares",
-          description: "There are no share links to manage in this build.",
-        },
-      ],
-    },
   },
 ]
 

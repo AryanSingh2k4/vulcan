@@ -195,3 +195,71 @@ pub fn git_unstage_file(workspace: String, file: String) -> Result<(), String> {
     run_git(&dir, &["rm", "--cached", "--force", "--quiet", "--", &file]).map(|_| ())
   }
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GitBranchResult {
+  pub branch: String,
+  pub dirty: bool,
+}
+
+fn branch_state(workspace: &Path) -> GitBranchResult {
+  let branch = run_git(workspace, &["symbolic-ref", "--short", "HEAD"])
+    .or_else(|_| run_git(workspace, &["rev-parse", "--abbrev-ref", "HEAD"]))
+    .unwrap_or_default();
+  let dirty = !run_git(workspace, &["--no-optional-locks", "status", "--porcelain"])
+    .unwrap_or_default()
+    .trim()
+    .is_empty();
+  GitBranchResult { branch, dirty }
+}
+
+fn validate_branch_name(name: &str) -> Result<String, String> {
+  let trimmed = name.trim();
+  if trimmed.is_empty() {
+    return Err("Enter a branch name.".to_string());
+  }
+  if trimmed.starts_with('-')
+    || trimmed.contains("..")
+    || trimmed.contains(' ')
+    || trimmed.contains('\t')
+    || trimmed.contains('\n')
+    || trimmed.contains('\\')
+  {
+    return Err(format!("Invalid branch name: {trimmed}"));
+  }
+  Ok(trimmed.to_string())
+}
+
+/// Switch the workspace to an existing branch.
+#[tauri::command(async)]
+pub fn git_checkout_branch(workspace: String, branch: String) -> Result<GitBranchResult, String> {
+  let dir = workspace_dir(&workspace)?;
+  let branch = validate_branch_name(&branch)?;
+  run_git(&dir, &["checkout", &branch])?;
+  Ok(branch_state(&dir))
+}
+
+/// Create a new branch from an optional base ref and switch to it.
+#[tauri::command(async)]
+pub fn git_create_branch(
+  workspace: String,
+  name: String,
+  from: Option<String>,
+) -> Result<GitBranchResult, String> {
+  let dir = workspace_dir(&workspace)?;
+  let name = validate_branch_name(&name)?;
+  let base = match from.as_deref().map(str::trim).filter(|value| !value.is_empty()) {
+    Some(value) => Some(validate_branch_name(value)?),
+    None => None,
+  };
+  match base {
+    Some(base) => {
+      run_git(&dir, &["checkout", "-b", &name, &base])?;
+    }
+    None => {
+      run_git(&dir, &["checkout", "-b", &name])?;
+    }
+  }
+  Ok(branch_state(&dir))
+}
