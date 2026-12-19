@@ -124,6 +124,8 @@ export interface Message {
   reasoning?: string
   /** True when the engine marked the run as failed. */
   error?: boolean
+  /** Display names of local files attached to a user message. */
+  attachments?: string[]
 }
 
 export interface PlanStep {

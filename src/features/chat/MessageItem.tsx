@@ -1,4 +1,4 @@
-import { AlertCircle, Check, Copy, RotateCcw } from "lucide-react"
+import { AlertCircle, Check, Copy, Paperclip, RotateCcw } from "lucide-react"
 import { useState } from "react"
 import type { Message, Task } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
@@ -71,19 +71,40 @@ function RetryButton({ taskId }: { taskId: string }) {
 
 function UserMessage({ message }: { message: Message }) {
   const time = formatMessageTime(message.createdAt)
-  if (!message.content) return null
+  const attachments = message.attachments ?? []
+  if (!message.content && attachments.length === 0) return null
 
   return (
     <div className="group/user-row flex flex-col items-end">
-      <div className="ml-auto max-w-[80%] whitespace-pre-wrap break-words rounded-xl bg-user-message-bubble px-4 py-2.5 text-ui-base leading-6 text-foreground">
-        {message.content}
-      </div>
+      {attachments.length > 0 ? (
+        <div
+          className="mb-1.5 flex max-w-[80%] flex-wrap justify-end gap-1.5"
+          aria-label="Message attachments"
+        >
+          {attachments.map((name, index) => (
+            <span
+              key={`${name}-${index}`}
+              className="inline-flex max-w-60 items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-ui-xs text-foreground-subtle"
+              title={name}
+            >
+              <Paperclip className="size-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{name}</span>
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      {message.content ? (
+        <div className="ml-auto max-w-[80%] whitespace-pre-wrap break-words rounded-xl bg-user-message-bubble px-4 py-2.5 text-ui-base leading-6 text-foreground">
+          {message.content}
+        </div>
+      ) : null}
 
       <div className="mt-1 flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/user-row:opacity-100">
         {time && (
           <span className="select-none px-1 text-ui-xs text-foreground-subtlest">{time}</span>
         )}
-        <CopyButton text={message.content} />
+        {message.content ? <CopyButton text={message.content} /> : null}
       </div>
     </div>
   )

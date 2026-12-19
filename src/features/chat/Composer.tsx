@@ -5,19 +5,31 @@ import {
   Bot,
   Check,
   ChevronDown,
+  Clock,
+  Paperclip,
   ShieldAlert,
   ShieldCheck,
   Square,
   X,
 } from "lucide-react"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
-import type { KeyboardEvent } from "react"
+import type { ChangeEvent, KeyboardEvent } from "react"
 import { Tooltip } from "../../components/ui/tooltip"
 import type { EngineCommand, Task } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
+import { inTauri } from "../../lib/tauri"
 import { cn } from "../../lib/utils"
 import { ModelPicker } from "../layout/ModelPicker"
 import { filterSlashCommands, slashCommandQuery } from "./chatLogic"
+import {
+  attachmentFromPath,
+  mergeAttachments,
+  type AttachmentFile,
+  type PromptDelivery,
+} from "./chatExtras"
+
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error)
 
 export function Composer({ task }: { task: Task }) {
   const sendMessage = useVulcanStore((state) => state.sendMessage)
@@ -30,13 +42,19 @@ export function Composer({ task }: { task: Task }) {
   const actionError = useVulcanStore((state) => state.actionError)
   const actionStatus = useVulcanStore((state) => state.actionStatus)
   const clearActionStatus = useVulcanStore((state) => state.clearActionStatus)
+  const inboxCount = useVulcanStore((state) => state.inboxes[task.id]?.length ?? 0)
   const [value, setValue] = useState("")
   const [activeCommandIndex, setActiveCommandIndex] = useState(0)
   const [menuDismissed, setMenuDismissed] = useState(false)
+  const [attachments, setAttachments] = useState<AttachmentFile[]>([])
+  const [attachError, setAttachError] = useState<string | null>(null)
+  const [delivery, setDelivery] = useState<PromptDelivery>("steer")
   const ref = useRef<HTMLTextAreaElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const slashListId = useId()
   const running = task.status === "running"
   const showStop = running && value.trim().length === 0
+  const showDelivery = running || inboxCount > 0
   const askBefore = accessMode === "ask"
 
   const primaryAgents = useMemo(
@@ -60,16 +78,82 @@ export function Composer({ task }: { task: Task }) {
   }, [slashQuery])
 
   useEffect(() => {
+    if (!showDelivery) setDelivery("steer")
+  }, [showDelivery])
+
+  useEffect(() => {
     const element = ref.current
     if (!element) return
     element.style.height = "0px"
     element.style.height = `${Math.min(160, element.scrollHeight)}px`
   }, [value])
 
+  function addAttachmentsFromPaths(paths: string[]) {
+    if (paths.length === 0) return
+    const parsed: AttachmentFile[] = []
+    const failures: string[] = []
+    for (const path of paths) {
+      try {
+        parsed.push(attachmentFromPath(path))
+      } catch (error) {
+        failures.push(`${path}: ${errorMessage(error)}`)
+      }
+    }
+    if (parsed.length > 0) {
+      setAttachments((current) => mergeAttachments(current, parsed))
+    }
+    if (failures.length > 0) {
+      setAttachError(`Could not attach ${failures.join(", ")}`)
+    }
+  }
+
+  async function pickAttachments() {
+    setAttachError(null)
+    if (inTauri()) {
+      try {
+        const { open } = await import("@tauri-apps/plugin-dialog")
+        const selection = await open({ multiple: true, title: "Attach files" })
+        const paths = Array.isArray(selection)
+          ? selection
+          : typeof selection === "string"
+            ? [selection]
+            : []
+        addAttachmentsFromPaths(paths)
+      } catch (error) {
+        setAttachError(errorMessage(error))
+      }
+      return
+    }
+    fileInputRef.current?.click()
+  }
+
+  function handleBrowserFiles(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? [])
+    event.target.value = ""
+    addAttachmentsFromPaths(files.map((file) => file.name))
+  }
+
+  function removeAttachment(uri: string) {
+    setAttachments((current) => current.filter((item) => item.uri !== uri))
+  }
+
   function submit() {
     if (!value.trim()) return
-    sendMessage(task.id, value)
+    const files =
+      attachments.length > 0
+        ? attachments.map((item) => ({ uri: item.uri, name: item.name }))
+        : undefined
+    const options =
+      files || showDelivery
+        ? {
+            ...(files ? { files } : {}),
+            ...(showDelivery ? { delivery } : {}),
+          }
+        : undefined
+    sendMessage(task.id, value, options)
     setValue("")
+    setAttachments([])
+    setAttachError(null)
     setMenuDismissed(false)
     if (ref.current) ref.current.style.height = "0px"
   }
@@ -130,8 +214,8 @@ export function Composer({ task }: { task: Task }) {
   const statusText = actionError ?? actionStatus
 
   return (
-    <div className="sticky bottom-0 z-20 w-full shrink-0">
-      <div className="mx-auto w-full max-w-[1152px] px-4 pb-4 pt-2">
+    <div className="w-full shrink-0">
+      <div className="mx-auto w-full max-w-[1152px] px-4 pb-4 pt-1">
         {statusText ? (
           <div
             role={actionError ? "alert" : "status"}
@@ -165,6 +249,15 @@ export function Composer({ task }: { task: Task }) {
             submit()
           }}
         >
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            className="hidden"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={handleBrowserFiles}
+          />
           <div className="chat-composer-input-surface relative w-full">
             {slashOpen ? (
               <div
@@ -219,6 +312,52 @@ export function Composer({ task }: { task: Task }) {
                 "hover:border-input-border-hover focus-within:border-input-border-focused focus-within:bg-input-focused",
               )}
             >
+              {attachments.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5" aria-label="Attachments">
+                  {attachments.map((item) => (
+                    <span
+                      key={item.uri}
+                      className="inline-flex max-w-full items-center gap-1 rounded-lg border border-border bg-surface py-0.5 pl-2 pr-1 text-ui-xs text-foreground"
+                    >
+                      <Paperclip
+                        className="size-3 shrink-0 text-foreground-subtle"
+                        aria-hidden="true"
+                      />
+                      <span className="max-w-48 truncate" title={item.path}>
+                        {item.name}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Remove attachment ${item.name}`}
+                        title={`Remove ${item.name}`}
+                        onClick={() => removeAttachment(item.uri)}
+                        className="grid size-4 shrink-0 place-items-center rounded text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+                      >
+                        <X className="size-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+
+              {attachError ? (
+                <div
+                  role="alert"
+                  className="flex items-center gap-1.5 rounded-lg border border-destructive/25 bg-destructive-surface px-2 py-1 text-ui-xs text-destructive-surface-foreground"
+                >
+                  <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 break-words">{attachError}</span>
+                  <button
+                    type="button"
+                    aria-label="Dismiss attachment error"
+                    onClick={() => setAttachError(null)}
+                    className="grid size-4 shrink-0 place-items-center rounded text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+                  >
+                    <X className="size-3" aria-hidden="true" />
+                  </button>
+                </div>
+              ) : null}
+
               <textarea
                 ref={ref}
                 value={value}
@@ -238,7 +377,9 @@ export function Composer({ task }: { task: Task }) {
                 onKeyDown={handleKeyDown}
                 placeholder={
                   running
-                    ? "Keep typing to queue follow-up changes"
+                    ? delivery === "queue"
+                      ? "Keep typing to queue follow-up changes"
+                      : "Keep typing to steer the current run"
                     : "Ask for follow-up changes"
                 }
                 className="max-h-40 min-h-10 w-full resize-none overflow-y-auto bg-transparent text-ui-base leading-5 text-foreground outline-none placeholder:text-foreground-subtlest"
@@ -246,6 +387,17 @@ export function Composer({ task }: { task: Task }) {
 
               <div className="flex items-end gap-3">
                 <div className="flex min-w-0 flex-1 items-center gap-1">
+                  <Tooltip content="Attach files">
+                    <button
+                      type="button"
+                      aria-label="Attach files"
+                      onClick={() => void pickAttachments()}
+                      className="grid size-7 shrink-0 place-items-center rounded-lg text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+                    >
+                      <Paperclip className="size-4" aria-hidden="true" />
+                    </button>
+                  </Tooltip>
+
                   <DropdownMenu.Root>
                     <DropdownMenu.Trigger asChild>
                       <button
@@ -389,6 +541,45 @@ export function Composer({ task }: { task: Task }) {
                         </DropdownMenu.Content>
                       </DropdownMenu.Portal>
                     </DropdownMenu.Root>
+                  ) : null}
+
+                  {showDelivery ? (
+                    <div
+                      role="group"
+                      aria-label="Message delivery"
+                      className="flex h-7 shrink-0 items-center rounded-lg border border-border bg-surface p-0.5"
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={delivery === "steer"}
+                        onClick={() => setDelivery("steer")}
+                        title="Steer interrupts and redirects the current run"
+                        className={cn(
+                          "inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-ui-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused",
+                          delivery === "steer"
+                            ? "bg-surface-hover text-foreground"
+                            : "text-foreground-subtle hover:text-foreground",
+                        )}
+                      >
+                        <ArrowUp className="size-3" aria-hidden="true" />
+                        Steer
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={delivery === "queue"}
+                        onClick={() => setDelivery("queue")}
+                        title="Queue waits for the current run to finish"
+                        className={cn(
+                          "inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-ui-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused",
+                          delivery === "queue"
+                            ? "bg-surface-hover text-foreground"
+                            : "text-foreground-subtle hover:text-foreground",
+                        )}
+                      >
+                        <Clock className="size-3" aria-hidden="true" />
+                        Queue
+                      </button>
+                    </div>
                   ) : null}
                 </div>
 
