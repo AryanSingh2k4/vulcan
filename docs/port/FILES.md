@@ -1,6 +1,6 @@
-# Files — ZCode tree on OpenCode filesystem APIs
+# Files — workspace tree on OpenCode filesystem APIs
 
-Sources: `ZCode/packages/ui/src/workspace-file-tree/*`, `PreviewPane.tsx`,
+Sources: reference UI `packages/ui/src/workspace-file-tree/*`, `PreviewPane.tsx`,
 `components/ui/code-viewer.tsx`;
 `opencode/packages/protocol/src/groups/fs.ts`,
 `opencode/packages/server/src/handlers/fs.ts`.

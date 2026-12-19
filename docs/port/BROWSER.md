@@ -1,14 +1,14 @@
-# Browser — ZCode / OpenCode review and Vulcan implementation
+# Browser — OpenCode review and Vulcan implementation
 
-Sources: `ZCode/packages/ui/src/browser-use/*`,
-`ZCode/packages/ui/src/EmbeddedBrowserPaneParts.tsx`,
+Sources: reference UI `packages/ui/src/browser-use/*`,
+`packages/ui/src/EmbeddedBrowserPaneParts.tsx`,
 `opencode/packages/desktop/src/main/plugin/embeds.ts`,
 `opencode/packages/app/src/runtime/plugin/embed-geometry.ts`.
 
 ## How the references do it
 
-- **ZCode** renders an Electron `<webview>` guest inside the DOM
-  (`partition="persist:zcode-embedded-browser"`). Because the page is in the DOM
+- The reference UI renders an Electron `<webview>` guest inside the DOM
+  (`partition="persist:vulcan-embedded-browser"`). Because the page is in the DOM
   layer, app popovers and permission bubbles can paint above it. The main
   process attaches CDP for automation.
 - **OpenCode** creates a native `WebContentsView` and streams DOM-measured
@@ -18,7 +18,7 @@ Sources: `ZCode/packages/ui/src/browser-use/*`,
 
 ## Vulcan now
 
-`src/features/workbench/browser/BrowserPanel.tsx` implements the ZCode chrome:
+`src/features/workbench/browser/BrowserPanel.tsx` implements the reference browser chrome:
 
 - 48px toolbar: back, forward, reload (28px ghost buttons), pill address input
   (`h-8 rounded-full`), open-external.

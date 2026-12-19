@@ -137,7 +137,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Collapsing the sidebar no longer lets the floating top overlay (brand,
   back/forward, new task) cover the task header or the Needs-you header. Both
-  headers reserve the same 152px leading inset ZCode uses so the folder button,
+  headers reserve the same 152px leading inset as the rest of the workspace so the folder button,
   status dot, title, and filters stay clear of the overlay.
 
 ## [0.3.0] - 2026-12-13
@@ -149,8 +149,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   project, persists the choice in `engine/workspace.json`, and scopes sessions,
   files, terminal and file tools to it.
 - Native Windows title bar (`decorations: true`). The custom caption buttons and
-  drag regions are gone, and the native title bar follows the Zai Dark / Zai
-  Light selection.
+  drag regions are gone, and the native title bar follows the Vulcan Dark /
+  Vulcan Light selection.
 - Native embedded browser: a Tauri child webview (`src-tauri/src/browser.rs`)
   renders real pages that reject iframes. The browser preview keeps its
   sandboxed iframe fallback.
@@ -206,19 +206,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Full ZCode settings surface: grouped navigation for every section, settings
+- Full settings surface: grouped navigation for every section, settings
   search, working theme and UI font size controls, real model and subagent
   lists, usage metrics, and the shortcut table.
 - Files side-pane tool: a lazy 28px-row workspace tree backed by the engine's
   filesystem API, git decorations, search, changed-only mode, and a text/image
   viewer.
-- Browser side-pane tool with a ZCode-style address bar, history, and an
+- Browser side-pane tool with a compact address bar, history, and an
   embedded preview.
 - Real PTY terminal: xterm.js connected to the isolated engine's `/api/pty`
   socket, with resizing, copy/paste, theme tokens, and cleanup.
-- ZCode conversation rendering: grouped turns, user bubbles, markdown,
+- Conversation rendering: grouped turns, user bubbles, markdown,
   reasoning rows, flat tool calls, and approval cards.
-- ZCode workspace composition: 264px sidebar, 6px inset, 6px panel radius,
+- Workspace composition: 264px sidebar, 6px inset, 6px panel radius,
   floating top overlay, 48px header, 480px side pane, and window controls.
 - Vulcan symbol mark and generated application icons; the wordmark treatment
   is removed.
@@ -226,10 +226,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The token layer now matches Zai Dark / Zai Light exactly, including
+- The token layer now matches Vulcan Dark / Vulcan Light exactly, including
   `color-mix` derivations and the `text-ui-*` scale.
 - Typography uses the platform system stack instead of bundled webfonts.
-- The composer uses ZCode's 0.5px input shell, permission chip, and model menu.
+- The composer uses a 0.5px input shell, permission chip, and model menu.
 
 ### Fixed
 
@@ -257,4 +257,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Live OpenCode adapter: sessions, messages, streaming prompts, interrupts,
   permissions, models, agents, diffs, and PTY metadata.
 - SQLite persistence helpers and a unified-diff parser.
-- A first ZCode-inspired shell, sidebar, composer, and side-pane launcher.
+- A first workspace shell, sidebar, composer, and side-pane launcher.

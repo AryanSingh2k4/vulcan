@@ -6,7 +6,7 @@ import { activePlanStep, shouldShowInlinePlan } from "./chatLogic"
 
 /**
  * Compact inline plan card shown above the composer while the agent's plan
- * has unfinished steps. Mirrors ZCode's TodoPanel: collapsed shows the active
+ * has unfinished steps. Collapsed shows the active
  * step, expanded lists the remaining steps, and the card hides once all steps
  * are done (the side-pane Plan tab keeps showing the completed plan).
  */

@@ -1,6 +1,6 @@
-﻿# ZCode conversation rendering — replication spec (Tauri + React)
+﻿# Conversation rendering — replication spec (Tauri + React)
 
-Source of truth: `C:\Users\aryan\Desktop\Vulcan-reference\ZCode\packages\ui\src` (ZCode "v4" chat surface).
+Source of truth: reference UI `packages/ui/src` ("v4" chat surface).
 Everything below is transcribed from the shipping code, not from design intent. Class strings are Tailwind v4
 utilities copied verbatim; numbers in parentheses are the computed values at the default UI font size
 (`--ui-font-size: 14px`, `--spacing: 4px`, `1rem = 16px`).
@@ -149,7 +149,7 @@ Inner work list:
 - assistant work items container: `flex flex-col gap-1` (4px) — `v4/ConversationTurnGroup.tsx:311`
 - work segment (history wrapper): `history-message flex flex-col [&>*+*:not([data-slot='collapsible-content'])]:mt-5` (20px siblings)
 - assistant turn hover group: `group/assistant-turn flex w-full flex-col gap-5`
-- turn flow: `flex flex-col gap-5 [&>[data-zcode-chat-loading-slot]:not(:first-child)]:-mt-2`
+- turn flow: `flex flex-col gap-5 [&>[data-chat-loading-slot]:not(:first-child)]:-mt-2`
 - collapsed history content: `-mx-1 -mb-1 px-1 pb-1` with inner `pt-5`
 - pending steer rows: `flex flex-col gap-5 px-[var(--v4-message-inline-padding,8px)] pt-5`
 
@@ -817,7 +817,7 @@ running subagents, git, todos.
 
 ### 7.1 No caret
 
-There is **no text caret / blinking cursor** in ZCode's assistant stream. Streaming is expressed by
+There is **no text caret / blinking cursor** in the reference assistant stream. Streaming is expressed by
 (a) the "Working…" indicator and (b) a per-word opacity reveal of the real text.
 
 ### 7.2 Per-word reveal (`message.tsx:862-1035`, `styles.css:1193-1234`)
@@ -825,13 +825,13 @@ There is **no text caret / blinking cursor** in ZCode's assistant stream. Stream
 DOM text is complete from the first frame; only `opacity` animates. Each reveal unit is wrapped in a `<span>`:
 
 ```
-transition: opacity var(--zcode-reveal-duration, 300ms) var(--zcode-reveal-ease, ease-out)
-            var(--zcode-reveal-delay, 0ms);
-@starting-style { [data-zcode-reveal="new"] { opacity: 0 } }
+transition: opacity var(--reveal-duration, 300ms) var(--reveal-ease, ease-out)
+            var(--reveal-delay, 0ms);
+@starting-style { [data-reveal="new"] { opacity: 0 } }
 ```
 Units: words for Latin (Intl.Segmenter), **per character** for Han/Hiragana/Katakana. `pre`, `svg`, `math` are
 skipped (code blocks appear whole); inline `code` fades as one unit; `li::marker` fades via `color` transition
-(`--zcode-reveal-marker-delay`). Scheduling constants:
+(`--reveal-marker-delay`). Scheduling constants:
 
 | const | value | meaning |
 |---|---|---|
@@ -843,13 +843,13 @@ skipped (code blocks appear whole); inline `code` fades as one unit; `li::marker
 | `REVEAL_MIN_SPREAD_MS` | 15 | minimum spread per batch when catching up |
 | `REVEAL_PAUSE_MS` | 300 | gap that resets arrival-rate estimate |
 | `REVEAL_MAX_DELTA_CHARS` | 600 | larger delta ⇒ treat as remount/backfill, no animation |
-| `--zcode-reveal-duration` | 300ms ease-out | per-unit fade |
+| `--reveal-duration` | 300ms ease-out | per-unit fade |
 
 Reduced motion: transitions removed entirely.
 
 ### 7.3 "Working" indicator (`components/ai-elements/chat-loading.tsx`)
 
-Rendered in a slot at the end of the running turn: wrapper `min-h-5` (`data-zcode-chat-loading-slot`),
+Rendered in a slot at the end of the running turn: wrapper `min-h-5` (`data-chat-loading-slot`),
 then:
 
 ```
@@ -867,7 +867,7 @@ elapsed: font-mono text-ui-caption tabular-nums text-foreground-subtle
 - Label: `Working` (`chat.loading.working`).
 - Elapsed: `formatRunningWorkDuration` (mono, 12px) ticked every **1000ms**, seeded from
   `initialElapsedMs` (turn work duration).
-- Container gets `zcode-stream-text-in` enter animation (260ms, cubic-bezier(0.16,1,0.3,1)).
+- Container gets `stream-text-in` enter animation (260ms, cubic-bezier(0.16,1,0.3,1)).
 - API retry replaces it after the 3rd attempt (or immediately for config/network errors) with the retry status
   component (attempt `n/m`, delay).
 - Hidden while a permission/question card is open, and while "active work" (running tool group) is visible.
@@ -927,7 +927,7 @@ relative mb-10 flex w-full max-w-2xl flex-col items-center justify-center gap-6 
 - **Logo** (decorative, behind the greeting):
   `pointer-events-none absolute left-1/2 top-1/2 aspect-[5/4] w-[min(72vw,25rem)] -mt-10
    -translate-x-1/2 -translate-y-1/2 text-foreground-subtlest`
-  Light theme: inline SVG outline of the ZCode mark (`stroke="currentColor"`, 400x320 viewBox),
+  Light theme: inline SVG outline of the brand mark (`stroke="currentColor"`, 400x320 viewBox),
   `opacity-70`, vertical fade mask
   `linear-gradient(to_bottom, black 0%, transparent 70%, transparent 100%)`.
   Dark theme: `<img src="assets/Z.svg">` (`hidden dark:block`), no extra mask.
@@ -948,15 +948,15 @@ group: mx-auto flex w-max items-center gap-4
 Chip:
 ```
 Button variant="outline" size="lg"
-zcode-draft-prompt-waterfall h-8 min-w-0 justify-start gap-1.5 overflow-hidden rounded-lg px-3
+draft-prompt-waterfall h-8 min-w-0 justify-start gap-1.5 overflow-hidden rounded-lg px-3
 text-left text-ui-caption font-normal leading-4.5 text-foreground
---zcode-draft-prompt-waterfall-delay: index*65ms
+--draft-prompt-waterfall-delay: index*65ms
 icon: flex size-4 shrink-0 items-center justify-center text-foreground opacity-70
       group-hover/button:opacity-100
 text: min-w-0 max-w-64 truncate text-ui-base text-foreground opacity-70 group-hover/button:opacity-100
 ```
 32px tall, 8px radius, 12px horizontal padding, 6px gap, 65ms staggered waterfall entrance
-(`clip-path` + 12px translate, see `zcode-draft-prompt-waterfall` keyframes).
+(`clip-path` + 12px translate, see `draft-prompt-waterfall` keyframes).
 List layout (office mode): `w-full min-w-0 px-2 py-4`, header row
 `flex items-center justify-between gap-2 px-3 pb-2 text-ui-sm text-foreground-subtle`, rows
 `flex w-full items-center gap-3 rounded-xl p-3 text-left text-ui-base text-foreground hover:bg-hover`.
@@ -977,17 +977,17 @@ dock becomes `shrink-0`/`mt-3 shrink-0` instead of `sticky bottom-0 pb-4`; compo
 | `--ui-font-size` | 14px |
 | `--text-ui-xl / lg / base / caption / sm / xs / 2xs` | 18 / 16 / 14 / 13 / 12 / 10 / 9 px |
 | `--text-mobile-input-safe` | 16px (iOS) |
-| `--color-background` | light `neutral-50`, dark `neutral-900`, Zai `#f8f8f8` |
+| `--color-background` | light `neutral-50`, dark `neutral-900`, Vulcan Light `#f8f8f8` |
 | `--color-surface` | `neutral-950` 3% (light) / `white` 5% (dark) |
 | `--color-border` | `neutral-950` 10% (light) / `neutral-50` 10% (dark) |
 | `--color-foreground-subtle` | `neutral-700` 70% (light) / `neutral-200` 60% (dark) |
 | `--color-foreground-subtlest` | 40% / 30% |
 | `--color-hover` | `neutral-200` (light) / surface-hover (dark) |
-| `--color-brand` | sky-400 (light) / sky-500 (dark); Zai `#000000` |
+| `--color-brand` | sky-400 (light) / sky-500 (dark); Vulcan Light `#000000` |
 | `--color-resize-handle` | sky-500 (used by the running ring) |
 | `--color-markdown-inline-code` | `--color-tag` |
 | `--radius-*` | Tailwind: sm 4, md 6, lg 8, xl 12, 2xl 16, 3xl 24 px |
-| `--shadow-composer-soft` | `0 0 #0000` (no shadow by default); `.theme-zai-light` overrides to `0 1px 3px rgb(0 0 0 / 4%), 0 6px 18px rgb(0 0 0 / 4%)` |
+| `--shadow-composer-soft` | `0 0 #0000` (no shadow by default); Vulcan Light overrides to `0 1px 3px rgb(0 0 0 / 4%), 0 6px 18px rgb(0 0 0 / 4%)` |
 | fonts | sans = system UI stack; mono = platform mono + CJK fallbacks (Microsoft YaHei UI, PingFang SC, Noto Sans CJK SC) |
 
 ### 9.2 Class strings by element (copy/paste source)
@@ -1050,7 +1050,7 @@ draft logo           pointer-events-none absolute left-1/2 top-1/2 aspect-[5/4] 
                      -translate-x-1/2 -translate-y-1/2 text-foreground-subtlest
 draft greeting       relative z-10 w-full px-4 text-center font-medium text-foreground
                      text-[length:var(--v4-draft-greeting-font-size,30px)]/[1.2]
-suggestion chip      zcode-draft-prompt-waterfall h-8 min-w-0 justify-start gap-1.5 overflow-hidden rounded-lg
+suggestion chip      draft-prompt-waterfall h-8 min-w-0 justify-start gap-1.5 overflow-hidden rounded-lg
                      px-3 text-left text-ui-caption font-normal leading-4.5 text-foreground
 action buttons       flex items-center gap-1  (MessageAction = Button ghost size="icon-sm" => 24x24)
 send button          cursor-pointer gap-1 rounded-full bg-brand text-ui-base text-foreground-inverse

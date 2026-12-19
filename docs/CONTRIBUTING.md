@@ -52,12 +52,13 @@ Add a `CHANGELOG.md` entry for every user-visible change. Tag releases as
 
 ## Design source of truth
 
-The UI is a port of ZCode's design system:
+The UI follows Vulcan's design system:
 
-- `docs/port/*.md` — per-surface implementation specs extracted from ZCode.
-- `src/index.css` — Zai Dark / Zai Light tokens; never hard-code colours in
-  components.
+- `docs/port/*.md` — per-surface implementation specs for each workspace area.
+- `docs/UI_REFERENCE.md` — design reference notes and visual principles.
+- `src/index.css` — Vulcan Dark / Vulcan Light tokens; never hard-code colours
+  in components.
 - Use the `text-ui-*` scale for all interface typography. No raw `text-sm`,
   `text-xs`, or arbitrary pixel sizes.
 
-Attribution for ported ZCode material lives in `NOTICE.md`.
+Third-party attribution lives in `NOTICE.md`.

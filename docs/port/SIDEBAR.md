@@ -1,6 +1,6 @@
-# Sidebar — ZCode port
+# Sidebar — UI spec
 
-Sources: `ZCode/packages/ui/src/project-sidebar/*`, `WorkspaceSidebarFooter.tsx`,
+Sources: reference UI `packages/ui/src/project-sidebar/*`, `WorkspaceSidebarFooter.tsx`,
 `DesktopTopOverlay.tsx`.
 
 ## Structure

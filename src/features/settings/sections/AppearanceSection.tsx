@@ -84,7 +84,7 @@ export function AppearanceSection() {
       <SettingsGroupCard>
         <SettingsRow
           label="Theme mode"
-          description="System follows the operating system. Zai Dark and Zai Light pin a theme."
+          description="System follows the operating system. Vulcan Dark and Vulcan Light pin a theme."
           control={
             <SettingsSelect
               ariaLabel="Theme mode"
@@ -109,7 +109,7 @@ export function AppearanceSection() {
       </SettingsGroupCard>
       <p className="text-ui-sm leading-6 text-foreground-subtle">
         Interface text currently renders at {fontSize}px with the{" "}
-        {THEME_OPTIONS.find((option) => option.value === themeMode)?.label ?? "Zai Dark"} theme.
+        {THEME_OPTIONS.find((option) => option.value === themeMode)?.label ?? "Vulcan Dark"} theme.
       </p>
     </div>
   )

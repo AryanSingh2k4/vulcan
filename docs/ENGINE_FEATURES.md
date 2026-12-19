@@ -46,7 +46,7 @@ real and where it lives.
 
 ## Removed placeholder screens
 
-These ZCode surfaces have no engine endpoint and were removed from the
+These reference surfaces have no engine endpoint and were removed from the
 frontend instead of being shown as read-only placeholders:
 
 - Computer Use / desktop automation helper

@@ -3,7 +3,7 @@ import remarkGfm from "remark-gfm"
 import { cn } from "../../lib/utils"
 
 /**
- * Assistant markdown surface (ZCode MessageResponse typography).
+ * Assistant markdown surface typography.
  * Body copy is 14px / 24px; headings step up via the ui-* scale.
  */
 export function Markdown({ children }: { children: string }) {

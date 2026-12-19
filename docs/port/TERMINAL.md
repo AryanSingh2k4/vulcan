@@ -1,6 +1,6 @@
-# Terminal — ZCode UI on the OpenCode PTY
+# Terminal — UI on the OpenCode PTY
 
-Sources: `ZCode/packages/ui/src/terminal/*`,
+Sources: reference UI `packages/ui/src/terminal/*`,
 `app-shell/AnimatedTerminalPanel.tsx`, `Terminal.tsx`;
 `opencode/packages/protocol/src/groups/pty.ts`,
 `opencode/packages/server/src/handlers/pty.ts`.
@@ -14,7 +14,7 @@ Sources: `ZCode/packages/ui/src/terminal/*`,
 - Frame: 0.5px border, 6px radius, `bg-background`; 36px header with
   "Terminal", cwd, and a close button.
 - xterm: 13px, platform mono stack, cursor blink, scrollback 5000, colors read
-  from `--color-terminal-*` (Zai Dark values). Viewport scrollbar hidden.
+  from `--color-terminal-*` (Vulcan Dark values). Viewport scrollbar hidden.
 - Copy/paste: Ctrl/Cmd+C with selection writes the clipboard; Ctrl/Cmd+V reads
   it and pastes into the terminal.
 

@@ -5,7 +5,7 @@ import { reasoningPreview } from "./chatLogic"
 
 /**
  * Collapsible reasoning ("Thinking") block. Plain text with preserved newlines,
- * collapsed by default, matching ZCode's reasoning row. While the engine is
+ * collapsed by default, matching the compact reasoning row pattern. While the engine is
  * still streaming reasoning it shows a "Thinking" label, a spinner, and the
  * latest line as a compact preview.
  */

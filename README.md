@@ -15,10 +15,9 @@ Built with Tauri 2, React 19, TypeScript, Vite, and Tailwind CSS 4.
 - Opens any project folder with **Open workspace folder** (`Ctrl+O`), restarts
   the private engine there, remembers the choice, and shows the real git branch
   and dirty state.
-- Ports ZCode's workspace UI: a 264px sidebar rail, 6px panel geometry, the
-  floating top overlay, the 48px workspace header, the 480px side pane, the
-  composer, settings, and the conversation surface, under the native Windows
-  title bar.
+- Dense workspace UI: a 264px sidebar rail, 6px panel geometry, the floating
+  top overlay, the 48px workspace header, the 480px side pane, the composer,
+  settings, and the conversation surface, under the native Windows title bar.
 - Streams a real conversation surface: slash commands from the engine, primary
   agent switching, retry for failed runs, reasoning blocks, and the agent's todo
   plan inline and in the side-pane Plan/Tasks tabs.
@@ -98,17 +97,17 @@ wired into the UI are listed in `docs/ENGINE_FEATURES.md`.
 src/features/layout      workspace shell, sidebar, header, top overlay
 src/features/chat        conversation, composer, markdown, tool calls
 src/features/workbench   side pane, launcher, files, browser, terminal
-src/features/settings    ZCode settings surface
+src/features/settings    settings surface
 src/lib/engine           isolated OpenCode client and adapter
 src/lib/terminal         PTY transport
 src-tauri/src/engine.rs  private engine supervisor
-docs/port                per-surface ZCode port specs
+docs/port                per-surface UI specifications
 ```
 
 ## Conventions
 
 - Conventional Commits, Semantic Versioning (starting at `0.1.0`).
 - All interface typography uses the `text-ui-*` scale; colours come from the
-  Zai Dark / Zai Light tokens in `src/index.css`.
+  Vulcan Dark / Vulcan Light tokens in `src/index.css`.
 
 See `NOTICE.md` for third-party attribution.
