@@ -1,6 +1,6 @@
-# Settings — ZCode port
+# Settings — UI spec
 
-Sources: `ZCode/packages/ui/src/settings/settingsPageConfig.ts`,
+Sources: reference UI `packages/ui/src/settings/settingsPageConfig.ts`,
 `SettingsPageParts.tsx`, `SettingsHeaderBreadcrumb.tsx`,
 `SettingsResourceGroup*.tsx`, `AppearanceSection.tsx`.
 

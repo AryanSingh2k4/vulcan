@@ -43,7 +43,7 @@ export function shouldShowFailedBanner(
 
 /**
  * Inline plan cards hide once every step is done; the side-pane Plan tab still
- * shows the completed plan (matching ZCode's TodoPanel behavior).
+ * shows the completed plan.
  */
 export function shouldShowInlinePlan(steps: PlanStep[]): boolean {
   return steps.length > 0 && steps.some((step) => step.status !== "done")

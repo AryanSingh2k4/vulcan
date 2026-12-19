@@ -1,17 +1,17 @@
-export type ThemeMode = "system" | "zai-dark" | "zai-light"
+export type ThemeMode = "system" | "vulcan-dark" | "vulcan-light"
 export type ResolvedTheme = "dark" | "light"
 
 export const THEME_STORAGE_KEY = "vulcan:theme"
-export const DEFAULT_THEME_MODE: ThemeMode = "zai-dark"
+export const DEFAULT_THEME_MODE: ThemeMode = "vulcan-dark"
 
 export const THEME_OPTIONS: ReadonlyArray<{ value: ThemeMode; label: string }> = [
   { value: "system", label: "System" },
-  { value: "zai-dark", label: "Zai Dark" },
-  { value: "zai-light", label: "Zai Light" },
+  { value: "vulcan-dark", label: "Vulcan Dark" },
+  { value: "vulcan-light", label: "Vulcan Light" },
 ]
 
 export function isThemeMode(value: unknown): value is ThemeMode {
-  return value === "system" || value === "zai-dark" || value === "zai-light"
+  return value === "system" || value === "vulcan-dark" || value === "vulcan-light"
 }
 
 export function readStoredThemeMode(): ThemeMode {
@@ -24,8 +24,8 @@ export function readStoredThemeMode(): ThemeMode {
 }
 
 export function resolveThemeMode(mode: ThemeMode): ResolvedTheme {
-  if (mode === "zai-light") return "light"
-  if (mode === "zai-dark") return "dark"
+  if (mode === "vulcan-light") return "light"
+  if (mode === "vulcan-dark") return "dark"
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 }
 
@@ -49,7 +49,7 @@ export function applyThemeMode(mode: ThemeMode): void {
 
 /**
  * Keep the native Windows title bar in step with the in-app theme. Without
- * this, a dark Zai theme can sit under a light system title bar.
+ * this, a dark Vulcan theme can sit under a light system title bar.
  */
 function syncNativeWindowTheme(theme: ResolvedTheme): void {
   void import("../tauri")

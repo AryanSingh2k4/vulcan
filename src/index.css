@@ -2,16 +2,14 @@
 @import "tw-animate-css";
 
 /*
- * Vulcan design tokens — ported verbatim from ZCode's Zai Dark / Zai Light themes.
- * Source: ZCode packages/ui/src/styles.css (@theme, .dark, .theme-zai-light, .theme-zai-dark)
- * and packages/ui/src/app-shell/workspaceShellWindowChrome.ts.
+ * Vulcan design tokens — Vulcan Dark (default) and Vulcan Light.
  *
  * Rules: use semantic utilities only (bg-background, bg-panel, text-foreground-subtle,
  * text-ui-base, ...). Never hard-code a hex in a component.
  */
 
 @theme {
-  /* ZCode uses the platform UI font, not a bundled webfont. */
+  /* Vulcan uses the platform UI font, not a bundled webfont. */
   --font-sans:
     ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
     "Segoe UI Symbol", "Noto Color Emoji";
@@ -19,7 +17,7 @@
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
     "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", monospace;
 
-  /* ZCode UI type scale: every token follows the interface font size setting. */
+  /* Vulcan UI type scale: every token follows the interface font size setting. */
   --text-ui-settings-title: calc(var(--ui-font-size) + 10px);
   --text-ui-settings-title--line-height: calc(4 / 3);
   --text-ui-settings-title-lg: calc(var(--ui-font-size) + 16px);
@@ -32,7 +30,7 @@
   --text-ui-xs: calc(var(--ui-font-size) - 4px);
   --text-ui-2xs: calc(var(--ui-font-size) - 5px);
 
-  /* Radius ladder (ZCode DESIGN.md). */
+  /* Vulcan radius ladder. */
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
   --radius-lg: 0.5rem;
@@ -40,7 +38,7 @@
   --radius-2xl: 1rem;
   --radius-3xl: 1.5rem;
 
-  /* Zai Dark is Vulcan's default theme. */
+  /* Vulcan Dark is Vulcan's default theme. */
   --color-background: #161616;
   --color-background-win-alt: #2b2b2b;
   --color-background-alt: color-mix(in oklab, #2b2b2b 60%, transparent);
@@ -216,7 +214,7 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Zai Light                                                           */
+/* Vulcan Light                                                        */
 /* ------------------------------------------------------------------ */
 html[data-theme="light"] {
   color-scheme: light;
@@ -462,7 +460,7 @@ html[data-theme="dark"] {
     color: var(--color-foreground);
   }
 
-  /* ZCode owns focus styling at component level; no global outline. */
+  /* Components own focus styling; no global outline. */
   *:focus,
   *:focus-visible {
     outline: none !important;

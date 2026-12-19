@@ -1,9 +1,9 @@
-# ZCode Design Reference for Vulcan
+# Vulcan Design Reference
 
-Source: `C:\Users\aryan\Desktop\Vulcan-reference\ZCode` (read-only reference).
-Purpose: extract the parts of Z.ai ZCode that make a coding-agent desktop UI feel calm, dense, and operational, then translate them into concrete guidance for Vulcan's **Dark Forge** theme (charcoal + ember).
+Source: a read-only reference design study.
+Purpose: extract the parts of a coding-agent desktop UI that make it feel calm, dense, and operational, then translate them into concrete guidance for Vulcan's **Dark Forge** theme (charcoal + ember).
 
-Line references are to the ZCode repository at the paths shown. ZCode's `DESIGN.md` is the stated source of truth; numeric theme values live in `packages/ui/src/styles.css`, not in prose docs.
+Line references are to the reference codebase at the paths shown. Its `DESIGN.md` is the stated source of truth; numeric theme values live in `packages/ui/src/styles.css`, not in prose docs.
 
 ---
 
@@ -11,18 +11,18 @@ Line references are to the ZCode repository at the paths shown. ZCode's `DESIGN.
 
 - Product character: "calm, dense, operational rather than decorative"; long sessions, high information density, readable chat/tool output, keyboard-first, desktop/web parity (`DESIGN.md:26-46`).
 - Hard typography rule: all app UI uses the `text-ui-*` scale. Tailwind `text-sm`, `text-xs`, and arbitrary `text-[13px]` are design-system defects outside code/diff/terminal content (`DESIGN.md:12-24`).
-- Theme reality: two layers of tokens exist. The root `@theme` block is the neutral/sky fallback. `.theme-zai-light` and `.theme-zai-dark` are the shipped experiences. New UI should be validated against the Zai themes (`DESIGN.md:61-67`, `styles.css:256-968`).
+- Theme reality: two layers of tokens exist. The root `@theme` block is the neutral/sky fallback, and the shipped light and dark themes sit on top. New UI should be validated against Vulcan Dark and Vulcan Light (`DESIGN.md:61-67`, `styles.css:256-968`).
 - Visual signature: near-monochrome surfaces, 0.5px to 1px borders, very few shadows, 28-32px control rows, 12-16px panel padding, a single accent used sparingly, and monospace only for technical data.
 
 ---
 
 ## 1. Core color tokens (actual values)
 
-### 1.1 Shipped Zai Light / Zai Dark
+### 1.1 Shipped Light / Dark
 
-From `packages/ui/src/styles.css:638-802` (Zai Light) and `:804-968` (Zai Dark). Values are literal hex or rgba in the source unless marked otherwise.
+From `packages/ui/src/styles.css:638-802` (Light) and `:804-968` (Dark). Values are literal hex or rgba in the source unless marked otherwise.
 
-| Role | Token | Zai Light | Zai Dark |
+| Role | Token | Light | Dark |
 |---|---|---|---|
 | Page / app background | `--color-background` | `#f8f8f8` | `#161616` |
 | Alternate window background | `--color-background-win-alt` | `#ececee` | `#2b2b2b` |
@@ -49,7 +49,7 @@ From `packages/ui/src/styles.css:638-802` (Zai Light) and `:804-968` (Zai Dark).
 
 ### 1.2 Semantic state colors
 
-| Role | Token | Zai Light | Zai Dark |
+| Role | Token | Light | Dark |
 |---|---|---|---|
 | Success | `--color-success` | `#1e8a3e` | `#46bf72` |
 | Success surface | `--color-success-surface` | `#eaf7ee` | `rgba(70,191,114,0.16)` |
@@ -67,13 +67,13 @@ From `packages/ui/src/styles.css:638-802` (Zai Light) and `:804-968` (Zai Dark).
 Notes:
 - Diff colors are deliberately separate from success/destructive and must not be substituted (`DESIGN.md:150-152`, `:233-235`).
 - All waiting states use one green confirmation treatment: permission, `AskUserQuestion`, and `ExitPlanMode` (`DESIGN.md:156-163`).
-- `--color-warning` in Zai Dark is `#ff8a30`, an orange. ZCode already treats orange as a *semantic warning/attention* color, not as decoration.
+- `--color-warning` in Vulcan Dark is `#ff8a30`, an orange. The design treats orange as a *semantic warning/attention* color, not as decoration.
 
 ### 1.3 Terminal ANSI and fallback themes
 
 Terminal ANSI (`styles.css:685-700`, `:850-865`), light -> dark: red `#e03131`/`#ff5c5c`, green `#1e8a3e`/`#46bf72`, yellow `#e07b00`/`#ff8a30`, blue `#0b7fff`/`#4099ff`, magenta `#9e77ed`/`#7b5ce5`, cyan `#0aa7a7`/`#42c8c8`. Terminal background equals the page background in both themes; it is not a bolted-on black rectangle.
 
-Fallback non-Zai theme (`styles.css:282-458`, `:460-636`): light = `neutral-50` page, `neutral-100` sidebar/header/panel, white card/popover/input, `sky-400` brand, `sky-50` accent, 10% `neutral-950` border. Dark = `neutral-900` page, `neutral-950` sidebar/menu, `neutral-900` header/panel, `neutral-800` card/popover/input, `sky-500` brand, 50% `sky-950` accent. Zai then removes the hue entirely: brand is black in light, white in dark (`styles.css:645`, `:810`).
+Fallback non-branded theme (`styles.css:282-458`, `:460-636`): light = `neutral-50` page, `neutral-100` sidebar/header/panel, white card/popover/input, `sky-400` brand, `sky-50` accent, 10% `neutral-950` border. Dark = `neutral-900` page, `neutral-950` sidebar/menu, `neutral-900` header/panel, `neutral-800` card/popover/input, `sky-500` brand, 50% `sky-950` accent. The shipped themes then remove the hue entirely: brand is black in light, white in dark (`styles.css:645`, `:810`).
 
 ---
 
@@ -146,7 +146,7 @@ Actual code worth noting:
 
 ### 3.3 Elevation
 
-ZCode layers with background contrast and borders first, shadow last (`DESIGN.md:574-590`).
+The reference layers with background contrast and borders first, shadow last (`DESIGN.md:574-590`).
 
 | Level | Treatment |
 |---|---|
@@ -154,10 +154,10 @@ ZCode layers with background contrast and borders first, shadow last (`DESIGN.md
 | Workspace frame | `shadow-xs`, 0.5px border (`WorkspaceShellLayout.tsx:2647-2648`) |
 | Menus / popovers / dialogs | `shadow-md` (`DESIGN.md:582`, `components/ui/popover.tsx:30`) |
 | Toast / rare floating card | `shadow-lg` |
-| Composer | `--shadow-composer-soft`: `0 0 #0000` by default; Zai Light uses `0 1px 3px rgba(0,0,0,.04), 0 6px 18px rgba(0,0,0,.04)` (`styles.css:92`, `:639`) |
+| Composer | `--shadow-composer-soft`: `0 0 #0000` by default; Vulcan Light uses `0 1px 3px rgba(0,0,0,.04), 0 6px 18px rgba(0,0,0,.04)` (`styles.css:92`, `:639`) |
 | Composer status panel | `--shadow-status-panel: 0 4px 20px rgba(0,0,0,.08)` (`styles.css:93`) |
 
-**Anti-pattern:** border + shadow + gradient on the same surface. Most ZCode rows have none of the three; the composer has a border and a barely-there shadow; menus add shadow only because they float.
+**Anti-pattern:** border + shadow + gradient on the same surface. Most reference rows have none of the three; the composer has a border and a barely-there shadow; menus add shadow only because they float.
 
 ### 3.4 Sizing baselines
 
@@ -189,7 +189,7 @@ Desktop inset: 4px outer padding (`pr-1 pb-1`), 6px on Windows (`pr-1.5 pb-1.5`)
 
 Constants (`:148-164`):
 - Default width: `264px`; minimum: `264px`; maximum: `50%` of the shell.
-- Persisted at `localStorage["zcode:workspace-shell:sidebar-width-px"]`.
+- Persisted at `localStorage["vulcan:workspace-shell:sidebar-width-px"]`.
 - Keyboard resize step: `16px`.
 - Auto-collapse threshold for the sidebar: `360px`; Side Pane threshold: `480px`.
 - Width clamp: `max(264, min(requested, containerWidth * 0.5))` (`:198-208`).
@@ -264,7 +264,7 @@ The bubble is low-contrast: a 5% surface fill plus a normal border. It is not br
 - Hover: `border-input-border-hover`.
 - Focus: `focus-within:!border-input-border-focused focus-within:bg-input-focused`.
 - Drag-over: brand border plus `ring-1 ring-brand/30`, not a giant glow.
-- Zai themes set `input-border-focused` to `border-hover`, so focus is a quiet border change, not a blue halo (`styles.css:678`, `:843`).
+- Vulcan themes set `input-border-focused` to `border-hover`, so focus is a quiet border change, not a blue halo (`styles.css:678`, `:843`).
 
 Inside:
 - Editor, then a toolbar row: `flex items-end gap-3`, leading actions left, trailing actions right (`:454-470`).
@@ -290,7 +290,7 @@ A. Inline summary rows (`ToolCallBlocks/ToolLayout.tsx:305-357`):
 
 B. Generic `ai-elements` tool card (`ai-elements/tool.tsx:28-33`, `:88-111`):
 - `mb-4 w-full rounded-md border`, header `p-3`, content `p-4`, status badge `rounded-full text-ui-base`.
-- This is the fallback language, not the primary one. ZCode prefers the flat inline row.
+- This is the fallback language, not the primary one. The design prefers the flat inline row.
 
 Tool status vocabulary: Awaiting Approval, Responded, Running, Pending, Completed, Denied, Error (`ai-elements/tool.tsx:49-67`).
 
@@ -389,10 +389,10 @@ Queue rows: `flex flex-col gap-1 rounded-md px-3 py-1 text-ui-base hover:bg-mute
 
 ---
 
-## 7. Why ZCode feels calm, dense, and operational
+## 7. Why the reference feels calm, dense, and operational
 
 1. **One hierarchy axis: value, not hue.** Most of the UI is neutral. Text primary/secondary/tertiary does the work that other products do with colored badges and cards (`DESIGN.md:238-249`, `:320-322`). Accent appears on the send button, focus border, active selection, and live progress, not on every section.
-2. **Surfaces are quiet and few.** Background -> card/panel -> popover/menu is a deliberate ladder. Zai Dark uses `#161616`, `#202020`, `#2b2b2b`; each step is small (`styles.css:807-843`). Large soft shadows are rare (`DESIGN.md:574-590`).
+2. **Surfaces are quiet and few.** Background -> card/panel -> popover/menu is a deliberate ladder. Vulcan Dark uses `#161616`, `#202020`, `#2b2b2b`; each step is small (`styles.css:807-843`). Large soft shadows are rare (`DESIGN.md:574-590`).
 3. **Borders are hairlines.** 0.5px on frames and composer, 1px on cards/dialogs, 10% white/black. Borders describe edges; they do not decorate.
 4. **Density is consistent.** 28px controls, 32px task rows, 40px summary headers, 48px workspace header, 12/16px padding. The same rhythm repeats in sidebar, chat, terminal, and dialogs.
 5. **Chat is a document, not a feed of cards.** Assistant text is full-width; only user input gets a bubble; tool calls are inline rows; changes and plans are the only inline cards.
@@ -400,7 +400,7 @@ Queue rows: `flex flex-col gap-1 rounded-md px-3 py-1 text-ui-base hover:bg-mute
 7. **Motion explains state.** 150-300ms, mostly opacity/transform. Streaming reveal is 300ms ease-out; block entrance 260ms; turn navigator 180ms; indeterminate progress 1.2s. No springs, no bouncing, no parallax (`styles.css:1083-1122`, `:1187-1217`).
 8. **Operational continuity is designed in.** Drafts survive approval cards; terminal sessions survive workspace switches; task rows show running/unread/error at a glance; composer status capsules aggregate background work instead of spawning toasts.
 9. **Empty states are restrained.** A title, one sentence, and a composer. No illustration wall, no feature grid, no oversized hero in the working view.
-10. **Color is semantic.** Success/warning/destructive/diff each have a dedicated token. Orange means warning in Zai Dark; it is never used "because it looks nice" (`DESIGN.md:137-154`).
+10. **Color is semantic.** Success/warning/destructive/diff each have a dedicated token. Orange means warning in Vulcan Dark; it is never used "because it looks nice" (`DESIGN.md:137-154`).
 
 The overall effect: the interface recedes, the work stays legible for hours, and color only appears when something is actionable or changing.
 
@@ -428,7 +428,7 @@ Proposed Dark Forge starter values (hex is intentional; keep them in one theme b
 | Border hover | `rgba(236,231,223,0.16)` |
 | Selected | `rgba(255,122,24,0.10)` plus a 2px ember rail |
 
-Copy: ZCode's small surface steps and low-contrast borders. Avoid: pure `#000`, pure `#fff`, and large jumps between surfaces. Dark Forge should read as forged metal, not a void.
+Copy: the reference's small surface steps and low-contrast borders. Avoid: pure `#000`, pure `#fff`, and large jumps between surfaces. Dark Forge should read as forged metal, not a void.
 
 ### 2. Make ember a single semantic accent, not a theme wash
 
@@ -442,9 +442,9 @@ Proposed accent ramp:
 
 Use ember only for: send button, active task rail/dot, focus ring, running sweep, approve action, primary CTA. Keep warning amber (`#e8a33d`), destructive muted red (`#e5645a`), success sage (`#5fae7f`), so ember remains unambiguous.
 
-Avoid: ember page backgrounds, ember body text, ember diff lines, ember on every icon. ZCode's brand is monochrome (`#fff` in dark) and its warning is orange; that discipline is why its single accent reads as important.
+Avoid: ember page backgrounds, ember body text, ember diff lines, ember on every icon. The reference brand is monochrome (`#fff` in dark) and its warning is orange; that discipline is why its single accent reads as important.
 
-### 3. Keep ZCode's type scale and refuse display typography
+### 3. Keep the reference type scale and refuse display typography
 
 Copy the exact 14px base and 4-step scale: 18 / 16 / 14 / 13 / 12 / 10. Use `font-normal` for body, `font-medium` for labels and titles, `font-semibold` only for major headings. Mono for paths, commands, counts, and terminal.
 
@@ -460,25 +460,25 @@ Avoid: 44-48px list rows, 20px card padding everywhere, giant empty-state blocks
 
 Copy: `rounded-2xl` (16px), 1px border, `#1c1917` fill, 12px padding, 12px gap between editor and toolbar, focus border ember at ~45% with a 3px ember ring at ~15%. Draft width 672px, conversation width up to 1152px. Send button 28-32px circle in ember with near-black arrow.
 
-Avoid: permanent outer glow, animated gradient borders, glass blur over chat content, a composer that floats with a large drop shadow. ZCode's composer is quiet at rest and only changes border/background on focus (`ChatPromptEditor.tsx:423-429`).
+Avoid: permanent outer glow, animated gradient borders, glass blur over chat content, a composer that floats with a large drop shadow. The reference composer is quiet at rest and only changes border/background on focus (`ChatPromptEditor.tsx:423-429`).
 
 ### 6. Flatten tool calls; reserve cards for decisions
 
 Copy: one-line inline tool summary (16px icon, 8px gaps, kind label in secondary text, status right, chevron on hover), expanded content as plain indented blocks. Running state: ember sweep on the kind label plus a 64px thin progress bar. Completed: muted sage check. Approval: a docked `rounded-2xl` card with `p-3`, option rows `rounded-xl px-3 py-2`, ember approve button, ghost deny.
 
-Avoid: a bordered card per tool call, nested cards inside expanded output, rainbow status badges, modal permission dialogs that hide the conversation. ZCode's tool row has no chrome until you open it (`ToolLayout.tsx:305-357`).
+Avoid: a bordered card per tool call, nested cards inside expanded output, rainbow status badges, modal permission dialogs that hide the conversation. The reference tool row has no chrome until you open it (`ToolLayout.tsx:305-357`).
 
 ### 7. Keep diffs and terminal data-first; never ember-wash them
 
 Copy: 40px change-summary header with `+N` / `-N` right-aligned; muted sage `#5fae7f` for additions and muted red `#e5645a` for removals; terminal background `#0e0d0c` one step darker than the panel, 12-13px mono, 20-22px line height, thin scrollbar. ANSI palette warm-shifted but still distinguishable: red `#e06c62`, green `#6fbf8f`, yellow `#e0a34a`, blue `#6f9fd8`, magenta `#b58ad6`, cyan `#63bfc4`.
 
-Avoid: ember additions/removals, neon ANSI, card-in-card terminal chrome, a separate black terminal rectangle with a hard border. ZCode's terminal shares the page background and only the content is mono (`Terminal.tsx:279-282`).
+Avoid: ember additions/removals, neon ANSI, card-in-card terminal chrome, a separate black terminal rectangle with a hard border. The reference terminal shares the page background and only the content is mono (`Terminal.tsx:279-282`).
 
 ### 8. Make motion fast and texture almost invisible
 
 Copy: 120-180ms ease-out for hover/focus, 200-260ms for panel/dock transitions, 300ms ease-out for streaming text opacity, 1.2s for indeterminate progress. Animate opacity and transform only. Use `prefers-reduced-motion` fallbacks.
 
-For "forge" atmosphere, allow one soft radial ember glow (6-8% opacity, 400-600px) behind the welcome/empty state only. Keep it out of the conversation, tool output, diff, and terminal. Avoid grain overlays on working surfaces, parallax, logo shimmer, and perpetual animated gradients. ZCode's only recurring decorative motion is the streaming sweep, and it is tied to live work (`styles.css:1083-1104`, `:1187-1250`).
+For "forge" atmosphere, allow one soft radial ember glow (6-8% opacity, 400-600px) behind the welcome/empty state only. Keep it out of the conversation, tool output, diff, and terminal. Avoid grain overlays on working surfaces, parallax, logo shimmer, and perpetual animated gradients. The reference's only recurring decorative motion is the streaming sweep, and it is tied to live work (`styles.css:1083-1104`, `:1187-1250`).
 
 ---
 

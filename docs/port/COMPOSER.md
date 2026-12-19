@@ -1,6 +1,6 @@
-# Composer — ZCode port
+# Composer — UI spec
 
-Sources: `ZCode/packages/ui/src/prompt-editor/ChatPromptEditor.tsx`,
+Sources: reference UI `packages/ui/src/prompt-editor/ChatPromptEditor.tsx`,
 `v4/ConversationComposer.tsx`, `v4/composer/V4ComposerToolbar.tsx`,
 `chat-input-toolbar/ComposerModelMenu.tsx`, `ModelConfigSelect.tsx`.
 

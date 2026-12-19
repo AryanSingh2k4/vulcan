@@ -1,6 +1,6 @@
-# Workspace shell — ZCode port
+# Workspace shell — UI spec
 
-Sources: `ZCode/packages/ui/src/app-shell/WorkspaceShellLayout.tsx`,
+Sources: reference UI `packages/ui/src/app-shell/WorkspaceShellLayout.tsx`,
 `workspaceShellWindowChrome.ts`, `DesktopWindowFrame.tsx`,
 `DesktopTopOverlay.tsx`, `WorkspaceHeader.tsx`, `styles.css`.
 
