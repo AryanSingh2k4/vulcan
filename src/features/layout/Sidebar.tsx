@@ -1,4 +1,9 @@
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
 import {
+  Blocks,
+  CalendarClock,
+  Check,
+  ChevronDown,
   ChevronRight,
   CircleCheck,
   Clock3,
@@ -9,20 +14,34 @@ import {
   ListFilter,
   LoaderCircle,
   MessageCirclePlus,
-  Puzzle,
+  PanelLeftClose,
   Search,
-  Settings2,
-  Sparkles,
+  Settings,
   X,
 } from "lucide-react"
 import { useState } from "react"
+import { VulcanMark } from "../../components/brand/VulcanMark"
 import { Tooltip } from "../../components/ui/tooltip"
-import type { Task, TaskStatus, Workspace } from "../../lib/data/types"
+import type { Task, TaskStatus } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
-import { cn, timeAgo } from "../../lib/utils"
+import { cn } from "../../lib/utils"
 import { NewWorktreeDialog } from "./TaskDialogs"
 import { TaskActionsMenu } from "./TaskActionsMenu"
 import { openSettingsSection } from "./settingsLink"
+import {
+  compactTimeAgo,
+  filterSidebarTasks,
+  groupTasksByWorkspace,
+} from "./sidebarHelpers"
+
+const headerIconButton =
+  "grid size-6 shrink-0 place-items-center rounded-md text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused data-[state=open]:bg-hover data-[state=open]:text-foreground"
+
+const footerIconButton =
+  "grid size-8 shrink-0 place-items-center rounded-lg text-foreground transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+
+const menuItemClassName =
+  "flex min-h-8 cursor-default select-none items-center gap-2 rounded-md px-2 py-1.5 text-ui-base text-foreground outline-none data-[highlighted]:bg-menu-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
 
 function TaskIndicator({ status }: { status: TaskStatus }) {
   if (status === "running") {
@@ -59,8 +78,8 @@ function NavRow({
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "inline-flex h-8 w-full shrink-0 items-center justify-start gap-2 rounded-lg px-2.5 text-ui-base text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused",
-        active ? "bg-selected" : "hover:bg-hover",
+        "inline-flex h-8 w-full shrink-0 items-center justify-start gap-2 rounded-lg px-2.5 text-ui-base text-foreground transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused",
+        active && "bg-selected",
       )}
     >
       <span className="flex size-4 shrink-0 items-center justify-center">{icon}</span>
@@ -72,21 +91,35 @@ function NavRow({
 
 function ProjectRow({
   name,
+  path,
   branch,
   dirty,
   worktree,
+  hasUnread,
   collapsed,
   onToggle,
   children,
 }: {
   name: string
+  path: string
   branch?: string
   dirty?: boolean
   worktree?: boolean
+  hasUnread: boolean
   collapsed: boolean
   onToggle: () => void
   children: React.ReactNode
 }) {
+  const details = [
+    name,
+    worktree ? "worktree" : null,
+    branch ? `branch ${branch}` : null,
+    dirty ? "uncommitted changes" : null,
+    path || null,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+
   return (
     <section className="min-w-0">
       <div className="group/project mx-2 flex h-8 min-w-0 items-center gap-1 rounded-lg pr-1 hover:bg-surface-hover">
@@ -94,43 +127,26 @@ function ProjectRow({
           type="button"
           onClick={onToggle}
           aria-expanded={!collapsed}
-          title={`${name}${worktree ? " · worktree" : ""}${branch ? ` · ${branch}` : ""}`}
+          title={details}
           className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg pl-2.5 pr-1 text-left text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
         >
-          <span className="flex size-4 shrink-0 items-center justify-center">
+          <span className="flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
             {worktree ? (
-              <FolderGit2 className="size-4 text-icon-purple" aria-hidden="true" />
+              <FolderGit2 className="size-4 text-foreground-subtle" />
             ) : (
-              <Folder className="size-4 text-foreground-subtle" aria-hidden="true" />
+              <Folder className="size-4 text-foreground-subtle" />
             )}
           </span>
-          <span className="flex min-w-0 flex-1 items-center gap-2">
-            <span
-              className={cn(
-                "min-w-0 truncate text-ui-base",
-                worktree ? "text-foreground" : "text-foreground-subtle",
-              )}
-            >
-              {name}
-            </span>
-            {worktree ? (
-              <span className="shrink-0 rounded bg-tag px-1 py-0.5 text-ui-2xs font-medium leading-none text-foreground-subtle">
-                worktree
-              </span>
-            ) : null}
-            {branch ? (
-              <span className="max-w-24 truncate font-mono text-ui-sm text-foreground-subtlest">
-                {branch}
-              </span>
-            ) : null}
-            {dirty ? (
-              <span
-                aria-label="Uncommitted changes"
-                title="Uncommitted changes"
-                className="size-1.5 shrink-0 rounded-full bg-warning"
-              />
-            ) : null}
+          <span className="min-w-0 flex-1 truncate text-ui-base text-foreground-subtle">
+            {name}
           </span>
+          {collapsed && hasUnread ? (
+            <span
+              role="img"
+              aria-label="Has unread tasks"
+              className="size-1.5 shrink-0 rounded-full bg-icon-blue"
+            />
+          ) : null}
           <ChevronRight
             aria-hidden="true"
             className={cn(
@@ -140,7 +156,7 @@ function ProjectRow({
           />
         </button>
       </div>
-      {!collapsed ? <div className="px-2 pt-0.5">{children}</div> : null}
+      {!collapsed ? <div className="px-2 pt-1">{children}</div> : null}
     </section>
   )
 }
@@ -154,6 +170,7 @@ function TaskRow({
   active: boolean
   onSelect: () => void
 }) {
+  const age = compactTimeAgo(task.updatedAt)
   return (
     <div className="py-px">
       <div
@@ -171,8 +188,10 @@ function TaskRow({
           <span className="relative flex size-4 shrink-0 items-center justify-center">
             <TaskIndicator status={task.status} />
           </span>
-          <span className="min-w-0 flex-1 truncate text-ui-base text-foreground">{task.title}</span>
-          <span className="ml-auto flex shrink-0 items-center pl-2 transition-opacity group-hover/task:opacity-0 group-focus-within/task:opacity-0">
+          <span className="min-w-0 flex-1 truncate text-ui-base text-foreground">
+            {task.title}
+          </span>
+          <span className="ml-auto flex shrink-0 items-center pl-2 text-ui-sm text-foreground-subtle transition-opacity group-hover/task:opacity-0 group-focus-within/task:opacity-0">
             {task.unread ? (
               <span
                 aria-label="Unread"
@@ -180,9 +199,7 @@ function TaskRow({
                 className="size-[7px] shrink-0 rounded-full bg-icon-blue"
               />
             ) : (
-              <span className="shrink-0 text-ui-sm text-foreground-subtle">
-                {timeAgo(task.updatedAt)}
-              </span>
+              <span className="shrink-0 tabular-nums">{age}</span>
             )}
           </span>
         </button>
@@ -209,94 +226,49 @@ export function Sidebar() {
   const openTask = useVulcanStore((state) => state.openTask)
   const setView = useVulcanStore((state) => state.setView)
   const createTask = useVulcanStore((state) => state.createTask)
-  const openWorkspace = useVulcanStore((state) => state.openWorkspace)
-  const workspacePath = useVulcanStore((state) => state.workspacePath)
+  const toggleSidebar = useVulcanStore((state) => state.toggleSidebar)
   const actionStatus = useVulcanStore((state) => state.actionStatus)
   const actionError = useVulcanStore((state) => state.actionError)
   const clearActionStatus = useVulcanStore((state) => state.clearActionStatus)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const [projectsCollapsed, setProjectsCollapsed] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [attentionOnly, setAttentionOnly] = useState(false)
   const [newWorktreeOpen, setNewWorktreeOpen] = useState(false)
 
-  const needle = query.trim().toLowerCase()
-  const visibleTasks = tasks.filter((task) => {
-    if (attentionOnly && task.status !== "needs_approval" && task.status !== "needs_input") {
-      return false
-    }
-    if (!needle) return true
-    return `${task.title} ${task.agent} ${task.model}`.toLowerCase().includes(needle)
-  })
-
-  const workspaceIds = new Set(workspaces.map((workspace) => workspace.id))
-  const grouped: Array<{ workspace: Workspace; tasks: Task[] }> = []
-  for (const workspace of workspaces) {
-    const workspaceTasks = visibleTasks.filter((task) => task.workspaceId === workspace.id)
-    if (workspaceTasks.length > 0) grouped.push({ workspace, tasks: workspaceTasks })
-  }
-  // Tasks whose workspace row has not been hydrated yet still belong in the
-  // list; show them under a fallback group built from their directory.
-  const orphanGroups = new Map<string, { workspace: Workspace; tasks: Task[] }>()
-  for (const task of visibleTasks) {
-    if (workspaceIds.has(task.workspaceId)) continue
-    const existing = orphanGroups.get(task.workspaceId)
-    if (existing) {
-      existing.tasks.push(task)
-      continue
-    }
-    const folderName = (task.directory ?? "").split(/[\\/]/).filter(Boolean).pop()
-    orphanGroups.set(task.workspaceId, {
-      workspace: {
-        id: task.workspaceId,
-        name: folderName || "Workspace",
-        path: task.directory ?? "",
-        branch: "",
-        dirty: false,
-        worktree: task.worktree,
-      },
-      tasks: [task],
-    })
-  }
-  grouped.push(...orphanGroups.values())
-
-  const activeTask = tasks.find((task) => task.id === activeTaskId)
-  const activeWorkspace =
-    workspaces.find((workspace) => workspace.id === activeTask?.workspaceId) ??
-    workspaces.find((workspace) => workspace.path === workspacePath) ??
-    workspaces[0]
+  const visibleTasks = filterSidebarTasks(tasks, { query, attentionOnly })
+  const grouped = groupTasksByWorkspace(visibleTasks, workspaces)
   const notice = actionError ?? actionStatus
+  const hasFilter = query.trim().length > 0 || attentionOnly
 
   return (
     <aside className="flex h-full min-h-0 select-none flex-col overflow-hidden bg-sidebar">
       <div className="h-12 shrink-0" />
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <nav className="flex flex-col gap-1 px-2 py-3">
-          <div
-            role="group"
-            className="group inline-flex h-8 w-full shrink-0 cursor-pointer items-center justify-stretch gap-2 overflow-hidden rounded-lg px-2.5 hover:bg-surface-hover"
+        <nav aria-label="Primary" className="flex flex-col gap-1 px-2 py-3">
+          <button
+            type="button"
+            onClick={() => createTask("Untitled task")}
+            aria-label="New task"
+            title="New task · Ctrl+N"
+            className="inline-flex h-8 w-full shrink-0 items-center justify-start gap-2 rounded-lg px-2.5 text-ui-base text-foreground transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
           >
-            <button
-              type="button"
-              onClick={() => createTask("Untitled task")}
-              className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left text-ui-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
-            >
-              <MessageCirclePlus className="size-4 shrink-0" aria-hidden="true" />
-              <span className="truncate text-left">New task</span>
-            </button>
-            <span className="ml-auto shrink-0 text-ui-xs font-normal text-foreground-subtlest">
+            <MessageCirclePlus className="size-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate text-left">New task</span>
+            <span className="shrink-0 text-ui-xs font-normal text-foreground-subtlest">
               Ctrl+N
             </span>
-          </div>
+          </button>
 
           <NavRow
-            icon={<Sparkles className="size-4" aria-hidden="true" />}
+            icon={<CalendarClock className="size-4" aria-hidden="true" />}
             label="Automations"
             onClick={() => openSettingsSection("automations")}
           />
           <NavRow
-            icon={<Puzzle className="size-4" aria-hidden="true" />}
+            icon={<Blocks className="size-4" aria-hidden="true" />}
             label="Plugins"
             onClick={() => openSettingsSection("plugins")}
           />
@@ -320,16 +292,6 @@ export function Sidebar() {
             <span className="min-w-0 flex-1 truncate px-2.5 text-ui-base font-medium text-foreground-subtle">
               Task list
             </span>
-            <Tooltip content="New worktree">
-              <button
-                type="button"
-                aria-label="New worktree"
-                onClick={() => setNewWorktreeOpen(true)}
-                className="grid size-6 shrink-0 place-items-center rounded-md text-foreground-subtle hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
-              >
-                <GitBranchPlus className="size-3.5" aria-hidden="true" />
-              </button>
-            </Tooltip>
             <Tooltip content="Search tasks · Ctrl+K">
               <button
                 type="button"
@@ -340,27 +302,69 @@ export function Sidebar() {
                   if (searchOpen) setQuery("")
                 }}
                 className={cn(
-                  "grid size-6 shrink-0 place-items-center rounded-md text-foreground-subtle hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused",
+                  headerIconButton,
                   searchOpen && "bg-selected text-foreground",
                 )}
               >
                 <Search className="size-3.5" aria-hidden="true" />
               </button>
             </Tooltip>
-            <Tooltip content={attentionOnly ? "Show all tasks" : "Show tasks that need you"}>
-              <button
-                type="button"
-                aria-label={attentionOnly ? "Show all tasks" : "Show tasks that need you"}
-                aria-pressed={attentionOnly}
-                onClick={() => setAttentionOnly((value) => !value)}
-                className={cn(
-                  "grid size-6 shrink-0 place-items-center rounded-md text-foreground-subtle hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused",
-                  attentionOnly && "bg-selected text-foreground",
-                )}
-              >
-                <ListFilter className="size-3.5" aria-hidden="true" />
-              </button>
-            </Tooltip>
+            <DropdownMenu.Root modal={false}>
+              <Tooltip content="Filter tasks">
+                <DropdownMenu.Trigger asChild>
+                  <button
+                    type="button"
+                    aria-label={
+                      attentionOnly
+                        ? "Task list options, needs attention filter on"
+                        : "Task list options"
+                    }
+                    className={cn(
+                      headerIconButton,
+                      attentionOnly && "bg-selected text-foreground",
+                    )}
+                  >
+                    <ListFilter className="size-3.5" aria-hidden="true" />
+                  </button>
+                </DropdownMenu.Trigger>
+              </Tooltip>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="end"
+                  sideOffset={4}
+                  className="z-50 min-w-48 animate-vulcan-fade-in overflow-hidden rounded-lg border border-popover-border bg-menu p-1 text-foreground shadow-md [app-region:no-drag]"
+                >
+                  <DropdownMenu.Label className="px-2 py-1 text-ui-xs text-foreground-subtlest">
+                    Show
+                  </DropdownMenu.Label>
+                  <DropdownMenu.CheckboxItem
+                    checked={attentionOnly}
+                    onCheckedChange={(checked) => setAttentionOnly(checked === true)}
+                    className={cn(menuItemClassName, "pl-1.5")}
+                  >
+                    <Clock3
+                      className="size-3.5 shrink-0 text-foreground-subtle"
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex-1">Needs attention</span>
+                    <DropdownMenu.ItemIndicator className="ml-auto text-foreground">
+                      <Check className="size-3.5" aria-hidden="true" />
+                    </DropdownMenu.ItemIndicator>
+                  </DropdownMenu.CheckboxItem>
+                  <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                  <DropdownMenu.Item
+                    className={menuItemClassName}
+                    onSelect={() => setNewWorktreeOpen(true)}
+                  >
+                    <GitBranchPlus
+                      className="size-3.5 shrink-0 text-foreground-subtle"
+                      aria-hidden="true"
+                    />
+                    New worktree…
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
           </div>
 
           {searchOpen ? (
@@ -386,39 +390,69 @@ export function Sidebar() {
 
           <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
             <div className="flex flex-col gap-3 pb-3">
-              {grouped.map(({ workspace, tasks: workspaceTasks }) => (
-                <ProjectRow
-                  key={workspace.id}
-                  name={workspace.name}
-                  branch={workspace.branch}
-                  dirty={workspace.dirty}
-                  worktree={workspace.worktree}
-                  collapsed={Boolean(collapsed[workspace.id])}
-                  onToggle={() =>
-                    setCollapsed((current) => ({
-                      ...current,
-                      [workspace.id]: !current[workspace.id],
-                    }))
-                  }
-                >
-                  <div className="space-y-0.5">
-                    {workspaceTasks.map((task) => (
-                      <TaskRow
-                        key={task.id}
-                        task={task}
-                        active={view === "task" && task.id === activeTaskId}
-                        onSelect={() => openTask(task.id)}
+              <section aria-label="Projects" className="group/projects relative min-w-0">
+                <div className="ml-2 mr-1 flex h-7 min-w-0 items-center">
+                  <button
+                    type="button"
+                    aria-expanded={!projectsCollapsed}
+                    onClick={() => setProjectsCollapsed((value) => !value)}
+                    className="flex h-7 min-w-0 flex-1 items-center gap-1 rounded-md px-2.5 text-left text-ui-base font-medium text-foreground-subtlest outline-none transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-input-border-focused"
+                  >
+                    <span className="min-w-0 truncate">Projects</span>
+                    {projectsCollapsed ? (
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover/projects:opacity-100 group-focus-within/projects:opacity-100"
                       />
+                    ) : (
+                      <ChevronDown
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover/projects:opacity-100 group-focus-within/projects:opacity-100"
+                      />
+                    )}
+                  </button>
+                </div>
+
+                {!projectsCollapsed ? (
+                  <div className="grid grid-cols-1 gap-3">
+                    {grouped.map(({ workspace, tasks: workspaceTasks }) => (
+                      <ProjectRow
+                        key={workspace.id}
+                        name={workspace.name}
+                        path={workspace.path}
+                        branch={workspace.branch}
+                        dirty={workspace.dirty}
+                        worktree={workspace.worktree}
+                        hasUnread={workspaceTasks.some((task) => Boolean(task.unread))}
+                        collapsed={Boolean(collapsed[workspace.id])}
+                        onToggle={() =>
+                          setCollapsed((current) => ({
+                            ...current,
+                            [workspace.id]: !current[workspace.id],
+                          }))
+                        }
+                      >
+                        <div className="space-y-0.5">
+                          {workspaceTasks.map((task) => (
+                            <TaskRow
+                              key={task.id}
+                              task={task}
+                              active={view === "task" && task.id === activeTaskId}
+                              onSelect={() => openTask(task.id)}
+                            />
+                          ))}
+                        </div>
+                      </ProjectRow>
                     ))}
                   </div>
-                </ProjectRow>
-              ))}
+                ) : null}
+              </section>
 
-              {grouped.length === 0 && (
+              {grouped.length === 0 ? (
                 <div className="px-8.5 py-2 text-ui-base text-foreground-subtlest">
-                  {needle || attentionOnly ? "No matching tasks" : "No tasks yet"}
+                  {hasFilter ? "No matching tasks" : "No tasks yet"}
                 </div>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
@@ -451,37 +485,40 @@ export function Sidebar() {
         ) : null}
 
         <footer className="flex shrink-0 flex-col gap-2.5 px-4 pb-4 pr-3 pt-2">
-          <div className="flex min-w-0 gap-2">
-            <button
-              type="button"
-              onClick={() => void openWorkspace()}
-              title={activeWorkspace?.path ?? "Open a workspace folder"}
-              className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-l-2xl border-0 pl-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
-            >
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-8 min-w-0 flex-1 items-center gap-2 overflow-hidden">
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-background text-foreground ring-1 ring-border">
-                <Folder className="size-4 text-foreground-subtle" aria-hidden="true" />
+                <VulcanMark size="sm" />
               </span>
-              <span className="min-w-0 flex-1 overflow-hidden">
+              <span className="min-w-0 flex-1 overflow-hidden text-left">
                 <span className="block truncate text-ui-base font-semibold text-foreground">
-                  {activeWorkspace?.name ?? "No workspace"}
+                  Vulcan
                 </span>
                 <span className="block truncate text-ui-xs text-foreground-subtlest">
-                  {activeWorkspace?.path ?? "Click to open a folder"}
+                  Local workspace
                 </span>
               </span>
-            </button>
+            </div>
             <div className="flex shrink-0 items-center gap-1.5">
+              <Tooltip content="Hide sidebar · Ctrl+B">
+                <button
+                  type="button"
+                  aria-label="Hide sidebar"
+                  onClick={toggleSidebar}
+                  className={footerIconButton}
+                >
+                  <PanelLeftClose className="size-4" aria-hidden="true" />
+                </button>
+              </Tooltip>
               <Tooltip content="Settings">
                 <button
                   type="button"
                   aria-label="Settings"
+                  aria-current={view === "settings" ? "page" : undefined}
                   onClick={() => setView("settings")}
-                  className={cn(
-                    "grid size-8 place-items-center rounded-lg text-foreground transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused",
-                    view === "settings" && "bg-selected",
-                  )}
+                  className={cn(footerIconButton, view === "settings" && "bg-selected")}
                 >
-                  <Settings2 className="size-4" aria-hidden="true" />
+                  <Settings className="size-4" aria-hidden="true" />
                 </button>
               </Tooltip>
             </div>
