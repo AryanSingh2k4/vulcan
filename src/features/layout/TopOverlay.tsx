@@ -43,9 +43,9 @@ export function TopOverlay() {
         >
           <span
             aria-hidden="true"
-            className="flex size-5 items-center justify-center rounded bg-panel text-foreground ring-1 ring-border transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
+            className="flex size-6 items-center justify-center rounded-md bg-panel text-foreground ring-1 ring-border transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
           >
-            <VulcanMark size="sm" />
+            <VulcanMark size="sm" className="size-4" />
           </span>
           {sidebarOpen ? (
             <PanelLeftClose

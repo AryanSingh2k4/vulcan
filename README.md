@@ -14,14 +14,16 @@ Built with Tauri 2, React 19, TypeScript, Vite, and Tailwind CSS 4.
   diffs from that engine.
 - Chooses any project folder from the **new-chat screen**, restarts the private
   engine there, remembers the choice, and shows the real git branch and dirty
-  state. The sidebar footer stays a brand/settings row instead of a folder
-  picker.
-- Dense workspace UI: a 264px sidebar with primary nav, searchable task list,
-  project grouping and a compact footer, 6px panel geometry, the floating top
+  state. The sidebar footer is a profile row with the settings menu instead of a
+  folder picker.
+- Dense workspace UI: a 264px sidebar with a three-row primary nav (New task,
+  Automations, Needs you), searchable Task list header, Pinned section with
+  persisted pin/unpin, project grouping, and a compact footer with the OS user
+  name, sidebar toggle and settings; 6px panel geometry, the floating top
   overlay, the 48px workspace header, the 480px side pane, the composer,
   settings, and the conversation surface, under the native Windows title bar.
-  The brand mark uses a bright ember gradient aligned with the app palette and
-  generated Windows icons.
+  The brand mark uses the app's flat foreground/panel colours and regenerated
+  Windows icons.
 - Streams a real conversation surface: slash commands from the engine, primary
   agent switching, retry for failed runs, reasoning blocks, and the agent's todo
   plan inline and in the side-pane Plan/Tasks tabs.

@@ -5,6 +5,33 @@ All notable changes to Vulcan are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.1] - 2026-12-20
+
+### Fixed
+
+- **Logo restored to app colours.** The Vulcan mark is back to the flat
+  monochrome foreground colour on the app panel surface (`#f5f5f5` on
+  `#202020`) instead of the ember gradient; public SVGs and Windows application
+  icons were regenerated from the same icon.
+- **Sidebar matches the reference layout.** Primary nav is three rows (New task,
+  Automations, Needs you); Task list has Search and Filter only; pinned tasks
+  appear in a real Pinned section using the existing local `task_preferences`
+  store with Pin/Unpin in the task actions menu; Projects groups the remaining
+  tasks; the footer is the OS account initial and user name plus sidebar toggle
+  and settings gear — no folder or workspace selection.
+- Folder selection remains only on the new-chat screen and offline screen.
+
+### Changed
+
+- Website rebuilt from scratch as a clean, light, product-first site: paper
+  background, neutral ink, app blue accent, monochrome logo tile, real app
+  screenshots, a working scripted interactive demo, proper documentation with
+  sidebar/on-this-page navigation, download page with checksums, changelog,
+  about, privacy, terms and 404. Removed the dark/gold gradient look, particle
+  canvas, serif display type, bento grid, marquee and fake floating cards.
+- Website logo tile and accent now match the application's monochrome mark and
+  blue icon colour.
+
 ## [0.6.0] - 2026-12-20
 
 ### Added

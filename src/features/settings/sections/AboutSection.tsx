@@ -12,7 +12,7 @@ import {
   SettingsRow,
 } from "../SettingsControls"
 
-const FALLBACK_APP_VERSION = "0.6.0"
+const FALLBACK_APP_VERSION = "0.6.1"
 
 const OPENCODE_LINKS = [
   { label: "opencode.ai", url: "https://opencode.ai" },

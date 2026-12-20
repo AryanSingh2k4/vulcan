@@ -10,6 +10,20 @@ fn app_version() -> String {
   env!("CARGO_PKG_VERSION").to_string()
 }
 
+/// OS account name for the sidebar profile row.
+#[tauri::command]
+fn current_user_name() -> String {
+  let raw = std::env::var("USERNAME")
+    .or_else(|_| std::env::var("USER"))
+    .unwrap_or_else(|_| "User".to_string());
+  let trimmed = raw.trim();
+  if trimmed.is_empty() {
+    "User".to_string()
+  } else {
+    trimmed.to_string()
+  }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   let migrations = vec![Migration {
@@ -74,7 +88,8 @@ pub fn run() {
       browser::browser_set_bounds,
       browser::browser_hide,
       browser::browser_close,
-      app_version
+      app_version,
+      current_user_name
     ])
     .setup(|app| {
       if cfg!(debug_assertions) {

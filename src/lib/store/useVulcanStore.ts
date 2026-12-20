@@ -103,9 +103,11 @@ import {
   deleteReviewComment as deletePersistedReviewComment,
   dismissNeed as persistDismissedNeed,
   listDismissedNeedIds,
+  listPinnedTaskIds,
   listReviewComments,
   restoreNeed as restorePersistedNeed,
   saveReviewComment,
+  setTaskPinned,
 } from "../db/vulcan"
 import type { ReviewComment } from "../db/types"
 import { inTauri } from "../tauri"
@@ -229,6 +231,7 @@ interface VulcanState {
   agents: AgentChoice[]
   tasks: Task[]
   workspaces: Workspace[]
+  pinnedTaskIds: string[]
   needs: Need[]
   messages: Record<string, Message[]>
   plans: Record<string, PlanStep[]>
@@ -305,6 +308,7 @@ interface VulcanState {
   forkTask: (taskId: string) => Promise<void>
   archiveTask: (taskId: string) => Promise<void>
   deleteTask: (taskId: string) => Promise<void>
+  togglePinnedTask: (taskId: string) => Promise<void>
   compactTask: (taskId: string) => Promise<void>
   runCommand: (taskId: string, name: string, text: string) => Promise<void>
   createTask: (title: string, options?: { directory?: string; worktree?: boolean }) => void
@@ -1454,6 +1458,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
   agents: [],
   tasks: [],
   workspaces: [],
+  pinnedTaskIds: [],
   needs: [],
   messages: {},
   plans: {},
@@ -1706,6 +1711,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       const dismissed = await listDismissedNeedIds().catch(() => [])
       dismissedNeedIds.clear()
       for (const needId of dismissed) dismissedNeedIds.add(needId)
+      const pinnedTaskIds = await listPinnedTaskIds().catch(() => [])
 
       const info = await client.server.info().catch(() => null)
       const location = await client.location.get().catch(() => null)
@@ -1832,6 +1838,7 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       set({
         workspaces: Array.from(workspaceMap.values()),
         tasks,
+        pinnedTaskIds,
         messages: { [active.id]: messages },
         needs: [],
         plans: plan.length > 0 ? { [active.id]: plan } : {},
@@ -2280,6 +2287,17 @@ export const useVulcanStore = create<VulcanState>((set, get) => ({
       }
     }
     removeTaskLocally(taskId)
+  },
+
+  togglePinnedTask: async (taskId) => {
+    const state = get()
+    if (!state.tasks.some((item) => item.id === taskId)) return
+    const isPinned = state.pinnedTaskIds.includes(taskId)
+    const pinnedTaskIds = isPinned
+      ? state.pinnedTaskIds.filter((id) => id !== taskId)
+      : [...state.pinnedTaskIds, taskId]
+    set({ pinnedTaskIds })
+    await setTaskPinned(taskId, !isPinned).catch(() => undefined)
   },
 
   deleteTask: async (taskId) => {
@@ -3247,6 +3265,7 @@ function removeTaskLocally(taskId: string) {
     return {
       tasks,
       activeTaskId,
+      pinnedTaskIds: state.pinnedTaskIds.filter((id) => id !== taskId),
       needs: state.needs.filter((need) => need.taskId !== taskId),
       messages: Object.fromEntries(
         Object.entries(state.messages).filter(([key]) => key !== taskId),

@@ -6,6 +6,7 @@ import {
   GitFork,
   MoreHorizontal,
   Pencil,
+  Pin,
   Trash2,
   Upload,
 } from "lucide-react"
@@ -57,6 +58,7 @@ export function TaskActionsMenu({
 }) {
   const forkTask = useVulcanStore((state) => state.forkTask)
   const archiveTask = useVulcanStore((state) => state.archiveTask)
+  const pinned = useVulcanStore((state) => state.pinnedTaskIds.includes(task.id))
   const [dialog, setDialog] = useState<"rename" | "delete" | null>(null)
   const [importSelection, setImportSelection] = useState<{
     fileName: string
@@ -282,6 +284,16 @@ export function TaskActionsMenu({
             >
               <Pencil className="size-3.5 shrink-0 text-foreground-subtle" aria-hidden="true" />
               Rename
+            </DropdownMenu.Item>
+            <DropdownMenu.Item
+              className={itemClassName}
+              onSelect={() => void useVulcanStore.getState().togglePinnedTask(task.id)}
+            >
+              <Pin
+                className="size-3.5 shrink-0 -rotate-45 text-foreground-subtle"
+                aria-hidden="true"
+              />
+              {pinned ? "Unpin task" : "Pin task"}
             </DropdownMenu.Item>
             <DropdownMenu.Item
               className={itemClassName}

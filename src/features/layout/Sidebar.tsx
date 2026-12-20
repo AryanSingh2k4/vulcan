@@ -1,11 +1,11 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
 import {
-  Blocks,
-  CalendarClock,
+  AlarmClock,
   Check,
   ChevronDown,
   ChevronRight,
   CircleCheck,
+  CirclePlus,
   Clock3,
   Folder,
   FolderGit2,
@@ -13,15 +13,15 @@ import {
   Inbox,
   ListFilter,
   LoaderCircle,
-  MessageCirclePlus,
   PanelLeftClose,
+  Pin,
   Search,
   Settings,
   X,
 } from "lucide-react"
-import { useState } from "react"
-import { VulcanMark } from "../../components/brand/VulcanMark"
+import { useEffect, useState } from "react"
 import { Tooltip } from "../../components/ui/tooltip"
+import { invoke, inTauri } from "../../lib/tauri"
 import type { Task, TaskStatus } from "../../lib/data/types"
 import { useVulcanStore } from "../../lib/store/useVulcanStore"
 import { cn } from "../../lib/utils"
@@ -164,10 +164,12 @@ function ProjectRow({
 function TaskRow({
   task,
   active,
+  pinned = false,
   onSelect,
 }: {
   task: Task
   active: boolean
+  pinned?: boolean
   onSelect: () => void
 }) {
   const age = compactTimeAgo(task.updatedAt)
@@ -186,7 +188,14 @@ function TaskRow({
           className="flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg py-1 pl-2.5 pr-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
         >
           <span className="relative flex size-4 shrink-0 items-center justify-center">
-            <TaskIndicator status={task.status} />
+            {pinned ? (
+              <Pin
+                className="size-3.5 -rotate-45 text-foreground-subtle"
+                aria-hidden="true"
+              />
+            ) : (
+              <TaskIndicator status={task.status} />
+            )}
           </span>
           <span className="min-w-0 flex-1 truncate text-ui-base text-foreground">
             {task.title}
@@ -221,6 +230,7 @@ export function Sidebar() {
   const view = useVulcanStore((state) => state.view)
   const tasks = useVulcanStore((state) => state.tasks)
   const workspaces = useVulcanStore((state) => state.workspaces)
+  const pinnedTaskIds = useVulcanStore((state) => state.pinnedTaskIds)
   const needs = useVulcanStore((state) => state.needs)
   const activeTaskId = useVulcanStore((state) => state.activeTaskId)
   const openTask = useVulcanStore((state) => state.openTask)
@@ -236,9 +246,30 @@ export function Sidebar() {
   const [query, setQuery] = useState("")
   const [attentionOnly, setAttentionOnly] = useState(false)
   const [newWorktreeOpen, setNewWorktreeOpen] = useState(false)
+  const [userName, setUserName] = useState("User")
+
+  useEffect(() => {
+    if (!inTauri()) {
+      setUserName("You")
+      return
+    }
+    let cancelled = false
+    void invoke<string>("current_user_name")
+      .then((value) => {
+        if (!cancelled && typeof value === "string" && value.trim()) {
+          setUserName(value.trim())
+        }
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const visibleTasks = filterSidebarTasks(tasks, { query, attentionOnly })
-  const grouped = groupTasksByWorkspace(visibleTasks, workspaces)
+  const pinnedTasks = visibleTasks.filter((task) => pinnedTaskIds.includes(task.id))
+  const unpinnedTasks = visibleTasks.filter((task) => !pinnedTaskIds.includes(task.id))
+  const grouped = groupTasksByWorkspace(unpinnedTasks, workspaces)
   const notice = actionError ?? actionStatus
   const hasFilter = query.trim().length > 0 || attentionOnly
 
@@ -255,7 +286,7 @@ export function Sidebar() {
             title="New task · Ctrl+N"
             className="inline-flex h-8 w-full shrink-0 items-center justify-start gap-2 rounded-lg px-2.5 text-ui-base text-foreground transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
           >
-            <MessageCirclePlus className="size-4 shrink-0" aria-hidden="true" />
+            <CirclePlus className="size-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate text-left">New task</span>
             <span className="shrink-0 text-ui-xs font-normal text-foreground-subtlest">
               Ctrl+N
@@ -263,14 +294,9 @@ export function Sidebar() {
           </button>
 
           <NavRow
-            icon={<CalendarClock className="size-4" aria-hidden="true" />}
+            icon={<AlarmClock className="size-4" aria-hidden="true" />}
             label="Automations"
             onClick={() => openSettingsSection("automations")}
-          />
-          <NavRow
-            icon={<Blocks className="size-4" aria-hidden="true" />}
-            label="Plugins"
-            onClick={() => openSettingsSection("plugins")}
           />
           <NavRow
             icon={<Inbox className="size-4" aria-hidden="true" />}
@@ -292,7 +318,7 @@ export function Sidebar() {
             <span className="min-w-0 flex-1 truncate px-2.5 text-ui-base font-medium text-foreground-subtle">
               Task list
             </span>
-            <Tooltip content="Search tasks · Ctrl+K">
+            <Tooltip content="Search tasks">
               <button
                 type="button"
                 aria-label="Search tasks"
@@ -390,6 +416,27 @@ export function Sidebar() {
 
           <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
             <div className="flex flex-col gap-3 pb-3">
+              {pinnedTasks.length > 0 ? (
+                <section aria-label="Pinned" className="min-w-0">
+                  <div className="ml-2 mr-1 flex h-7 min-w-0 items-center px-2.5 text-ui-base font-medium text-foreground-subtlest">
+                    Pinned
+                  </div>
+                  <div className="px-2 pt-0.5">
+                    <div className="space-y-0.5">
+                      {pinnedTasks.map((task) => (
+                        <TaskRow
+                          key={task.id}
+                          task={task}
+                          pinned
+                          active={view === "task" && task.id === activeTaskId}
+                          onSelect={() => openTask(task.id)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              ) : null}
+
               <section aria-label="Projects" className="group/projects relative min-w-0">
                 <div className="ml-2 mr-1 flex h-7 min-w-0 items-center">
                   <button
@@ -448,7 +495,7 @@ export function Sidebar() {
                 ) : null}
               </section>
 
-              {grouped.length === 0 ? (
+              {grouped.length === 0 && pinnedTasks.length === 0 ? (
                 <div className="px-8.5 py-2 text-ui-base text-foreground-subtlest">
                   {hasFilter ? "No matching tasks" : "No tasks yet"}
                 </div>
@@ -487,16 +534,14 @@ export function Sidebar() {
         <footer className="flex shrink-0 flex-col gap-2.5 px-4 pb-4 pr-3 pt-2">
           <div className="flex min-w-0 items-center gap-2">
             <div className="flex h-8 min-w-0 flex-1 items-center gap-2 overflow-hidden">
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-background text-foreground ring-1 ring-border">
-                <VulcanMark size="sm" />
+              <span
+                aria-hidden="true"
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-success text-ui-sm font-semibold text-background"
+              >
+                {userName.slice(0, 1).toUpperCase()}
               </span>
-              <span className="min-w-0 flex-1 overflow-hidden text-left">
-                <span className="block truncate text-ui-base font-semibold text-foreground">
-                  Vulcan
-                </span>
-                <span className="block truncate text-ui-xs text-foreground-subtlest">
-                  Local workspace
-                </span>
+              <span className="min-w-0 flex-1 truncate text-left text-ui-base font-semibold text-foreground">
+                {userName}
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">

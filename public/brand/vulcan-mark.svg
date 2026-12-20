@@ -1,17 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Vulcan">
   <title>Vulcan</title>
-  <defs>
-    <linearGradient id="vulcan-ember" x1="100" y1="36" x2="100" y2="184" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ff8a30"/>
-      <stop offset="0.48" stop-color="#ffb45c"/>
-      <stop offset="1" stop-color="#fff1d6"/>
-    </linearGradient>
-    <filter id="vulcan-glow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#ff8a30" flood-opacity="0.45"/>
-    </filter>
-  </defs>
-  <g filter="url(#vulcan-glow)">
-    <path fill="url(#vulcan-ember)" d="M18 36H62L97 126V184ZM182 36H138L103 126V184Z"/>
-    <path fill="#fff7ea" stroke="#ffb45c" stroke-opacity="0.45" stroke-width="2" d="M100 14C103 46 109 60 122 68C108 76 103 90 100 116C97 90 92 76 78 68C91 60 97 46 100 14Z"/>
-  </g>
+  <path fill="#f5f5f5" d="M18 36H62L97 126V184ZM182 36H138L103 126V184Z"/>
+  <path fill="#f5f5f5" d="M100 14C103 46 109 60 122 68C108 76 103 90 100 116C97 90 92 76 78 68C91 60 97 46 100 14Z"/>
 </svg>
