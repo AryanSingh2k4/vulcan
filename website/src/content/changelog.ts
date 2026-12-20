@@ -11,10 +11,24 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.6.1",
+    date: "December 20, 2026",
+    title: "App-colour logo, reference sidebar and a fresh website",
+    latest: true,
+    fixed: [
+      "Logo restored to the flat monochrome app foreground mark on the app panel surface, with regenerated Windows icons and brand SVGs.",
+      "Sidebar matches the reference layout: three primary nav rows, two-icon Task list header, real Pinned section with local pin/unpin, Projects grouping, and an OS-user profile footer with sidebar toggle and settings.",
+      "Folder selection stays only on the new-chat screen; the sidebar footer has no folder or workspace selector.",
+    ],
+    changed: [
+      "Website rebuilt from scratch as a clean, light, product-first site with real app screenshots, a working interactive demo, full docs, download page with checksums, changelog, about, privacy, terms and 404.",
+      "Website brand tile and accent now match the application's monochrome mark and blue icon colour.",
+    ],
+  },
+  {
     version: "0.6.0",
     date: "December 20, 2026",
     title: "Brand refresh, sidebar polish and a new home",
-    latest: true,
     added: [
       "Multi-page website with landing, documentation, download, changelog, about, privacy and terms pages plus a scripted interactive demo.",
       "About settings section that clearly credits OpenCode as the base engine, with versions, privacy posture and third-party credits.",
@@ -22,9 +36,8 @@ export const RELEASES: ReleaseNote[] = [
       "Command palette now covers every settings section including About, plus Toggle sidebar and Toggle terminal, with fake shortcut hints removed.",
     ],
     changed: [
-      "Brighter ember-gradient Vulcan mark aligned with the app palette; public SVGs, favicon and Windows app icons regenerated.",
       "Theme names are now Vulcan Dark / Vulcan Light, with legacy stored values falling back to dark.",
-      "Sidebar redesign matching the reference geometry: brand-tile top row, primary nav rows, two-icon Task list header, collapsible Projects grouping, compact task ages and a footer with identity, sidebar toggle and settings.",
+      "Sidebar restructured around reference geometry: brand-tile top row, two-icon Task list header, collapsible Projects grouping, compact task ages and a compact footer.",
       "Base-engine name scrubbed from visible UI copy, errors, provider/model labels, integration names and bundle metadata — only About names OpenCode.",
       "Removed disabled Language and read-only zoom rows from General settings and cleaned up Project Management.",
     ],
@@ -52,12 +65,8 @@ export const RELEASES: ReleaseNote[] = [
       "Launcher and command palette link to the new Providers, Permissions, Web search, Secrets and Jobs surfaces.",
       "Git branch state refreshes for every known workspace and task directory after branch actions.",
     ],
-    removed: [
-      "Removed all placeholder settings pages that had no engine endpoint instead of leaving fake controls.",
-    ],
-    fixed: [
-      "Permission replies now resolve the engine request id and update approval cards in the transcript.",
-    ],
+    removed: ["Removed all placeholder settings pages that had no engine endpoint instead of leaving fake controls."],
+    fixed: ["Permission replies now resolve the engine request id and update approval cards in the transcript."],
   },
   {
     version: "0.4.0",
@@ -84,9 +93,7 @@ export const RELEASES: ReleaseNote[] = [
   {
     version: "0.3.1",
     date: "December 14, 2026",
-    fixed: [
-      "Collapsing the sidebar no longer lets the floating top overlay cover task or Needs-you headers.",
-    ],
+    fixed: ["Collapsing the sidebar no longer lets the floating top overlay cover task or Needs-you headers."],
   },
   {
     version: "0.3.0",

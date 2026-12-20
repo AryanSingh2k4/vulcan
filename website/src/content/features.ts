@@ -1,82 +1,84 @@
+export type FeatureTone = "accent" | "blue" | "mint" | "violet" | "amber"
+
 export interface FeatureDefinition {
-  id:
-    | "review"
-    | "needs"
-    | "worktrees"
+  id: string
+  icon:
+    | "inbox"
+    | "worktree"
     | "jobs"
     | "context"
-    | "providers"
-    | "branches"
-    | "tools"
-  kicker: string
+    | "terminal"
+    | "branch"
+    | "shield"
+    | "plug"
+    | "blocks"
   title: string
   copy: string
-  className: string
+  tone: FeatureTone
 }
 
 export const FEATURES: FeatureDefinition[] = [
   {
-    id: "review",
-    kicker: "01 — Review loop",
-    title: "See every line before it ships.",
-    copy:
-      "Working-tree diffs, click-a-line review comments, per-file revert, file-selective commits and history. The agent edits; you keep the pen on what lands.",
-    className: "lg:col-span-3 lg:row-span-2",
-  },
-  {
     id: "needs",
-    kicker: "02 — Needs you",
-    title: "A queue for the moments that matter.",
-    copy:
-      "Risky tools wait for Approval once, Always allow, or Deny. Failed runs arrive with the real error and a retry. Agent questions render as typed forms.",
-    className: "lg:col-span-3",
-  },
-  {
-    id: "context",
-    kicker: "03 — Context",
-    title: "Know how full the window is.",
-    copy:
-      "A live meter shows the engine's context estimate against the model window, breaks down what's inside, and compacts in one click.",
-    className: "lg:col-span-3",
+    icon: "inbox",
+    tone: "accent",
+    title: "Needs you queue",
+    copy: "Risky tools wait for Allow once, Always allow or Deny. Failed runs arrive with the real error and a retry; agent questions render as typed forms.",
   },
   {
     id: "worktrees",
-    kicker: "04 — Parallel work",
-    title: "Worktrees without the ceremony.",
-    copy:
-      "Spin up an isolated git worktree task from the sidebar, run it on its own branch, and jump between tasks with branch and dirty state kept honest.",
-    className: "lg:col-span-2",
+    icon: "worktree",
+    tone: "blue",
+    title: "Parallel worktrees",
+    copy: "Create a managed git worktree task from the task list, run it on its own branch, and jump between tasks with branch and dirty state kept honest.",
   },
   {
     id: "jobs",
-    kicker: "05 — Background jobs",
-    title: "Long work stays visible.",
-    copy:
-      "Shell commands, subagents and media jobs stream into one Jobs tab. Read live shell output, cancel a run, or open the child session.",
-    className: "lg:col-span-2",
+    icon: "jobs",
+    tone: "violet",
+    title: "Background jobs",
+    copy: "Shell commands, subagents and media jobs live in one Jobs tab with live output, cancel, and one click to open the child session.",
   },
   {
-    id: "providers",
-    kicker: "06 — Control plane",
-    title: "Providers, permissions, secrets.",
-    copy:
-      "Connect providers and integrations, save permission rules, write-only environment secrets, and test web search — all from one settings surface.",
-    className: "lg:col-span-2",
+    id: "context",
+    icon: "context",
+    tone: "mint",
+    title: "Context and inbox",
+    copy: "A live context meter shows what is filling the model window and compacts in one click. Queued follow-ups can be steered or cancelled.",
   },
   {
-    id: "branches",
-    kicker: "07 — Git & transfer",
-    title: "Switch branches. Move sessions. Export receipts.",
-    copy:
-      "A real branch switcher with base refs and create-branch actions. Move a task to another folder or export and import sessions as portable JSON.",
-    className: "lg:col-span-3",
+    id: "terminal",
+    icon: "terminal",
+    tone: "amber",
+    title: "Files, terminal, browser",
+    copy: "A real PTY terminal with keep-alive tabs, a workspace tree with edit and save, and an embedded browser — all beside the conversation.",
   },
   {
-    id: "tools",
-    kicker: "08 — Side pane",
-    title: "The whole workbench, one pane.",
-    copy:
-      "Files with edit-and-save, a real PTY terminal, an embedded browser, plan and tasks. Everything opens beside the conversation instead of burying it.",
-    className: "lg:col-span-3",
+    id: "branch",
+    icon: "branch",
+    tone: "blue",
+    title: "Branches and session transfer",
+    copy: "Switch or create git branches, or initialize a repo from the header. Export and import sessions as JSON and move tasks between folders.",
+  },
+  {
+    id: "shield",
+    icon: "shield",
+    tone: "accent",
+    title: "Permissions and secrets",
+    copy: "Review saved permission rules, answer pending requests across tasks, and store write-only environment secrets in global or project scope.",
+  },
+  {
+    id: "plug",
+    icon: "plug",
+    tone: "violet",
+    title: "Providers and automations",
+    copy: "Connect providers and integrations, manage credentials, run web-search tests, and schedule prompts or shell commands on the engine.",
+  },
+  {
+    id: "blocks",
+    icon: "blocks",
+    tone: "mint",
+    title: "MCP, skills, plugins, commands",
+    copy: "Everything the engine can load is visible and editable: MCP servers, skills with previews, slash commands, and plugin updates.",
   },
 ]

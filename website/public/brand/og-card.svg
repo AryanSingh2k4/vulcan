@@ -1,40 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <defs>
-    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(930 110) rotate(135) scale(640 460)">
-      <stop offset="0" stop-color="#FF8A30" stop-opacity="0.38"/>
-      <stop offset="0.5" stop-color="#FF8A30" stop-opacity="0.1"/>
-      <stop offset="1" stop-color="#FF8A30" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#0D0B09"/>
-      <stop offset="1" stop-color="#14110E"/>
-    </linearGradient>
-    <linearGradient id="ember" x1="80" y1="80" x2="200" y2="220" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFE9C7"/>
-      <stop offset="0.4" stop-color="#FFB45C"/>
-      <stop offset="1" stop-color="#FF8A30"/>
-    </linearGradient>
-  </defs>
-  <rect width="1200" height="630" fill="url(#bg)"/>
-  <rect width="1200" height="630" fill="url(#glow)"/>
-  <g opacity="0.35" stroke="#FFE9C7" stroke-opacity="0.08">
-    <path d="M0 160H1200M0 320H1200M0 480H1200"/>
-    <path d="M160 0V630M400 0V630M800 0V630M1040 0V630"/>
-  </g>
+  <rect width="1200" height="630" fill="#f4f3ef"/>
+  <rect x="0" y="0" width="1200" height="8" fill="#1f6feb"/>
   <g transform="translate(76 76)">
-    <rect width="88" height="88" rx="22" fill="#17120E" stroke="#FFB45C" stroke-opacity="0.4" stroke-width="2"/>
-    <g transform="translate(14 14) scale(0.3)">
-      <path fill="url(#ember)" d="M18 36H62L97 126V184ZM182 36H138L103 126V184Z"/>
-      <path fill="#FFE9C7" d="M100 14C103 46 109 60 122 68C108 76 103 90 100 116C97 90 92 76 78 68C91 60 97 46 100 14Z"/>
+    <rect width="88" height="88" rx="22" fill="#1f6feb"/>
+    <g transform="translate(14 14) scale(0.3)" fill="#fff7f2">
+      <path d="M18 36H62L97 126V184ZM182 36H138L103 126V184Z"/>
+      <path d="M100 14C103 46 109 60 122 68C108 76 103 90 100 116C97 90 92 76 78 68C91 60 97 46 100 14Z"/>
     </g>
-    <text x="112" y="56" fill="#F4EFE7" font-family="Space Grotesk, Inter, sans-serif" font-size="34" font-weight="600" letter-spacing="-0.02em">Vulcan</text>
+    <text x="112" y="56" fill="#141416" font-family="Inter, sans-serif" font-size="36" font-weight="650" letter-spacing="-0.03em">Vulcan</text>
   </g>
-  <text x="76" y="292" fill="#F4EFE7" font-family="Space Grotesk, Inter, sans-serif" font-size="76" font-weight="600" letter-spacing="-0.045em">The agent cockpit</text>
-  <text x="76" y="380" fill="#F4EFE7" font-family="Space Grotesk, Inter, sans-serif" font-size="76" font-weight="600" letter-spacing="-0.045em">that <tspan fill="#FFB45C" font-style="italic" font-family="Instrument Serif, Georgia, serif" font-weight="400">shows its work.</tspan></text>
-  <text x="78" y="456" fill="#B7AC9E" font-family="Inter, sans-serif" font-size="26">Plan. Edit. Review every diff. Approve risky tools. Ship with receipts.</text>
-  <g transform="translate(78 520)">
-    <rect width="244" height="48" rx="24" fill="#FF8A30"/>
-    <text x="122" y="31" text-anchor="middle" fill="#1A0E06" font-family="Inter, sans-serif" font-size="20" font-weight="600">Windows x64 · v0.5.0</text>
-    <text x="272" y="31" fill="#8E8376" font-family="JetBrains Mono, monospace" font-size="17">github.com/AryanSingh2k4/vulcan</text>
+  <text x="76" y="300" fill="#141416" font-family="Inter, sans-serif" font-size="84" font-weight="650" letter-spacing="-0.055em">Meet Vulcan.</text>
+  <text x="78" y="372" fill="#64646c" font-family="Inter, sans-serif" font-size="28">A Windows desktop cockpit for coding agents.</text>
+  <text x="78" y="412" fill="#64646c" font-family="Inter, sans-serif" font-size="28">Review every diff. Approve risky tools. Keep it local.</text>
+  <g transform="translate(78 486)">
+    <rect width="300" height="54" rx="27" fill="#141416"/>
+    <text x="150" y="35" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="21" font-weight="550">Download for Windows · v0.6.0</text>
+    <text x="330" y="35" fill="#8d8d95" font-family="Inter, sans-serif" font-size="18">Windows 10 / 11 · x64</text>
   </g>
 </svg>

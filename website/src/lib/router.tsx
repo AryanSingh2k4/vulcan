@@ -9,23 +9,14 @@ import {
   type ReactNode,
 } from "react"
 
-export const ROUTES = [
-  "/",
-  "/docs",
-  "/download",
-  "/changelog",
-  "/about",
-  "/privacy",
-  "/terms",
-] as const
-
+export const ROUTES = ["/", "/docs", "/download", "/changelog", "/about", "/privacy", "/terms"] as const
 export type RoutePath = (typeof ROUTES)[number]
 
 export const PAGE_META: Record<string, { title: string; description: string }> = {
   "/": {
-    title: "Vulcan — The agent cockpit that shows its work",
+    title: "Vulcan — Desktop cockpit for coding agents",
     description:
-      "Plan, edit, review every diff, approve risky tools, and ship with receipts. A local-first coding agent cockpit for Windows.",
+      "A Windows desktop cockpit for coding agents. Plan work, review every diff, approve risky tools, and keep the whole job on your own machine.",
   },
   "/docs": {
     title: "Docs — Vulcan",
@@ -34,21 +25,19 @@ export const PAGE_META: Record<string, { title: string; description: string }> =
   },
   "/download": {
     title: "Download — Vulcan",
-    description:
-      "Download Vulcan 0.5.0 for Windows x64. Installer, MSI package, checksums and system requirements.",
+    description: "Download Vulcan 0.6.1 for Windows x64. Installer, MSI package, checksums and system requirements.",
   },
   "/changelog": {
     title: "Changelog — Vulcan",
-    description: "Every release of Vulcan, from the first shell to the current control plane.",
+    description: "Every release of Vulcan, from the first shell to the current build.",
   },
   "/about": {
     title: "About — Vulcan",
-    description:
-      "Vulcan is an independent local-first desktop cockpit built on the open-source OpenCode engine.",
+    description: "Vulcan is an independent local-first desktop cockpit built on the open-source OpenCode engine.",
   },
   "/privacy": {
     title: "Privacy — Vulcan",
-    description: "Vulcan is local-first by architecture and the website is a static site with no tracking.",
+    description: "Vulcan is local-first by architecture and this website is a static site with no tracking.",
   },
   "/terms": {
     title: "Terms — Vulcan",
@@ -73,10 +62,7 @@ function normalizePath(raw: string): string {
 
 function currentLocation() {
   if (typeof window === "undefined") return { pathname: "/", hash: "" }
-  return {
-    pathname: normalizePath(window.location.pathname),
-    hash: window.location.hash,
-  }
+  return { pathname: normalizePath(window.location.pathname), hash: window.location.hash }
 }
 
 function scrollToHash(hash: string, behavior: ScrollBehavior) {
@@ -87,22 +73,16 @@ function scrollToHash(hash: string, behavior: ScrollBehavior) {
   const id = decodeURIComponent(hash.replace(/^#/, ""))
   window.requestAnimationFrame(() => {
     const target = document.getElementById(id)
-    if (target) {
-      target.scrollIntoView({ behavior, block: "start" })
-    } else {
-      window.scrollTo({ top: 0, behavior })
-    }
+    if (target) target.scrollIntoView({ behavior, block: "start" })
+    else window.scrollTo({ top: 0, behavior })
   })
 }
 
 export function RouterProvider({ children }: { children: ReactNode }) {
-  const initial = currentLocation()
-  const [state, setState] = useState(initial)
+  const [state, setState] = useState(currentLocation)
 
   useEffect(() => {
-    const sync = () => {
-      setState(currentLocation())
-    }
+    const sync = () => setState(currentLocation())
     window.addEventListener("popstate", sync)
     return () => window.removeEventListener("popstate", sync)
   }, [])
@@ -120,16 +100,10 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     }
     const meta = PAGE_META[pathname]
     if (meta) document.title = meta.title
-    const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? "auto"
-      : "smooth"
-    if (hash && same) {
-      scrollToHash(hash, behavior)
-    } else if (hash) {
-      window.requestAnimationFrame(() => scrollToHash(hash, "auto"))
-    } else {
-      window.scrollTo({ top: 0, behavior: "auto" })
-    }
+    const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+    if (hash && same) scrollToHash(hash, behavior)
+    else if (hash) window.requestAnimationFrame(() => scrollToHash(hash, "auto"))
+    else window.scrollTo({ top: 0, behavior: "auto" })
   }, [])
 
   useEffect(() => {
@@ -173,17 +147,9 @@ export function Link({
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void
 } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "onClick">) {
   const { navigate } = useRouter()
-  const external = /^(https?:|mailto:)/i.test(to)
-  if (external) {
+  if (/^(https?:|mailto:)/i.test(to)) {
     return (
-      <a
-        href={to}
-        className={className}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={onClick}
-        {...rest}
-      >
+      <a href={to} className={className} target="_blank" rel="noopener noreferrer" onClick={onClick} {...rest}>
         {children}
       </a>
     )
@@ -194,16 +160,7 @@ export function Link({
       className={className}
       onClick={(event) => {
         onClick?.(event)
-        if (
-          event.defaultPrevented ||
-          event.button !== 0 ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey
-        ) {
-          return
-        }
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         event.preventDefault()
         navigate(to)
       }}

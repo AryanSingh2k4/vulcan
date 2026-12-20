@@ -1,17 +1,6 @@
-import {
-  ArrowUp,
-  BookOpen,
-  Check,
-  ChevronRight,
-  ExternalLink,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  X,
-} from "lucide-react"
+import { ArrowUp, Search, X } from "lucide-react"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { CodeBlock } from "../components/CodeBlock"
-import { Reveal } from "../components/Reveal"
 import { SITE } from "../content/site"
 import { cn } from "../lib/cn"
 import { Link } from "../lib/router"
@@ -19,9 +8,28 @@ import { Link } from "../lib/router"
 interface DocSection {
   id: string
   title: string
-  kicker: string
+  group: string
   keywords: string
   content: ReactNode
+}
+
+function Callout({ children, tone = "warm" }: { children: ReactNode; tone?: "warm" | "blue" }) {
+  return (
+    <div
+      className={cn(
+        "mt-5 rounded-xl border p-4 text-[14px] leading-[1.7] text-ink/80",
+        tone === "blue"
+          ? "border-blue/20 bg-blue-soft/60"
+          : "border-accent/20 bg-accent-soft/60",
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+function Kbd({ children }: { children: ReactNode }) {
+  return <span className="kbd">{children}</span>
 }
 
 const SETTINGS_TABLE: Array<[string, string]> = [
@@ -55,7 +63,7 @@ const SHORTCUTS: Array<[string, string, string]> = [
   ["Toggle terminal", "Ctrl + J", "Global"],
   ["Open settings", "Ctrl + ,", "Global"],
   ["Cycle model", "Ctrl + M", "Global"],
-  ["Show Plan / Changes / Terminal / Browser / Files", "Ctrl + 1 … 5", "Workbench"],
+  ["Plan / Changes / Terminal / Browser / Files", "Ctrl + 1 … 5", "Workbench"],
   ["Go back / forward", "Ctrl + [ / ]", "Global"],
   ["Send message", "Enter", "Composer"],
   ["Insert newline", "Shift + Enter", "Composer"],
@@ -64,7 +72,7 @@ const SHORTCUTS: Array<[string, string, string]> = [
 const FAQS: Array<{ q: string; a: string }> = [
   {
     q: "Is Vulcan free?",
-    a: "The app is an independent desktop client and the source lives on GitHub. Model usage is billed by whichever provider you connect; free catalog entries may be available depending on your provider.",
+    a: "Vulcan is an independent desktop client with its source on GitHub. Model usage is billed by whichever provider you connect; free catalog entries may be available depending on your provider.",
   },
   {
     q: "Does Vulcan need an API key?",
@@ -96,47 +104,25 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
 ]
 
-const NAV_ICONS: Record<string, typeof BookOpen> = {
-  start: Sparkles,
-  workspace: BookOpen,
-  review: Check,
-  needs: ShieldCheck,
-  parallel: ChevronRight,
-  settings: BookOpen,
-  engine: Sparkles,
-  shortcuts: BookOpen,
-  privacy: ShieldCheck,
-  source: BookOpen,
-  faq: BookOpen,
-}
-
-function Callout({
-  children,
-  tone = "warm",
-}: {
-  children: ReactNode
-  tone?: "warm" | "blue"
-}) {
-  return <div className={cn("callout", tone === "blue" && "callout-blue")}>{children}</div>
-}
-
-function Kbd({ children }: { children: ReactNode }) {
-  return <span className="kbd">{children}</span>
-}
-
 const SECTIONS: DocSection[] = [
   {
-    id: "start",
-    title: "Getting started",
-    kicker: "01",
+    id: "overview",
+    title: "Overview",
+    group: "Get started",
     keywords:
-      "install requirements download first launch folder workspace provider model prompt windows webview2 git",
+      "install requirements download first launch folder workspace provider model prompt windows webview2 git opencode",
     content: (
       <>
         <p>
           Vulcan is a Windows desktop cockpit for a local coding agent. It runs an isolated engine
           on your machine, scopes it to one project folder, and keeps the plan, edits, diffs,
           approvals and jobs visible while the agent works.
+        </p>
+        <p>
+          <strong>Built on OpenCode.</strong> OpenCode is the open-source coding agent underneath
+          Vulcan. Vulcan adds the desktop cockpit, workspace shell, review loop and settings on top
+          of it — see the <a href="#engine">Engine &amp; OpenCode base</a> section for how the
+          isolation works.
         </p>
         <h3>Requirements</h3>
         <ul>
@@ -145,10 +131,9 @@ const SECTIONS: DocSection[] = [
           <li>A model provider or credential available in the engine catalog.</li>
         </ul>
         <h3>Install and launch</h3>
-        <ul>
+        <ol>
           <li>
-            Download the Windows installer or MSI from the{" "}
-            <Link to="/download">download page</Link>.
+            Download the Windows installer or MSI from the <Link to="/download">download page</Link>.
           </li>
           <li>
             On first launch, the new-chat screen asks you to choose a project folder. Vulcan starts
@@ -162,31 +147,23 @@ const SECTIONS: DocSection[] = [
             Type a prompt (or choose a starter template) and press <Kbd>Enter</Kbd>. Slash commands
             open from <code>/</code>.
           </li>
-        </ul>
+        </ol>
         <Callout>
           <span>
             <strong>Folder selection lives on the new-chat screen.</strong> The sidebar footer only
-            holds the settings menu and sidebar toggle — choose or change your project folder from
-            a fresh chat.
+            holds the settings menu and sidebar toggle — choose or change your project folder from a
+            fresh chat.
           </span>
         </Callout>
-        <h3>Your first useful run</h3>
-        <p>
-          Ask for something concrete: “Add request validation to the signup endpoint and a test for
-          invalid emails.” Watch the todo plan appear above the composer and in the side pane. If
-          the agent asks for approval, choose <strong>Allow once</strong>, <strong>Always allow</strong>{" "}
-          or <strong>Deny</strong>. When it finishes, the Diff tab opens the working-tree changes so
-          you can comment, revert, commit or accept the review.
-        </p>
       </>
     ),
   },
   {
     id: "workspace",
     title: "Workspace tour",
-    kicker: "02",
+    group: "Get started",
     keywords:
-      "sidebar task list projects new chat header branch switcher task actions side pane tabs composer slash commands agent model attachments steer queue context meter inbox",
+      "sidebar task list projects new chat header branch switcher task actions side pane tabs jobs terminal browser files",
     content: (
       <>
         <p>
@@ -203,27 +180,28 @@ const SECTIONS: DocSection[] = [
             jump straight to those surfaces.
           </li>
           <li>
-            <strong>Task list</strong> supports search, an attention filter, and a “New worktree”
-            action. Tasks are grouped under their project folders; each row shows status and age,
-            and a hover menu exposes rename, fork, archive, move, export, import and delete.
+            <strong>Task list</strong> supports search and an attention filter. The filter menu also
+            holds “New worktree”. Tasks are grouped under their project folders; each row shows
+            status and age, and a hover menu exposes rename, fork, archive, move, export, import and
+            delete.
           </li>
           <li>
-            The footer holds the Vulcan identity, a sidebar toggle and the settings gear. It never
-            doubles as a folder picker.
+            The footer holds the Vulcan identity, a sidebar hide button and the settings gear. It
+            never doubles as a folder picker.
           </li>
         </ul>
         <h3>Header</h3>
         <ul>
           <li>Task title, status dot and active agent sit on the left.</li>
           <li>
-            The branch chip opens a real branch switcher: filter branches, see the current,
-            default and base ref, switch branches, create a branch from any base, or initialize a
-            git repository in a plain folder.
+            The branch chip opens a real branch switcher: filter branches, see current, default and
+            base refs, switch branches, create a branch from any base, or initialize a git repository
+            in a plain folder.
           </li>
           <li>Terminal, side pane and task actions live on the right.</li>
         </ul>
         <h3>Side pane tabs</h3>
-        <table className="mini-table">
+        <table>
           <thead>
             <tr>
               <th>Tab</th>
@@ -257,41 +235,56 @@ const SECTIONS: DocSection[] = [
             </tr>
           </tbody>
         </table>
-        <h3>Composer</h3>
-        <ul>
-          <li>
-            <strong>Slash commands</strong> come from the engine command list (for example{" "}
-            <code>/review</code>, <code>/init</code>, <code>/goal</code>, <code>/automation</code>).
-          </li>
-          <li>
-            <strong>Agent picker</strong> switches the primary agent; the model picker switches the
-            session model from the engine catalog.
-          </li>
-          <li>
-            <strong>Attachments</strong> use a real file picker and send local files to the engine
-            as <code>file://</code> attachments. Chips can be removed before sending.
-          </li>
-          <li>
-            <strong>Steer / Queue</strong> controls how a follow-up is delivered while a run is
-            active. Pending prompts appear in the inbox strip above the composer, where you can
-            switch delivery or cancel them.
-          </li>
-          <li>
-            <strong>Context meter</strong> shows estimated context against the model window, opens
-            a bucket breakdown, and offers a Compact context action.
-          </li>
-          <li>
-            <strong>Ask before changes / Full access</strong> sets the local approval posture for
-            permission requests.
-          </li>
-        </ul>
+      </>
+    ),
+  },
+  {
+    id: "composer",
+    title: "Composer & sessions",
+    group: "Get started",
+    keywords:
+      "composer slash commands agent picker model attachments steer queue context meter inbox compact",
+    content: (
+      <>
+        <h3>Slash commands and agent picker</h3>
+        <p>
+          Slash commands come from the engine command list (for example <code>/review</code>,{" "}
+          <code>/init</code>, <code>/goal</code>, <code>/automation</code>). Type <code>/</code> to
+          open the menu. The agent picker switches the primary agent; the model picker switches the
+          session model from the engine catalog.
+        </p>
+        <h3>Attachments</h3>
+        <p>
+          The paperclip uses a real file picker and sends local files to the engine as{" "}
+          <code>file://</code> attachments. Chips can be removed before sending, and sent messages
+          keep their attachment names.
+        </p>
+        <h3>Steer, queue and the inbox</h3>
+        <p>
+          While a run is active, the delivery control switches between <strong>Steer</strong> (redirect
+          the current run) and <strong>Queue</strong> (wait for the current run to finish). Pending
+          prompts appear in the inbox strip above the composer, where you can switch delivery or
+          cancel them.
+        </p>
+        <h3>Context meter</h3>
+        <p>
+          The context meter above the composer shows the engine&apos;s context estimate against the
+          model window. Click it for the bucket breakdown, compaction count and a{" "}
+          <strong>Compact context</strong> action.
+        </p>
+        <h3>Permissions chip</h3>
+        <p>
+          <strong>Ask before changes</strong> surfaces every engine permission request.{" "}
+          <strong>Full access</strong> answers requests automatically while still recording the
+          approval card. The choice persists locally.
+        </p>
       </>
     ),
   },
   {
     id: "review",
-    title: "The review loop",
-    kicker: "03",
+    title: "Review loop",
+    group: "Daily use",
     keywords:
       "diff changes panel inline comments review feedback revert commit history working tree git accept review",
     content: (
@@ -324,8 +317,7 @@ const SECTIONS: DocSection[] = [
         </ul>
         <CodeBlock
           label="git flow"
-          code={`# what the review surface shows and acts on
-git status --porcelain
+          code={`git status --porcelain
 git diff -- <file>           # displayed in the Diff tab
 git add -- <selected files>  # file-selective commit
 git commit -m "<message>"
@@ -337,7 +329,7 @@ git restore --source=HEAD --staged --worktree -- <file>  # revert`}
   {
     id: "needs",
     title: "Needs you",
-    kicker: "04",
+    group: "Daily use",
     keywords:
       "approval permission allow once always deny failed retry question form notifications needs you queue",
     content: (
@@ -376,7 +368,7 @@ git restore --source=HEAD --staged --worktree -- <file>  # revert`}
   {
     id: "parallel",
     title: "Worktrees, branches & transfer",
-    kicker: "05",
+    group: "Daily use",
     keywords:
       "worktree git branch switch create init repository export import session json move folder fork archive rename",
     content: (
@@ -417,7 +409,7 @@ git restore --source=HEAD --staged --worktree -- <file>  # revert`}
   {
     id: "settings",
     title: "Settings reference",
-    kicker: "06",
+    group: "Daily use",
     keywords:
       "settings general appearance providers permissions secrets web search mcp skills commands automations plugins usage projects worktrees about",
     content: (
@@ -426,7 +418,7 @@ git restore --source=HEAD --staged --worktree -- <file>  # revert`}
           Every settings page maps to a real engine API or local preference. Sections without an
           engine endpoint were removed rather than left as placeholders.
         </p>
-        <table className="mini-table">
+        <table>
           <thead>
             <tr>
               <th>Section</th>
@@ -442,7 +434,6 @@ git restore --source=HEAD --staged --worktree -- <file>  # revert`}
             ))}
           </tbody>
         </table>
-        <h3>Search and deep links</h3>
         <p>
           Settings search filters sections by title and keywords. The launcher, sidebar and command
           palette deep-link to specific sections.
@@ -453,7 +444,7 @@ git restore --source=HEAD --staged --worktree -- <file>  # revert`}
   {
     id: "engine",
     title: "Engine & OpenCode base",
-    kicker: "07",
+    group: "Platform",
     keywords:
       "opencode base engine architecture isolated port 4319 private config data state cache database password process license mit",
     content: (
@@ -461,15 +452,15 @@ git restore --source=HEAD --staged --worktree -- <file>  # revert`}
         <Callout>
           <span>
             <strong>Vulcan is built on OpenCode.</strong> OpenCode is an open-source coding agent
-            (MIT license) and serves as the local engine underneath Vulcan. Vulcan adds the
-            desktop cockpit, workspace shell, review loop, settings surfaces and native Windows
-            integration on top of it.
+            (MIT license) and serves as the local engine underneath Vulcan. Vulcan adds the desktop
+            cockpit, workspace shell, review loop, settings surfaces and native Windows integration
+            on top of it.
           </span>
         </Callout>
         <p>
           OpenCode runs as a private child process started by Vulcan on{" "}
-          <code>127.0.0.1:4319</code> with a per-launch password. It is deliberately not OpenCode&apos;s
-          default port, and Vulcan keeps its own isolated directories:
+          <code>127.0.0.1:4319</code> with a per-launch password. It is deliberately not
+          OpenCode&apos;s default port, and Vulcan keeps its own isolated directories:
         </p>
         <CodeBlock
           label="%APPDATA%\\ai.vulcan.desktop\\engine"
@@ -491,10 +482,10 @@ workspace.json  # last chosen project folder`}
             object, so closing or force-quitting Vulcan reaps it and frees the port.
           </li>
           <li>
-            <strong>What the engine owns:</strong> sessions, messages, streaming events, tool
-            calls, permissions, forms, diffs, worktrees, providers, credentials, secrets, MCP
-            servers, skills, commands, plugins, automations, web search, jobs, PTY terminals and
-            usage statistics.
+            <strong>What the engine owns:</strong> sessions, messages, streaming events, tool calls,
+            permissions, forms, diffs, worktrees, providers, credentials, secrets, MCP servers,
+            skills, commands, plugins, automations, web search, jobs, PTY terminals and usage
+            statistics.
           </li>
           <li>
             <strong>What Vulcan keeps locally:</strong> theme, UI font size, approval posture,
@@ -504,17 +495,14 @@ workspace.json  # last chosen project folder`}
         <p>
           Learn more about the base project at{" "}
           <a href="https://opencode.ai" target="_blank" rel="noopener noreferrer">
-            opencode.ai <ExternalLink className="inline size-3" />
+            opencode.ai
           </a>{" "}
           or its source at{" "}
-          <a
-            href="https://github.com/sst/opencode"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            github.com/sst/opencode <ExternalLink className="inline size-3" />
+          <a href="https://github.com/sst/opencode" target="_blank" rel="noopener noreferrer">
+            github.com/sst/opencode
           </a>
-          . Vulcan is an independent project and is not affiliated with the OpenCode project.
+          . Vulcan is an independent project and is not affiliated with or endorsed by the OpenCode
+          project.
         </p>
       </>
     ),
@@ -522,7 +510,7 @@ workspace.json  # last chosen project folder`}
   {
     id: "shortcuts",
     title: "Keyboard shortcuts",
-    kicker: "08",
+    group: "Platform",
     keywords: "keyboard hotkey shortcuts keys ctrl command palette sidebar terminal settings",
     content: (
       <>
@@ -530,7 +518,7 @@ workspace.json  # last chosen project folder`}
           These bindings are wired into the app shell and composer. The same table is available in
           Settings → Keyboard Shortcuts.
         </p>
-        <table className="mini-table">
+        <table>
           <thead>
             <tr>
               <th>Action</th>
@@ -542,13 +530,15 @@ workspace.json  # last chosen project folder`}
             {SHORTCUTS.map(([action, binding, scope]) => (
               <tr key={action}>
                 <td>{action}</td>
-                <td className="font-mono text-[12px]">{binding}</td>
+                <td>
+                  <code>{binding}</code>
+                </td>
                 <td>{scope}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="mt-4 text-[13px]">
+        <p>
           Folder selection is intentionally not bound to a global shortcut — open a fresh chat to
           choose a workspace folder.
         </p>
@@ -558,7 +548,7 @@ workspace.json  # last chosen project folder`}
   {
     id: "privacy",
     title: "Data & privacy",
-    kicker: "09",
+    group: "Platform",
     keywords: "data privacy storage sqlite appdata local telemetry cookies secrets database uninstall",
     content: (
       <>
@@ -576,12 +566,12 @@ workspace.json  # last chosen project folder`}
             workspace folder you chose, and local git commands run with that folder as their root.
           </li>
           <li>
-            <strong>Secrets:</strong> stored by the engine for tools and shell commands. The UI
-            only shows secret names, scope and timestamps — never values after they are written.
+            <strong>Secrets:</strong> stored by the engine for tools and shell commands. The UI only
+            shows secret names, scope and timestamps — never values after they are written.
           </li>
           <li>
-            <strong>Network:</strong> requests go to the model providers, integrations and web
-            tools you configure. The desktop UI talks to the engine on <code>127.0.0.1</code>.
+            <strong>Network:</strong> requests go to the model providers, integrations and web tools
+            you configure. The desktop UI talks to the engine on <code>127.0.0.1</code>.
           </li>
           <li>
             <strong>Uninstall:</strong> removing the app leaves your projects untouched. Delete{" "}
@@ -599,7 +589,7 @@ workspace.json  # last chosen project folder`}
   {
     id: "source",
     title: "Build from source",
-    kicker: "10",
+    group: "Platform",
     keywords: "source build npm cargo tauri development tests vite react typescript rust node",
     content: (
       <>
@@ -644,7 +634,7 @@ npm run build            # static output in website/dist`}
         <p>
           Source, releases and issues are on{" "}
           <a href={SITE.repoUrl} target="_blank" rel="noopener noreferrer">
-            GitHub <ExternalLink className="inline size-3" />
+            GitHub
           </a>
           .
         </p>
@@ -654,21 +644,23 @@ npm run build            # static output in website/dist`}
   {
     id: "faq",
     title: "FAQ",
-    kicker: "11",
+    group: "Help",
     keywords: "faq free api key smart screen data macos linux telemetry export import",
     content: (
       <>
-        <div className="space-y-3">
+        <div className="mt-5 space-y-2.5">
           {FAQS.map((item) => (
-            <details
-              key={item.q}
-              className="group rounded-xl border border-line bg-white/[0.02] px-4 py-3 transition-colors open:border-ember/25"
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[14px] font-medium text-cream [&::-webkit-details-marker]:hidden">
+            <details key={item.q} className="faq-item rounded-xl border border-line bg-card px-4 py-3">
+              <summary className="flex items-center justify-between gap-4 text-[14.5px] font-medium text-ink">
                 {item.q}
-                <ChevronRight className="size-4 shrink-0 text-faint transition-transform group-open:rotate-90" />
+                <span className="faq-chevron grid size-5 shrink-0 place-items-center rounded-full border border-line text-muted">
+                  <span className="relative block size-2.5">
+                    <span className="absolute left-0 top-1/2 h-[1.5px] w-2.5 -translate-y-1/2 bg-current" />
+                    <span className="absolute left-1/2 top-0 h-2.5 w-[1.5px] -translate-x-1/2 bg-current" />
+                  </span>
+                </span>
               </summary>
-              <p className="mt-2.5 text-[13.5px] leading-relaxed text-muted">{item.a}</p>
+              <p className="mt-2.5 pr-6 text-[14px] leading-[1.7] text-muted">{item.a}</p>
             </details>
           ))}
         </div>
@@ -677,18 +669,29 @@ npm run build            # static output in website/dist`}
   },
 ]
 
+const GROUP_ORDER = ["Get started", "Daily use", "Platform", "Help"]
+
 export function DocsPage() {
   const [query, setQuery] = useState("")
-  const [activeId, setActiveId] = useState("start")
+  const [activeId, setActiveId] = useState("overview")
   const contentRef = useRef<HTMLDivElement | null>(null)
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
     if (!needle) return SECTIONS
     return SECTIONS.filter((section) =>
-      `${section.title} ${section.keywords}`.toLowerCase().includes(needle),
+      `${section.title} ${section.group} ${section.keywords}`.toLowerCase().includes(needle),
     )
   }, [query])
+
+  const grouped = useMemo(
+    () =>
+      GROUP_ORDER.map((group) => ({
+        group,
+        sections: filtered.filter((section) => section.group === group),
+      })).filter((item) => item.sections.length > 0),
+    [filtered],
+  )
 
   useEffect(() => {
     const nodes = Array.from(
@@ -699,11 +702,11 @@ export function DocsPage() {
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setActiveId((entry.target as HTMLElement).dataset.docSection ?? "start")
+            setActiveId((entry.target as HTMLElement).dataset.docSection ?? "overview")
           }
         }
       },
-      { rootMargin: "-22% 0px -68% 0px", threshold: 0 },
+      { rootMargin: "-18% 0px -72% 0px", threshold: 0 },
     )
     nodes.forEach((node) => observer.observe(node))
     return () => observer.disconnect()
@@ -717,153 +720,174 @@ export function DocsPage() {
     window.history.replaceState(null, "", `/docs#${id}`)
   }
 
+  const activeSection = SECTIONS.find((section) => section.id === activeId)
+
   return (
-    <div className="page-glow min-h-screen">
-      <section className="relative overflow-hidden border-b border-line pb-12 pt-[calc(var(--nav-h)+58px)]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,238,220,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,238,220,0.035)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_70%_80%_at_40%_0%,#000,transparent)]"
-        />
-        <div className="section-shell relative">
-          <div className="kicker">Documentation</div>
-          <div className="mt-4 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <h1 className="display-title text-[clamp(2.3rem,5.4vw,4.2rem)] text-cream">
-                Everything in the cockpit,{" "}
-                <span className="serif-accent gradient-text-ember">documented.</span>
+    <div className="min-h-screen bg-paper pb-24 pt-[calc(72px+40px)]">
+      <div className="site-container">
+        {/* compact docs header */}
+        <div className="border-b border-line pb-8">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <div className="text-[13px] font-semibold text-accent">Documentation</div>
+              <h1 className="mt-2 text-[clamp(2rem,4vw,2.8rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-ink">
+                Documentation
               </h1>
-              <p className="mt-4 max-w-xl text-[15px] leading-[1.75] text-muted">
-                Install Vulcan, learn the workspace, run the review loop and understand the
-                isolated engine underneath. Built on OpenCode — see{" "}
+              <p className="mt-3 max-w-[620px] text-[15px] leading-relaxed text-muted">
+                Install Vulcan, learn the workspace, run the review loop and understand the isolated
+                engine underneath. Built on OpenCode — see{" "}
                 <button
                   type="button"
                   onClick={() => jumpTo("engine")}
-                  className="text-amber underline decoration-amber/30 underline-offset-4 transition-colors hover:text-gold"
+                  className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
                 >
                   Engine &amp; OpenCode base
                 </button>
                 .
               </p>
             </div>
-            <div className="w-full max-w-sm">
-              <label
-                htmlFor="docs-search"
-                className="mb-2 block font-mono text-[10px] uppercase tracking-[0.16em] text-faint"
-              >
-                Filter this page
-              </label>
+            <div className="w-full max-w-[340px] shrink-0">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-faint" />
                 <input
                   id="docs-search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search: worktrees, secrets, shortcuts…"
-                  className="h-11 w-full rounded-xl border border-line bg-white/[0.035] pl-10 pr-10 text-[13.5px] text-cream outline-none transition-colors placeholder:text-faint focus:border-ember/40"
+                  placeholder="Search documentation…"
+                  aria-label="Search documentation"
+                  className="h-11 w-full rounded-xl border border-line bg-card pl-10 pr-10 text-[14px] text-ink outline-none transition-colors placeholder:text-faint focus:border-line-strong"
                 />
                 {query ? (
                   <button
                     type="button"
-                    aria-label="Clear docs search"
+                    aria-label="Clear search"
                     onClick={() => setQuery("")}
-                    className="absolute right-3 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-faint hover:bg-white/5 hover:text-cream"
+                    className="absolute right-3 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-faint hover:bg-paper hover:text-ink"
                   >
                     <X className="size-3.5" />
                   </button>
                 ) : null}
               </div>
-              <p className="mt-2 text-[11px] text-faint">
+              <p className="mt-2 text-[12px] text-faint">
                 {filtered.length} of {SECTIONS.length} sections
               </p>
             </div>
           </div>
         </div>
-      </section>
 
-      <div className="section-shell py-12 sm:py-16">
-        <div className="docs-shell">
-          <aside className="docs-toc" aria-label="On this page">
-            <div className="mb-2 hidden font-mono text-[10px] uppercase tracking-[0.16em] text-faint lg:block">
-              On this page
-            </div>
-            <nav className="flex flex-col gap-0.5">
-              {filtered.map((section) => {
-                const Icon = NAV_ICONS[section.id] ?? BookOpen
-                return (
-                  <button
-                    key={section.id}
-                    type="button"
-                    onClick={() => jumpTo(section.id)}
-                    className={cn("toc-link text-left", activeId === section.id && "is-active")}
-                  >
-                    <Icon className="size-3.5 shrink-0 opacity-70" />
-                    <span className="font-mono text-[10px] opacity-50">{section.kicker}</span>
-                    <span className="min-w-0 truncate">{section.title}</span>
-                  </button>
-                )
-              })}
+        <div className="mt-10 grid gap-10 lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_190px] xl:gap-14">
+          {/* Left nav */}
+          <aside className="hidden lg:block">
+            <nav aria-label="Documentation" className="sticky top-[96px] flex flex-col gap-6">
+              {grouped.map(({ group, sections }) => (
+                <div key={group}>
+                  <div className="mb-2 px-2.5 text-[11.5px] font-semibold text-faint">{group}</div>
+                  <div className="flex flex-col">
+                    {sections.map((section) => (
+                      <button
+                        key={section.id}
+                        type="button"
+                        onClick={() => jumpTo(section.id)}
+                        className={cn(
+                          "rounded-lg px-2.5 py-1.5 text-left text-[13.5px] transition-colors",
+                          activeId === section.id
+                            ? "bg-card font-medium text-ink shadow-soft"
+                            : "text-muted hover:bg-card/70 hover:text-ink",
+                        )}
+                      >
+                        {section.title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </nav>
-            <div className="mt-6 hidden rounded-xl border border-line bg-white/[0.02] p-3.5 lg:block">
-              <p className="text-[12px] leading-relaxed text-muted">
-                Running an older build? Check the{" "}
-                <Link to="/changelog" className="text-amber hover:text-gold">
-                  changelog
-                </Link>{" "}
-                or grab the latest from{" "}
-                <Link to="/download" className="text-amber hover:text-gold">
-                  downloads
-                </Link>
-                .
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-              className="mt-4 hidden items-center gap-1.5 px-2.5 text-[11px] text-faint transition-colors hover:text-cream lg:inline-flex"
-            >
-              <ArrowUp className="size-3" /> Back to top
-            </button>
           </aside>
 
-          <main ref={contentRef} className="min-w-0">
+          {/* Mobile section picker */}
+          <div className="lg:hidden">
+            <div className="scrollbar-none flex gap-2 overflow-x-auto pb-1">
+              {filtered.map((section) => (
+                <button
+                  key={section.id}
+                  type="button"
+                  onClick={() => jumpTo(section.id)}
+                  className={cn(
+                    "shrink-0 rounded-full border px-3 py-1.5 text-[12.5px]",
+                    activeId === section.id
+                      ? "border-ink bg-ink text-white"
+                      : "border-line bg-card text-muted",
+                  )}
+                >
+                  {section.title}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Content */}
+          <main ref={contentRef} className="min-w-0 max-w-[760px]">
             {filtered.length === 0 ? (
-              <div className="rounded-2xl border border-line bg-white/[0.02] px-6 py-16 text-center">
-                <Search className="mx-auto size-6 text-faint" />
-                <h2 className="mt-4 font-display text-[20px] font-semibold text-cream">
+              <div className="rounded-2xl border border-line bg-card px-6 py-16 text-center">
+                <Search className="mx-auto size-5 text-faint" />
+                <h2 className="mt-3 text-[18px] font-semibold text-ink">
                   No sections match “{query.trim()}”
                 </h2>
-                <p className="mx-auto mt-2 max-w-sm text-[13.5px] text-muted">
+                <p className="mx-auto mt-1.5 max-w-sm text-[13.5px] text-muted">
                   Try a broader term like “worktree”, “secrets”, “review” or “shortcuts”.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setQuery("")}
-                  className="btn btn-soft mt-5"
-                >
-                  Clear filter
+                <button type="button" onClick={() => setQuery("")} className="btn btn-light btn-sm mt-5">
+                  Clear search
                 </button>
               </div>
             ) : (
               filtered.map((section) => (
-                <Reveal key={section.id}>
-                  <section
-                    id={section.id}
-                    data-doc-section={section.id}
-                    className="doc-section doc-prose"
-                  >
-                    <div className="mb-3 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ember">
-                      <span>{section.kicker}</span>
-                      <span className="h-px w-8 bg-ember/40" />
-                    </div>
-                    <h2 className="display-title text-[clamp(1.7rem,3.2vw,2.4rem)] text-cream">
-                      {section.title}
-                    </h2>
-                    <div className="mt-4">{section.content}</div>
-                  </section>
-                </Reveal>
+                <section
+                  key={section.id}
+                  id={section.id}
+                  data-doc-section={section.id}
+                  className="doc-prose scroll-mt-24 border-b border-line pb-12 pt-2 first:pt-0 [&:not(:first-child)]:pt-12"
+                >
+                  <div className="mb-1 text-[12.5px] font-semibold text-accent">{section.group}</div>
+                  <h2>{section.title}</h2>
+                  <div className="mt-3">{section.content}</div>
+                </section>
               ))
             )}
           </main>
+
+          {/* Right on-this-page */}
+          <aside className="hidden xl:block">
+            <div className="sticky top-[96px]">
+              <div className="mb-3 text-[11.5px] font-semibold text-faint">On this page</div>
+              <div className="flex flex-col border-l border-line">
+                {filtered.map((section) => (
+                  <button
+                    key={section.id}
+                    type="button"
+                    onClick={() => jumpTo(section.id)}
+                    className={cn(
+                      "-ml-px border-l-[1.5px] py-1.5 pl-3 text-left text-[12.5px] transition-colors",
+                      activeId === section.id
+                        ? "border-ink font-medium text-ink"
+                        : "border-transparent text-muted hover:text-ink",
+                    )}
+                  >
+                    {section.title}
+                  </button>
+                ))}
+              </div>
+              {activeSection ? (
+                <button
+                  type="button"
+                  onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                  className="mt-6 inline-flex items-center gap-1.5 text-[12px] text-faint transition-colors hover:text-ink"
+                >
+                  <ArrowUp className="size-3" /> Back to top
+                </button>
+              ) : null}
+            </div>
+          </aside>
         </div>
       </div>
     </div>

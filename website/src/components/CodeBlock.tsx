@@ -31,19 +31,22 @@ export function CodeBlock({
   }
 
   return (
-    <div className={cn("code-block", className)}>
-      {label ? (
-        <div className="flex items-center justify-between border-b border-line px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint">
-          {label}
-        </div>
-      ) : null}
-      <pre>
+    <div className={cn("mt-5 overflow-hidden rounded-xl border border-line bg-card", className)}>
+      <div className="flex items-center justify-between border-b border-line bg-paper px-4 py-2 font-mono text-[11px] text-muted">
+        <span>{label ?? "code"}</span>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          aria-label="Copy code"
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] text-muted transition-colors hover:bg-paper-2 hover:text-ink"
+        >
+          {copied ? <Check className="size-3 text-mint" /> : <Copy className="size-3" />}
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <pre className="overflow-x-auto bg-dark px-4 py-4 font-mono text-[13px] leading-[1.7] text-[#e7e2d9]">
         <code>{code}</code>
       </pre>
-      <button type="button" className="code-copy" onClick={() => void copy()} aria-label="Copy code">
-        {copied ? <Check className="size-3 text-mint" /> : <Copy className="size-3" />}
-        {copied ? "Copied" : "Copy"}
-      </button>
     </div>
   )
 }
