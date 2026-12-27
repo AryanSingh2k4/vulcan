@@ -2839,6 +2839,7 @@ export type SessionStatsInfo = {
   activeDays: number
   streak: number
   activity: Array<SessionStatsActivity>
+  dailyTokens?: Array<{ date: string; tokens: number }>
   models: Array<SessionStatsModelUsage>
 }
 

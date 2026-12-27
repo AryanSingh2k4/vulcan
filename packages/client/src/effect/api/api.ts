@@ -547,6 +547,7 @@ export type ExperimentalSessionStatsOutput = {
   readonly activeDays: number
   readonly streak: number
   readonly activity: ReadonlyArray<{ readonly date: string; readonly steps: number }>
+  readonly dailyTokens?: ReadonlyArray<{ readonly date: string; readonly tokens: number }> | undefined
   readonly models: ReadonlyArray<{
     readonly model: Model.Ref
     readonly steps: number

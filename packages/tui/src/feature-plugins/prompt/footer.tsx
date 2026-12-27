@@ -48,10 +48,7 @@ export function PromptFooter(props: {
       usage ? formatContextUsage(usage.tokens, usage.percent) : undefined,
       totalCost > 0 ? money.format(totalCost) : undefined,
     ].filter((item): item is string => Boolean(item))
-    const extras = [
-      usage?.cacheHitPercent !== undefined && !usage.coldStart ? `${usage.cacheHitPercent}% cache` : undefined,
-      subagentCost > 0 ? `${money.format(subagentCost)} sub` : undefined,
-    ].filter((item): item is string => Boolean(item))
+    const extras = subagentCost > 0 ? [`${money.format(subagentCost)} sub`] : []
     return { core, extras }
   })
   const live = createMemo(() =>
@@ -174,7 +171,7 @@ export default Plugin.define({
 function promptFooterLayout(input: { width: number; core: string[]; extras: string[]; shortcuts: string[] }) {
   const shortcuts = input.shortcuts.join(" · ")
   const available = Math.max(0, input.width - Math.min(28, Math.floor(input.width / 2)))
-  // Progressively shed lower-priority extras (subagent breakdown, cache %) before hiding core context & cost.
+  // Progressively shed lower-priority extras (subagent breakdown) before hiding core context & cost.
   const candidates: string[][] = []
   for (let keep = input.extras.length; keep >= 0; keep--) {
     const items = [...input.core, ...input.extras.slice(0, keep)]

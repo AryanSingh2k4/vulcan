@@ -31,6 +31,7 @@ test("stats shows only this year and returns after errors or success", async () 
         activeDays: 1,
         streak: 1,
         activity: [{ date: `${new Date().getFullYear()}-01-01`, steps: 1 }],
+        dailyTokens: [{ date: new Date().toLocaleDateString("sv-SE"), tokens: 37 }],
         models: [],
       },
     })
@@ -89,6 +90,21 @@ test("stats shows only this year and returns after errors or success", async () 
     expect(setup.captureCharFrame()).not.toContain("headline")
     setup.mockInput.pressKey("ESCAPE")
     await setup.waitForFrame((frame) => frame.includes("commands") && !frame.includes("opencode / stats"))
+    expect(setup.captureCharFrame()).toContain("CPU")
+    await setup.mockInput.typeText("/tokens")
+    await setup.waitForFrame((frame) => frame.includes("Token history"))
+    setup.mockInput.pressKey("RETURN")
+    await setup.waitForFrame((frame) => frame.includes("Tiles") && frame.includes("37 tokens"))
+    await setup.mockInput.typeText("g")
+    await setup.waitForFrame((frame) => frame.includes("Graph") && frame.includes("Peak 37"))
+    await setup.mockInput.typeText("b")
+    await setup.waitForFrame((frame) => frame.includes("Bars") && frame.includes("█"))
+    await setup.mockInput.typeText("1")
+    await setup.waitForFrame((frame) => frame.includes("30 days"))
+    setup.mockInput.pressArrow("left")
+    await setup.waitForFrame((frame) => frame.includes("0 tokens"))
+    setup.mockInput.pressKey("ESCAPE")
+    await setup.waitForFrame((frame) => frame.includes("commands"))
   } finally {
     if (!setup.renderer.isDestroyed) setup.renderer.destroy()
     await task.finally(() => server.stop(true))

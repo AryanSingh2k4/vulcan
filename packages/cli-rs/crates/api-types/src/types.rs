@@ -3078,6 +3078,13 @@ pub struct SessionStatsActivity {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct SessionStatsInfoDailyTokensItem {
+    pub date: String,
+    #[serde(serialize_with = "crate::ser::number")]
+    pub tokens: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct SessionStatsModelUsage {
     pub model: ModelRef,
     pub steps: i64,
@@ -3101,6 +3108,8 @@ pub struct SessionStatsInfo {
     pub active_days: i64,
     pub streak: i64,
     pub activity: Vec<SessionStatsActivity>,
+    #[serde(rename = "dailyTokens", default, skip_serializing_if = "Option::is_none")]
+    pub daily_tokens: Option<Vec<SessionStatsInfoDailyTokensItem>>,
     pub models: Vec<SessionStatsModelUsage>,
 }
 

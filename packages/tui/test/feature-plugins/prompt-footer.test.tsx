@@ -404,7 +404,7 @@ test("prompt footer counts running image and video jobs", async () => {
   }
 })
 
-test("prompt footer shows warm cache hit % and subagent cost breakdown", async () => {
+test("prompt footer keeps subagent costs without repeating the cache meter", async () => {
   const color = RGBA.fromInts(200, 200, 200)
   const subdued = RGBA.fromInts(100, 100, 100)
   const context = {
@@ -444,7 +444,7 @@ test("prompt footer shows warm cache hit % and subagent cost breakdown", async (
     await app.renderOnce()
     const frame = app.captureCharFrame()
     expect(frame).toContain("$1.45")
-    expect(frame).toContain("99.5% cache")
+    expect(frame).not.toContain("99.5% cache")
     expect(frame).toContain("$0.45 sub")
     expect(frame).not.toContain("+$0.45 sub")
   } finally {

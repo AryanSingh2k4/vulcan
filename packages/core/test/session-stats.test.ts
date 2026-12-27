@@ -210,6 +210,11 @@ describe("SessionStats", () => {
         mode: "detail",
         totals: { calls: 3, succeeded: 1, failed: 1, unfinished: 1 },
       })
+      expect(stats.dailyTokens).toEqual([
+        { date: "2026-01-02", tokens: 32 },
+        { date: "2026-01-03", tokens: 44 },
+        { date: "2026-01-05", tokens: 22 },
+      ])
       expect(stats.activity).toEqual([
         { date: "2026-01-02", steps: 1 },
         { date: "2026-01-03", steps: 1 },

@@ -105,6 +105,7 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
   const sessions = new Set<string>()
   const subagents = new Set<string>()
   const activity = new Map<string, number>()
+  const daily = new Map<string, number>()
   const models = new Map<string, ModelAggregate>()
   const tools = new Map<string, ToolAggregate>()
   const totals = {
@@ -162,6 +163,7 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
                 addTokens(totals.tokens, tokens)
                 totals.cost += row.cost ?? 0
                 const day = dateKey(row.timeCreated)
+                daily.set(day, (daily.get(day) ?? 0) + TokenUsage.total(tokens))
                 activity.set(day, (activity.get(day) ?? 0) + 1)
                 if (!row.providerID || !row.modelID) return
                 const key = `${row.providerID}/${row.modelID}#${row.variant ?? ""}`
@@ -321,7 +323,7 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
     ),
     (batch) =>
       db
-        .select({ data: EventTable.data })
+        .select({ data: EventTable.data, created: EventTable.created })
         .from(EventTable)
         .where(
           and(
@@ -342,6 +344,8 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
   events.forEach((row) => {
     const decoded = decodeUsage(row.data)
     if (Option.isNone(decoded)) return
+    const day = dateKey(row.created)
+    daily.set(day, (daily.get(day) ?? 0) + TokenUsage.total(decoded.value.tokens))
     addTokens(totals.tokens, decoded.value.tokens)
     totals.cost += decoded.value.cost
   })
@@ -376,6 +380,7 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
             },
     activeDays: days.length,
     streak: longestStreak(days.map(([date]) => date)),
+    dailyTokens: [...daily].sort(([a], [b]) => a.localeCompare(b)).map(([date, tokens]) => ({ date, tokens })),
     activity: days.map(([date, steps]) => ({ date, steps })),
     models: [...models.values()]
       .sort((a, b) => TokenUsage.total(b.tokens) - TokenUsage.total(a.tokens))

@@ -1,3 +1,4 @@
+import { TokensPage } from "./tokens"
 import type { SessionStatsInfo } from "@opencode/client"
 import { Plugin } from "@opencode/plugin/tui"
 import { activityCalendar } from "@opencode/util/activity-calendar"
@@ -187,28 +188,30 @@ export default Plugin.define({
       name: "stats",
       render: () => <StatsPage context={context} onClose={() => context.ui.router.navigate(previous())} />,
     })
+    context.ui.router.register({
+      name: "tokens",
+      render: () => <TokensPage context={context} onClose={() => context.ui.router.navigate(previous())} />,
+    })
     context.ui.slot({
       append: "app",
       render() {
         context.keymap.layer(() => ({
           mode: "global",
-          commands: [
-            {
-              id: "stats.open",
-              title: "Usage statistics",
-              group: "System",
-              slash: { name: "stats" },
-              palette: true,
-              run() {
-                const current = context.ui.router.current()
-                if (current.type === "plugin" && current.name === "stats") return
-                // The router exposes a mutable store; retain the route before navigating.
+          commands: ["stats", "tokens"].map((name) => ({
+            id: name + ".open",
+            title: name === "stats" ? "Usage statistics" : "Token history",
+            group: "System",
+            slash: { name },
+            palette: true,
+            run() {
+              const current = context.ui.router.current()
+              // Keep the original return route when switching between reports.
+              if (current.type !== "plugin" || (current.name !== "stats" && current.name !== "tokens"))
                 setPrevious({ ...current })
-                context.ui.dialog.clear()
-                context.ui.router.navigate({ type: "plugin", name: "stats" })
-              },
+              context.ui.dialog.clear()
+              context.ui.router.navigate({ type: "plugin", name })
             },
-          ],
+          })),
         }))
         return null
       },

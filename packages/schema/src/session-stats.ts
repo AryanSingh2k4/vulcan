@@ -63,6 +63,7 @@ export const Info = Schema.Struct({
   activeDays: NonNegativeInt,
   streak: NonNegativeInt,
   activity: Schema.Array(Activity),
+  dailyTokens: Schema.Array(Schema.Struct({ date: Schema.String, tokens: Schema.Finite })).pipe(optional),
   models: Schema.Array(ModelUsage),
 }).annotate({ identifier: "SessionStats.Info" })
 export type Info = typeof Info.Type
