@@ -74,3 +74,43 @@ pub(crate) fn supervisor_config(
         ready_timeout: None,
     }
 }
+
+/// Launch the optional verifier outside the application directory after normal shutdown.
+#[cfg(windows)]
+#[allow(clippy::disallowed_methods)]
+pub(crate) fn vulcan_on_exit() {
+    use std::os::windows::process::CommandExt;
+    let Some(build) = option_env!("VULCAN_BUILD") else {
+        return;
+    };
+    if !crate::install_on_quit_enabled()
+        || !crate::auto_check_enabled()
+        || crate::config::env_autoupdate_disabled()
+        || rune::session_ending()
+        || std::env::var_os("RUNE_DIRS_ROOT").is_some()
+    {
+        return;
+    }
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    if !exe.parent().is_some_and(win_install::installed_by_setup) {
+        return;
+    }
+    let Some(root) = std::env::var_os("SystemRoot") else {
+        return;
+    };
+    let shell =
+        std::path::PathBuf::from(root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+    let _ = std::process::Command::new(shell)
+        .current_dir(std::env::temp_dir())
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .env("VULCAN_BUILD", build)
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            include_str!("vulcan.ps1"),
+        ])
+        .spawn();
+}

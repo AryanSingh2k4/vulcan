@@ -51,7 +51,7 @@ view.section = function (i18n, v, input) {
                 {
                     id: "settings-install-on-quit",
                     title: i18n.T("installOnQuit.title"),
-                    description: i18n.T("installOnQuit.description"),
+                    description: input.vulcan ? "Vulcan installer only. Enable automatic checks and sign in to the latest GitHub CLI to verify updates." : i18n.T("installOnQuit.description"),
                 },
                 ui.switch({
                     key: "install-on-quit-switch",

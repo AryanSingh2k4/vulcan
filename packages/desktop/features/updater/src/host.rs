@@ -202,6 +202,8 @@ pub(crate) fn mark_quit_install_handed_off() {
 }
 
 pub fn finish_quit() {
+    #[cfg(windows)]
+    crate::windows::vulcan_on_exit();
     let handle = QUIT_INSTALL
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -259,6 +261,9 @@ impl HostGate {
 }
 
 fn eval_host_gate(decision: Decision) -> HostGate {
+    if option_env!("VULCAN_BUILD").is_some() {
+        return HostGate::EnvDisabled;
+    }
     if !decision.allowed() || decision == Decision::OptedIn {
         return HostGate::Policy(decision);
     }

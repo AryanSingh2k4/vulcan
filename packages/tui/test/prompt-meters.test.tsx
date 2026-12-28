@@ -7,7 +7,7 @@ test("chat meters show the last prompt's cache hit rate, estimated lifetime and 
   const model = { id: "model", providerID: "anthropic" }
   const tokens = { input: 10, output: 15, reasoning: 2, cache: { read: 80, write: 10 } }
   await using setup = await createAppFixture({
-    width: 80,
+    width: 136,
     args: { sessionID },
     fetch(url) {
       const created = Date.now() - 1000
@@ -48,7 +48,7 @@ test("chat meters show the last prompt's cache hit rate, estimated lifetime and 
   await setup.ready
   await setup.waitForFrame((frame) => frame.includes("~warm") && frame.includes("RAM"))
   const frame = setup.captureCharFrame()
-  expect(frame).toContain("Cache 80%")
+  expect(frame).toMatch(/Cache (?:[█░]+ )?80%/)
   expect(frame).toContain("~warm 4:")
   expect(frame).toContain("CPU")
   expect(frame).toContain("RAM")

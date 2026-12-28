@@ -84,8 +84,12 @@ module.exports = plugin.defineWindow((ctx) => {
         }));
     }
 
+    const build = App.Platform === "windows" && /^0\.0\.0-branch-([0-9]+\.[0-9]+)$/.exec(App.Version || "");
+    const vulcan = build && require("./vulcan.js").create(ctx, build[1], () => boolPref(autoCheck.Get(), true));
+
     // No updater in this build answers that nothing can check or install.
     function act(name) {
+        if (vulcan) return vulcan();
         getRuntime().act(name);
     }
 
@@ -153,6 +157,7 @@ module.exports = plugin.defineWindow((ctx) => {
             autoCheck,
             installOnQuit,
             changed,
+            vulcan,
             isDesktop,
             isMacOrWindows,
             shared,

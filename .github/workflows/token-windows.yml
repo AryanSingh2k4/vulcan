@@ -1,23 +1,69 @@
-name: Windows token dashboard
+name: Vulcan stable releases
 on:
-  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
   push:
-    branches: [token-dashboard]
-    paths:
-      - .github/workflows/token-windows.yml
-      - packages/desktop/plugins/usage/**
-      - packages/desktop/apps/desktop/src/shell/view/token_strip.rs
-      - packages/core/src/session/stats.ts
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: token-windows-${{ github.ref }}
-  cancel-in-progress: true
+  group: vulcan-stable
+  cancel-in-progress: false
 jobs:
+  prepare:
+    if: github.repository == 'AryanSingh2k4/vulcan' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.sync.outputs.build }}
+      version: ${{ steps.sync.outputs.version }}
+      commit: ${{ steps.sync.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: sync
+        name: Prepare stable release candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash .vulcan/sync.sh
+          sha=$(git rev-parse HEAD)
+          echo "version=$(cut -d' ' -f1 .vulcan/upstream)" >> "$GITHUB_OUTPUT"
+          echo "commit=$sha" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == schedule && "$sha" == "$GITHUB_SHA" ]]; then
+            released=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .target_commitish || true)
+            if [[ "$released" == "$sha" ]]; then exit 0; fi
+          fi
+          echo 'build=yes' >> "$GITHUB_OUTPUT"
+          mkdir "$RUNNER_TEMP/candidate"
+          echo "$sha" > "$RUNNER_TEMP/candidate/sha"
+          if [[ "$sha" != "$GITHUB_SHA" ]]; then
+            git bundle create "$RUNNER_TEMP/candidate/update.bundle" HEAD ^"$GITHUB_SHA"
+          fi
+      - if: steps.sync.outputs.build == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate
+          path: ${{ runner.temp }}/candidate
+          retention-days: 2
+      - if: steps.sync.outputs.build == 'yes'
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - if: steps.sync.outputs.build == 'yes'
+        name: Check backend and terminal dashboard
+        run: |
+          bun install --frozen-lockfile --filter @opencode/cli --filter @opencode/core --filter @opencode/tui
+          (cd packages/core && bun test test/session-stats.test.ts)
+          (cd packages/tui && bun test --timeout 120000 test/prompt-meters.test.tsx test/token-history.test.ts test/stats.view.test.tsx test/feature-plugins/prompt-footer.test.tsx)
   windows:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'yes'
     runs-on: windows-2025
     timeout-minutes: 120
     env:
+      VULCAN_BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
       OPENCODE_VERSION: 0.0.0-branch-${{ github.run_number }}.${{ github.run_attempt }}
       OPENCODE_CHANNEL: branch
       OPENCODE_RUNE_BUILD_CHANNEL: dev
@@ -26,6 +72,19 @@ jobs:
       CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate
+          path: candidate
+      - shell: bash
+        run: |
+          if test -f candidate/update.bundle; then
+            git fetch candidate/update.bundle HEAD
+            git checkout --detach FETCH_HEAD
+          fi
+          test "$(git rev-parse HEAD)" = "${{ needs.prepare.outputs.commit }}"
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
@@ -46,15 +105,51 @@ jobs:
         run: |
           $env:OPENCODE_RUNE_CLI_BIN = (Resolve-Path ../cli/dist/cli-windows-x64/bin/opencode.exe).Path
           apps/installer/scripts/package.ps1 -Out "$env:RUNNER_TEMP/out" -Arch x64 -Profile release-thin -NoPgo
+          Move-Item "$env:RUNNER_TEMP/out/*-setup.exe" "$env:RUNNER_TEMP/out/Vulcan-$env:VULCAN_BUILD-windows-x64-setup.exe"
+          Move-Item "$env:RUNNER_TEMP/out/*.zip" "$env:RUNNER_TEMP/out/Vulcan-$env:VULCAN_BUILD-windows-x64.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenCode-Windows-x64-installer
+          name: Windows
           compression-level: 0
           if-no-files-found: error
-          path: ${{ runner.temp }}/out/*-setup.exe
-      - uses: actions/upload-artifact@v4
+          path: ${{ runner.temp }}/out/Vulcan-*
+  publish:
+    needs: [prepare, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
         with:
-          name: OpenCode-Windows-x64-portable
-          compression-level: 0
-          if-no-files-found: error
-          path: ${{ runner.temp }}/out/*.zip
+          name: candidate
+          path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: Windows
+          path: dist
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: dist/Vulcan-*
+      - name: Publish checked commit and binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.prepare.outputs.commit }}
+          UPSTREAM: ${{ needs.prepare.outputs.version }}
+          BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
+        run: |
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          if test -f candidate/update.bundle; then
+            git fetch candidate/update.bundle HEAD
+            test "$(git rev-parse FETCH_HEAD)" = "$SHA"
+            git push origin "$SHA:refs/heads/main"
+          fi
+          cd dist
+          sha256sum Vulcan-* > SHA256SUMS
+          gh release create "vulcan-$BUILD" -R "$GITHUB_REPOSITORY" --target "$SHA" --latest \
+            --title "Vulcan $BUILD · OpenCode $UPSTREAM" \
+            --notes "Windows x64 • OpenCode $UPSTREAM with token history and resource meters. GitHub-attested builds without Windows Authenticode signatures. Install the setup executable or extract the portable ZIP. Source commit $SHA." \
+            Vulcan-* SHA256SUMS

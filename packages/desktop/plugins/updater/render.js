@@ -17,6 +17,7 @@ function create(deps) {
         Commands,
         releaseNotes,
         autoCheck,
+        vulcan,
         installOnQuit,
         changed,
         isDesktop,
@@ -66,7 +67,7 @@ function create(deps) {
     }
 
     function settings(v) {
-        const state = Updater.State();
+        const state = vulcan ? { phase: "idle", supportsInstallOnQuit: true } : Updater.State();
         const current = getAction()(state, shared.window);
         const line = progressLine(state);
         const busy = state != null && (state.phase === "checking" || state.phase === "downloading" || state.phase === "installing");
@@ -81,6 +82,7 @@ function create(deps) {
             `${current.label}:${current.description || ""}:${current.run || ""}:${enabled}:${updaterDisabled}:${showInstallOnQuit}:${installOnQuitDisabled}:${autoCheckOn}:${quitOn}:${changed.Version()}:${I18n.Locale().id}:${line || ""}:${busy}`,
             () =>
                 getView().section(I18n, v, {
+                    vulcan: !!vulcan,
                     releaseNotes: enabled,
                     showAutoCheck: isDesktop,
                     showInstallOnQuit,
@@ -104,6 +106,7 @@ function create(deps) {
                         installOnQuit.Set({ enabled: on });
                     },
                     run() {
+                        if (vulcan) return vulcan();
                         const run = getAction()(Updater.State(), shared.window).run;
                         // The host runs a check with its own progress toast, as the app menu's.
                         if (run === "check" && Commands.Run("updater.check")) {
