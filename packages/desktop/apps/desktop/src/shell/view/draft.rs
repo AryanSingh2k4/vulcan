@@ -223,6 +223,8 @@ pub(crate) fn draft_page(s: &App, p: &Pal, panel_sz: (f32, f32)) -> El {
         })
         .child(wrap)
         .children((!after.is_empty()).then(|| col().key("plugin-draft-composer-after").w_full().mt(12.0).gap(8.0).children(after)));
+    #[cfg(not(target_arch = "wasm32"))]
+    let content = content.child(super::token_strip::view(s, p, None));
     let above = match above_h {
         Some(h) => el().key("above").h(h).shrink(),
         None => el().key("above").grow(0.3),

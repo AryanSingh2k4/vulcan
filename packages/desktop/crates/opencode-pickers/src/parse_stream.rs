@@ -495,6 +495,7 @@ struct WireModel {
     package: Option<String>,
     cost: WireCost,
     context_limit: Option<u64>,
+    cache_ms: u64,
     exp_speed: Option<Option<ModelSpeed>>,
     top_speed: Option<Option<ModelSpeed>>,
     exp_promotion: Option<Option<ModelPromotion>>,
@@ -530,6 +531,11 @@ impl<'de> de::DeserializeSeed<'de> for WireModelSeed {
                         "capabilities" => m.capabilities = map.next_value::<WireCapabilities>()?,
                         "package" => m.package = map.next_value::<Atom<'de>>()?.into_string(),
                         "cost" => m.cost = map.next_value::<WireCost>()?,
+                        "settings" => {
+                            let settings = map.next_value::<Value>()?;
+                            m.cache_ms = settings.pointer("/cache/ttl").and_then(Value::as_str)
+                                .and_then(cache_duration).unwrap_or_default();
+                        }
                         "limit" => m.context_limit = map.next_value::<WireLimit>()?.0,
                         "experimental" => {
                             let exp = map.next_value::<WireExperimental>()?;
@@ -680,12 +686,12 @@ impl<'de> Visitor<'de> for ModelsVisitor<'_> {
 
             if let Some(id) = entry.id.as_deref() {
                 let meta_provider = entry.provider_id.as_deref().or(entry.provider_fallback.as_deref()).unwrap_or("");
-                if entry.context_limit.is_some() || entry.cost.input.is_some() || entry.cost.paid {
+                if entry.cache_ms > 0 || entry.context_limit.is_some() || entry.cost.input.is_some() || entry.cost.paid {
                     let target = match listed_idx {
                         Some(idx) if models[idx].provider() == meta_provider => StreamedMetaTarget::Listed(idx),
                         _ => StreamedMetaTarget::Extra(format!("{meta_provider}:{id}").into_boxed_str()),
                     };
-                    meta_updates.push(StreamedModelMeta { target, limit: entry.context_limit, input_cost: entry.cost.input, is_paid: entry.cost.paid });
+                    meta_updates.push(StreamedModelMeta { target, cache_ms: entry.cache_ms, limit: entry.context_limit, input_cost: entry.cost.input, is_paid: entry.cost.paid });
                 }
                 if speed.is_some() || promotion.is_some() || family_arc.is_some() {
                     let key: Box<str> = format!("{meta_provider}:{id}").into_boxed_str();
@@ -732,4 +738,17 @@ pub(super) fn parse_fixture_models_value(models: &Value) -> ParsedModels {
     };
     decode_str(&raw, ModelsVisitor { mode: ModelParseMode::Fixture, providers_cid: 0 }, || None)
         .unwrap_or_else(|| ParsedModels::from_models(Vec::new(), 0))
+}
+
+fn cache_duration(raw: &str) -> Option<u64> {
+    let (amount, unit) = raw.split_at(raw.find(|c: char| !c.is_ascii_digit())?);
+    let scale = match unit {
+        "ms" => 1,
+        "s" => 1_000,
+        "m" => 60_000,
+        "h" => 3_600_000,
+        "d" => 86_400_000,
+        _ => return None,
+    };
+    amount.parse::<u64>().ok()?.checked_mul(scale)
 }

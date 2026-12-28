@@ -46,6 +46,7 @@ pub(super) enum StreamedMetaTarget {
 }
 
 pub(super) struct StreamedModelMeta {
+    pub(super) cache_ms: u64,
     pub(super) target: StreamedMetaTarget,
     pub(super) limit: Option<u64>,
     pub(super) input_cost: Option<f64>,
@@ -54,6 +55,7 @@ pub(super) struct StreamedModelMeta {
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct ModelMeta {
+    pub(super) cache_ms: u64,
     pub(super) context_limit: u64,
     pub(super) input_cost: f64,
     pub(super) flags: u8,
@@ -148,8 +150,9 @@ impl ParsedModels {
 
     fn apply_streamed_meta(&mut self, updates: Vec<StreamedModelMeta>) {
         let mut extra_updates: HashMap<Box<str>, ModelMeta> = HashMap::new();
-        for StreamedModelMeta { target, limit, input_cost, is_paid } in updates {
+        for StreamedModelMeta { target, cache_ms, limit, input_cost, is_paid } in updates {
             let apply = |entry: &mut ModelMeta| {
+                entry.cache_ms = cache_ms;
                 if let Some(n) = limit {
                     entry.context_limit = n;
                     entry.flags |= META_HAS_LIMIT;
@@ -215,7 +218,7 @@ impl ParsedModels {
     pub(super) fn mutate_models(&mut self, f: impl FnOnce(&mut Vec<Model>)) {
         let mut prev_meta: HashMap<Box<str>, ModelMeta> = HashMap::new();
         for (m, &meta) in self.models.iter().zip(self.meta.iter()) {
-            if meta.flags != 0 {
+            if meta.flags != 0 || meta.cache_ms > 0 {
                 prev_meta.entry(m.key.clone()).or_insert(meta);
             }
         }

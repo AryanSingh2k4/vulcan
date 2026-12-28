@@ -18,6 +18,8 @@ use crate::pickers::Kind;
 
 mod chrome;
 mod composer;
+#[cfg(not(target_arch = "wasm32"))]
+mod token_strip;
 mod draft;
 pub(crate) mod draft_location;
 mod header;

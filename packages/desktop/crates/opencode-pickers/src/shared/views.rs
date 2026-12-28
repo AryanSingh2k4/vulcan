@@ -33,6 +33,11 @@ impl<'a> IntoIterator for &'a SharedModels {
 }
 
 impl SharedModels {
+    /// Configured prompt cache lifetime for a provider:model key.
+    pub fn cache_ms(&self, key: &str) -> Option<u64> {
+        self.0.meta_for(key).map(|m| m.cache_ms).filter(|ms| *ms > 0)
+    }
+
     /// Looks up a model by `provider:id` key in O(log N) time (lowest original index on duplicates).
     #[inline]
     pub fn find_key(&self, key: &str) -> Option<&Model> {

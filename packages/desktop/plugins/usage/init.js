@@ -31,6 +31,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const Commands = ctx.GetService("Commands");
     const System = ctx.GetService("System");
     const Theme = ctx.GetService("Theme");
+    require("./tokens.js").register(ctx, { I18n, Server, Servers, Dialog, System });
 
     const changed = ctx.CreateSignal();
     const state = {
