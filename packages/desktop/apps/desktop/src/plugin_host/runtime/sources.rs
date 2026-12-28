@@ -491,6 +491,10 @@ pub fn scan_roots() -> Vec<(Tier, PathBuf)> {
         }
         if let Some(data) = (env.data_dir)() {
             push(Tier::User, data.join("plugins"));
+            if option_env!("VULCAN_BUILD").is_some() {
+                push(Tier::User, data.join("backend/config/opencode/plugins"));
+                return tiers;
+            }
             if let Some(parent) = data.parent() {
                 push(Tier::User, parent.join("rune-opencode").join("plugins"));
             }

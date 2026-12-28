@@ -47,7 +47,7 @@ fn main() {
     let (icon, file_name) = if channel.as_deref() == Some("stable") {
         ("../desktop/assets/icon-prod/icon.ico", "opencode-setup.exe")
     } else {
-        ("../desktop/assets/icon-dev/icon.ico", "opencode-dev-setup.exe")
+        ("../desktop/assets/vulcan/icon.ico", "Vulcan-setup.exe")
     };
     let icon = dir.join(icon);
     let manifest = dir.join("setup.manifest");

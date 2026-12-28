@@ -37,6 +37,9 @@ const DEBUG_APP_ID: &str = "rune-opencode.debug";
 pub(crate) fn app() -> Option<&'static AppDirs> {
     static DIRS: OnceLock<Option<AppDirs>> = OnceLock::new();
     DIRS.get_or_init(|| {
+        if option_env!("VULCAN_BUILD").is_some() {
+            return AppDirs::new("Vulcan");
+        }
         let dirs = AppDirs::new(APP_ID)?;
         // A `RUNE_DIRS_ROOT` run is apart already, and the harness seeds `rune-opencode` there.
         if dirs.is_rooted() {
@@ -137,6 +140,9 @@ pub fn updates() -> Option<PathBuf> {
 ///   to production (`ai.opencode.desktop`) only when Dev is confirmed absent (also matches
 ///   `perf/launch.bench.ts`, which places its fixture under `config/ai.opencode.desktop`).
 pub fn official() -> Vec<PathBuf> {
+    if option_env!("VULCAN_BUILD").is_some() {
+        return Vec::new();
+    }
     let Some(app) = app() else { return Vec::new() };
     let names: &[&str] = if app.is_rooted() || cfg!(debug_assertions) {
         &["ai.opencode.desktop.dev", "ai.opencode.desktop"]
@@ -154,7 +160,7 @@ pub fn official() -> Vec<PathBuf> {
 /// with every Rune app: beside this app's, so `RUNE_DIRS_ROOT` moves them too.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn engine() -> Option<AppDirs> {
-    Some(app()?.sibling("co.anomaly.opencode"))
+    Some(app()?.sibling(if option_env!("VULCAN_BUILD").is_some() { "VulcanEngine" } else { "co.anomaly.opencode" }))
 }
 
 /// The folder the Hex dictation app writes its endpoint file to.

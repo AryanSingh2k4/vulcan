@@ -13,7 +13,7 @@ pub(super) fn create(app: AppHandle<App>) -> Result<Tray, TrayError> {
     let png: &[u8] = if matches!(option_env!("OPENCODE_RUNE_BUILD_CHANNEL"), Some("stable")) {
         include_bytes!("../../../assets/icon-prod/32x32.png")
     } else {
-        include_bytes!("../../../assets/icon-dev/32x32.png")
+        include_bytes!("../../../assets/vulcan/32x32.png")
     };
     let spec = TraySpec::new(product.id(), product.name(), TrayIcon::from_png(png)?)
         .tooltip(product.name())

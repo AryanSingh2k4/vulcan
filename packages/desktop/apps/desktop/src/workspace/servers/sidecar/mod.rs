@@ -681,6 +681,9 @@ fn server_flags() -> (bool, bool) {
 }
 
 fn registration_file(reuse: bool, isolated: bool, env: Option<&BTreeMap<String, String>>) -> Option<PathBuf> {
+    if option_env!("VULCAN_BUILD").is_some() {
+        return Some(host::data_dir()?.join("backend/state/opencode/service-vulcan.json"));
+    }
     let var = |k: &str| shell_env::lookup_env(env, k);
     if reuse {
         if let Some(custom) = var("OPENCODE_DESKTOP_REUSE_SERVICE_FILE").filter(|v| !v.is_empty()) {

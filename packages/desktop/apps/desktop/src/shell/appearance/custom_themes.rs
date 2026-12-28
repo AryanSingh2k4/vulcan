@@ -347,6 +347,9 @@ mod native {
     /// Resolves the global OpenCode themes folder matching CLI config discovery
     /// (`OPENCODE_CONFIG_DIR/themes`, else `<XDG_CONFIG_HOME || <home>/.config>/opencode/themes`).
     fn user_themes_dir() -> Option<PathBuf> {
+        if option_env!("VULCAN_BUILD").is_some() {
+            return Some(crate::dirs::data()?.join("backend/config/opencode/themes"));
+        }
         if let Some(custom) = std::env::var_os("OPENCODE_CONFIG_DIR").filter(|v| !v.is_empty()) {
             return Some(PathBuf::from(custom).join("themes"));
         }

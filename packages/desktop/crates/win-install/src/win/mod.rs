@@ -172,6 +172,10 @@ fn legacy_rune_product(version: &str) -> Product {
 }
 
 fn hand_back_legacy_scheme(p: &Product) -> Option<String> {
+    // A Vulcan install never owned the opencode:// association.
+    if p.scheme() == "vulcan" {
+        return None;
+    }
     if p.scheme().eq_ignore_ascii_case(OPENCODE_SCHEME) {
         return None;
     }

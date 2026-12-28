@@ -12,15 +12,15 @@ pub const EXE: &str = "opencode-desktop.exe";
 /// The app's packaged library beside [`EXE`] (`apps/desktop-thin` + `apps/desktop-library`).
 pub const DLL: &str = "opencode-desktop.dll";
 /// Display publisher name shown in Apps & features and PE `CompanyName`.
-pub const PUBLISHER: &str = "OpenCode";
-pub const HOMEPAGE: &str = "https://opencode.ai";
+pub const PUBLISHER: &str = "Vulcan";
+pub const HOMEPAGE: &str = "https://github.com/AryanSingh2k4/vulcan";
 /// The official scheme and channel app IDs from `packages/desktop/electron-builder.config.ts`.
 pub const OPENCODE_SCHEME: &str = "opencode";
 pub const STABLE_ID: &str = "ai.opencode.desktop";
 pub const DEV_ID: &str = "ai.opencode.desktop.dev";
 pub const LOCAL_ID: &str = "ai.opencode.desktop.local";
 /// Internal single-instance lock namespace shared across upgrades.
-pub(crate) const FAMILY: &str = "anomaly.opencode-rune";
+pub(crate) const FAMILY: &str = "io.github.aryansingh2k4.vulcan";
 /// Pre-consolidation Windows Rune dev uninstall/registration ID, retained for migration.
 #[cfg(feature = "runtime")]
 pub(crate) const LEGACY_RUNE_ID: &str = "anomaly.opencode-rune";
@@ -209,6 +209,9 @@ impl Product {
                 "OpenCode Dev.exe".to_owned(),
             ])
             .with_protected_data_dirs(protected_data_dirs);
+        if self.id == FAMILY {
+            spec = spec.with_family(FAMILY, Vec::new()).with_allowed_existing_exes(Vec::new());
+        }
         if self.id == LOCAL_ID {
             spec = spec.with_shortcut_basename(format!("{} (Local)", self.name));
         }

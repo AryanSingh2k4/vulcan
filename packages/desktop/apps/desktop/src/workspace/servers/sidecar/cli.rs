@@ -126,6 +126,7 @@ pub(super) fn resolve_fast(env: &BTreeMap<String, String>, isolated: bool) -> Op
     if let Some(bundled) = find_bundled_cli(isolated) {
         return Some(vec![bundled.to_string_lossy().into_owned()]);
     }
+    if option_env!("VULCAN_BUILD").is_some() { return None; }
     find_system_or_official_cli(env)
 }
 
@@ -377,6 +378,10 @@ fn resolve_uncached(env: &BTreeMap<String, String>, isolated: bool) -> Result<Re
             staged_binary: staged,
             bundled: true,
         });
+    }
+
+    if option_env!("VULCAN_BUILD").is_some() {
+        return Err("Vulcan backend missing. Reinstall Vulcan or extract the complete ZIP.".into());
     }
 
     // 3. System-installed opencode CLI or official OpenCode Desktop's CLI.

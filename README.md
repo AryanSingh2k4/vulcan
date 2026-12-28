@@ -1,3 +1,22 @@
+<img src="packages/desktop/apps/desktop/assets/vulcan/art-512.png" width="88" alt="Vulcan">
+
+# Vulcan
+
+An independent Windows desktop build of OpenCode with [token history](packages/desktop/docs/token-history.md), model breakdowns, cache estimates and CPU and memory meters.
+
+**[Download Vulcan for Windows x64](https://github.com/AryanSingh2k4/vulcan/releases/latest)** · [Builds](https://github.com/AryanSingh2k4/vulcan/actions/workflows/token-windows.yml)
+
+Choose the installer or extract the entire portable ZIP. Both use the Vulcan profile. The builds have GitHub provenance attestations and no Windows Authenticode signature.
+
+- **Side by side.** Starting with build 2.1, Vulcan has its own Start menu entry, installer, `vulcan://` links, background service and profile under `%APPDATA%\Vulcan`. It leaves the older OpenCode Dev installation alone. Sign in again to use paid providers. Project files, project configuration and system environment variables can still be shared.
+- **Models.** Open the model picker and choose an available free model from OpenCode. Availability and limits are set by the provider.
+- **Updates.** GitHub checks for stable upstream releases every six hours. A conflict or failure stops publication. For optional verified updates on quit, use the installer and sign in to the latest GitHub CLI installed in Program Files. Enable automatic checks and install on quit in Settings.
+- **History.** Click the strip below the composer or open Settings → Token history. Counts come from the connected backend. A fresh Vulcan profile starts with empty history.
+
+## Upstream OpenCode documentation
+
+The links and installation commands below are for the upstream project.
+
 <p align="center">
   <a href="https://opencode.ai">
     <picture>

@@ -82,6 +82,11 @@ pub fn registration_filename(var: impl Fn(&str) -> Option<OsString>) -> &'static
 /// The files to try, in order, from an environment lookup (see the module docs).
 #[cfg(not(target_arch = "wasm32"))]
 fn candidate_paths(var: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
+    if option_env!("VULCAN_BUILD").is_some() {
+        return rune_core::dirs::AppDirs::new("Vulcan")
+            .map(|app| app.data().join("backend/state/opencode/service-vulcan.json"))
+            .into_iter().collect();
+    }
     let set = |k: &str| var(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     let home = rune_core::dirs::home_from(&var);
     let xdg = |k: &str, fallback: &[&str]| set(k).or_else(|| Some(fallback.iter().fold(home.clone()?, |p, part| p.join(part))));

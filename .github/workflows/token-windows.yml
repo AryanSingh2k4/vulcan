@@ -64,8 +64,11 @@ jobs:
     timeout-minutes: 120
     env:
       VULCAN_BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
-      OPENCODE_VERSION: 0.0.0-branch-${{ github.run_number }}.${{ github.run_attempt }}
-      OPENCODE_CHANNEL: branch
+      OPENCODE_CHANNEL: vulcan
+      OPENCODE_RUNE_WINDOW_TITLE: Vulcan
+      OPENCODE_RUNE_BUNDLE_ID: io.github.aryansingh2k4.vulcan
+      OPENCODE_RUNE_URL_SCHEME: vulcan
+      OPENCODE_RUNE_SERVICE_FILE: service-vulcan.json
       OPENCODE_RUNE_BUILD_CHANNEL: dev
       OPENCODE_RUNE_VERSION: 0.0.0-branch-${{ github.run_number }}.${{ github.run_attempt }}
       OPENCODE_TARGET: windows-x64
@@ -90,6 +93,12 @@ jobs:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile --filter @opencode/cli
         shell: bash
+      - name: Identify the bundled OpenCode backend
+        shell: bash
+        run: |
+          version="$(node -p "require('./packages/cli/package.json').version")+vulcan.$VULCAN_BUILD"
+          echo "OPENCODE_VERSION=$version" >> "$GITHUB_ENV"
+          echo "OPENCODE_CLI_VERSION=$version" >> "$GITHUB_ENV"
       - name: Build matching backend
         working-directory: packages/cli
         run: bun run build --skip-install --skip-web-ui

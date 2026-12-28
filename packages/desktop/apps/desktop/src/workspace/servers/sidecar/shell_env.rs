@@ -100,7 +100,28 @@ fn apply_service_overrides(env: &mut BTreeMap<String, String>, isolated: bool) {
         env.insert("XDG_STATE_HOME".into(), data.to_string_lossy().into_owned());
     }
 
+    vulcan_paths(env);
     apply_loopback_no_proxy(env);
+}
+
+// Use the same private profile for initial discovery, child startup and shutdown.
+// Leave HOME intact so project paths and shell tools still resolve normally.
+fn vulcan_paths(env: &mut BTreeMap<String, String>) {
+    if option_env!("VULCAN_BUILD").is_none() {
+        return;
+    }
+    let Some(data) = super::host::data_dir() else { return };
+    let root = data.join("backend");
+    env.retain(|key, _| !matches!(key.to_ascii_uppercase().as_str(),
+        "OPENCODE_CONFIG_DIR" | "OPENCODE_CONFIG" | "OPENCODE_CONFIG_CONTENT" |
+        "OPENCODE_DB" | "OPENCODE_DISABLE_CHANNEL_DB" | "OPENCODE_TEST_HOME" |
+        "OPENCODE_DESKTOP_SERVER_CHANNEL" | "OPENCODE_SERVER_PASSWORD" | "OPENCODE_API_KEY" |
+        "XDG_DATA_HOME" | "XDG_STATE_HOME" | "XDG_CONFIG_HOME" | "XDG_CACHE_HOME"));
+    for (key, folder) in [("XDG_DATA_HOME", "data"), ("XDG_STATE_HOME", "state"),
+        ("XDG_CONFIG_HOME", "config"), ("XDG_CACHE_HOME", "cache")] {
+        env.insert(key.into(), root.join(folder).to_string_lossy().into_owned());
+    }
+    env.insert("OPENCODE_DISABLE_AUTOUPDATE".into(), "1".into());
 }
 
 /// Full user environment merged with the cached Unix login-shell environment, for plugin child
@@ -204,6 +225,7 @@ pub(super) fn apply_saved_service_env(
         env.retain(|existing, _| !existing.eq_ignore_ascii_case(&k));
         env.insert(k, v);
     }
+    vulcan_paths(env);
     // Keep loopback bypasses intact if the saved env also overrides NO_PROXY / no_proxy.
     apply_loopback_no_proxy(env);
 }
