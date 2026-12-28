@@ -71,7 +71,7 @@ fn track(p: &Pal, percent: f32) -> El {
         .size(36.0, 4.0)
         .radius(2.0)
         .fill(p.border_muted)
-        .children((w > 0.0).then(|| el().size(w, 4.0).radius(2.0).fill(p.success)))
+        .children((w > 0.0).then(|| el().size(w, 4.0).radius(2.0).fill(p.icon_muted)))
 }
 
 pub(super) fn view(s: &App, p: &Pal, id: Option<&str>) -> El {

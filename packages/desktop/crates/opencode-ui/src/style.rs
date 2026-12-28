@@ -134,7 +134,7 @@ pub fn align_baseline(el: El, reference: TextStyle, font: TextStyle) -> El {
 }
 
 /// `--container-session`: 744 including 24 px padding on each side.
-pub const CONTENT_W: f32 = 696.0;
+pub const CONTENT_W: f32 = 760.0;
 
 /// Desktop's dock: the composer and all that stacks with it sit 12 pt off the chat's sides and
 /// bottom, so at full width they stand 12 pt wider than the reply text on each side.
@@ -143,7 +143,7 @@ pub const DOCK_W: f32 = CONTENT_W + 2.0 * DOCK_SIDE;
 
 /// The composer box's corner radius: Desktop's form is `rounded-xl`, 10 px (`editor.tsx:254`).
 /// The new-session Easter egg's paddle grows out of the composer from this radius.
-pub const COMPOSER_RADIUS: f32 = 10.0;
+pub const COMPOSER_RADIUS: f32 = 18.0;
 
 /// The composer surface's background fill: `layer1` in dark mode, `bg_base` in light mode.
 pub fn composer_fill(p: &Pal) -> Color {

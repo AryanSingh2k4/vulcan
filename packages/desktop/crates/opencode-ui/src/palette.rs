@@ -460,6 +460,7 @@ fn resolve_color(t: &Theme, fallback: &OnceCell<Option<Theme>>, dark: bool, name
 
 #[derive(Clone, Copy)]
 struct Tok(u16, &'static str);
+mod vulcan;
 const fn tok(name: &'static str) -> Tok { Tok(default_oc2::slot(name), name) }
 macro_rules! k { ($n:literal) => { const { crate::palette::tok($n) } }; }
 
@@ -493,7 +494,10 @@ fn build(theme: usize, generation: u64, dark: bool, raised: bool, readable: bool
         Some(theme) => ThemeSrc::Loaded { theme, fallback: &fallback, dark },
         None => { let mode = usize::from(dark); ThemeSrc::Default { mode, blend_bg: default_oc2::color_at(mode, default_oc2::BLEND_BG_SLOT) } }
     };
-    let c = |id: Tok| t.color(id);
+    let c = |id: Tok| {
+        let base = t.color(id);
+        if theme == 0 && !raised && !readable { vulcan::chrome(id.1, dark, base) } else { base }
+    };
     let (text, layer2, bg_accent) = (c(k!("text-text-base")), c(k!("background-bg-layer-02")), c(k!("background-bg-accent")));
     let (themed, success, danger, code_bg) = (theme > 0 && !fell_back, c(k!("state-fg-success")), c(k!("state-fg-danger")), c(k!("background-stronger")));
     let (diff_add, diff_del) = if themed { (c(k!("syntax-diff-add")), c(k!("syntax-diff-delete"))) } else { (success, danger) };
@@ -738,6 +742,7 @@ pub fn pal(dark: bool) -> Arc<Pal> {
 /// colours taken from `p` in a chosen theme so it follows the theme (the default keeps it as is).
 /// Cached per theme generation and released when themes reload or unload.
 pub fn kit(p: &Pal) -> Arc<Kit> {
+    if p.theme == 0 && p.forced { return Arc::new(kit_from(p)); }
     let srgb = rune::theme::blends_srgb();
     if p.theme == 0 {
         return Arc::clone(DEFAULT_KITS[p.dark as usize][srgb as usize][p.readable as usize].get_or_init(|| Arc::new(kit_from(p))));
@@ -759,7 +764,7 @@ fn kit_from(p: &Pal) -> Kit {
     // The kit's controls ring in the app's `border-focus` (`assets/theme.json`), the same as
     // `crate::focus`, in the default theme too.
     k.c.border_focus = p.v2.border_focus;
-    if p.theme == 0 {
+    if p.theme == 0 && (p.readable || p.forced) {
         return k;
     }
     let c = &mut k.c;

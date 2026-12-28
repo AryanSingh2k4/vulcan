@@ -15,7 +15,8 @@ function create(ctx, build, enabled) {
                 timeout: 20,
             });
             const tag = r.ok && r.json && r.json.tag_name;
-            const match = tag && /^vulcan-([0-9]+)\.([0-9]+)$/.exec(tag);
+            const version = tag && /^v(\d+\.\d+\.\d+)(?:-vulcan\.\d+\.\d+)?$/.exec(tag);
+            const match = version && /^Vulcan build (\d+)\.(\d+) /.exec(r.json.body || "");
             if (!match) throw new Error("Release not available");
             const newer = Number(match[1]) > current[0] ||
                 (Number(match[1]) === current[0] && Number(match[2]) > current[1]);
@@ -30,7 +31,7 @@ function create(ctx, build, enabled) {
                 description: r.json.name || tag,
                 persistent: true,
                 actions: [
-                    { label: "Download", openUrl: releases + "/download/" + tag + "/Vulcan-" + tag.slice(7) + "-windows-x64-setup.exe" },
+                    { label: "Download", openUrl: releases + "/download/" + tag + "/Vulcan-" + version[1] + "-windows-x64-setup.exe" },
                     { label: "Release notes", openUrl: releases + "/tag/" + tag, variant: "secondary" },
                 ],
             });

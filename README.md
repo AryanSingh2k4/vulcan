@@ -8,6 +8,8 @@ An independent Windows desktop build of OpenCode with [token history](packages/d
 
 Choose the installer or extract the entire portable ZIP. Both use the Vulcan profile. The builds have GitHub provenance attestations and no Windows Authenticode signature.
 
+- **Navigation.** Conversations are grouped by project in the left sidebar. Click Vulcan for Home or the folder button to open a project. Switch back to top tabs in Settings → Navigation.
+- **Versions.** Vulcan uses the stable OpenCode version for the app, release and downloads. Additional builds of the same version get a separate Vulcan build number. If you have build 2.1, run the new installer once to switch to the new release tags.
 - **Side by side.** Starting with build 2.1, Vulcan has its own Start menu entry, installer, `vulcan://` links, background service and profile under `%APPDATA%\Vulcan`. It leaves the older OpenCode Dev installation alone. Sign in again to use paid providers. Project files, project configuration and system environment variables can still be shared.
 - **Models.** Open the model picker and choose an available free model from OpenCode. Availability and limits are set by the provider.
 - **Updates.** GitHub checks for stable upstream releases every six hours. A conflict or failure stops publication. For optional verified updates on quit, use the installer and sign in to the latest GitHub CLI installed in Program Files. Enable automatic checks and install on quit in Settings.

@@ -10,7 +10,7 @@ named_enum! {
     NavMode {
         Tabs => "tabs", "navigation.setting.mode.tabs",
         Sessions => "sessions", "rune.navigation.mode.sidebar",
-    } default Tabs
+    } default Sessions
 }
 
 named_enum! {
@@ -30,7 +30,7 @@ named_enum! {
         Project => "project", "navigation.setting.groupBy.project",
         Server => "server", "navigation.setting.groupBy.server",
         Date => "date", "navigation.setting.groupBy.date",
-    } default None
+    } default Project
 }
 
 impl GroupBy {
@@ -137,15 +137,15 @@ pub struct NavigationSettings {
 impl Default for NavigationSettings {
     fn default() -> Self {
         Self {
-            mode: NavMode::Tabs,
+            mode: NavMode::Sessions,
             sidebar_sort: SidebarSort::Recent,
-            group_by: GroupBy::None,
+            group_by: GroupBy::Project,
             manual_group_by: ManualGroupBy::None,
             row_details: RowDetails::Compact,
             row_layout: None,
             show_project: false,
             show_server: false,
-            show_time: false,
+            show_time: true,
             show_count: true,
             row_actions: Vec::new(),
             hide_action: HideAction::Ask,
@@ -208,6 +208,7 @@ impl NavigationSettings {
     pub fn to_json(&self) -> Value {
         let actions: Vec<&str> = normalize_row_actions(&self.row_actions).into_iter().map(RowAction::name).collect();
         let mut obj = json!({
+            "vulcanSidebar": true,
             "mode": self.mode.name(),
             "sidebarSort": self.sidebar_sort.name(),
             "groupBy": self.group_by.name(),
@@ -240,15 +241,17 @@ impl NavigationSettings {
             .unwrap_or(d.row_actions);
         // Side tabs were Tabs at the side; they're now the Sidebar sorted by Manual.
         let side_tabs = v["mode"].as_str() == Some("tabs") && v["tabPosition"].as_str() == Some("side");
+        // Migrate the previous top-tab default once. Subsequent explicit choices win.
+        let migrate = !side_tabs && v["mode"].as_str() == Some("tabs") && v["vulcanSidebar"] != true;
         Self {
-            mode: if side_tabs { NavMode::Sessions } else { NavMode::parse(v["mode"].as_str()) },
+            mode: if side_tabs || migrate { NavMode::Sessions } else { NavMode::parse(v["mode"].as_str()) },
             sidebar_sort: if side_tabs { SidebarSort::Manual } else { SidebarSort::parse(v["sidebarSort"].as_str()) },
-            group_by: GroupBy::parse(v["groupBy"].as_str()),
+            group_by: if migrate { d.group_by } else { GroupBy::parse(v["groupBy"].as_str()) },
             manual_group_by: ManualGroupBy::parse(v["manualGroupBy"].as_str()),
             row_details: RowDetails::parse(v["rowDetails"].as_str()),
             show_project: v["showProject"].as_bool().unwrap_or(d.show_project),
             show_server: v["showServer"].as_bool().unwrap_or(d.show_server),
-            show_time: v["showTime"].as_bool().unwrap_or(d.show_time),
+            show_time: migrate || v["showTime"].as_bool().unwrap_or(d.show_time),
             show_count: v["showCount"].as_bool().unwrap_or(d.show_count),
             row_layout: RowLayout::from_json(&v["rowLayout"]),
             row_actions: actions,

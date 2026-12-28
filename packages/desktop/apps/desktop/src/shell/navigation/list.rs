@@ -280,17 +280,17 @@ pub fn view(s: &App, p: &Pal) -> El {
         search_label,
     );
     let actions = rune::memo("nav-sessions-actions", actions_ver, || {
-        let new_btn = action_btn(p, "nav-new", &ic::EDIT, t!("command.session.new"), false);
-        let home = action_btn(p, "nav-home", &crate::view::sidebar::pinned_area::SESSIONS_STACK, t!("home.title"), home_active);
+        let new_btn = action_btn(p, "nav-new", &ic::PLUS, t!("command.session.new"), false);
+        let home = action_btn(p, "nav-home", &opencode_ui::vulcan::MARK, "Vulcan", home_active).help(t!("home.title"));
         let search = action_btn(p, "nav-search", &ic::MAGNIFYING_GLASS, search_label, false);
         let automations = action_btn(p, "nav-automations", &crate::automations::CLOCK, t!("automations.title"), auto_active);
         col()
             .w_full()
             .gap(3.0)
-            .child(new_btn.on_press(|s: &mut App, tx: &mut Tx| s.new_session(tx)))
             .child(home.on_press(|s: &mut App, tx: &mut Tx| {
                 s.toggle_home(tx);
             }))
+            .child(new_btn.on_press(|s: &mut App, tx: &mut Tx| s.new_session(tx)))
             .child(search.on_press(App::open_session_search))
             .child(automations.on_press(|s: &mut App, tx: &mut Tx| crate::automations::toggle(s, tx)))
     });
@@ -435,7 +435,8 @@ pub fn view(s: &App, p: &Pal) -> El {
                 })
                 .child(section_head::heading(t!("home.projects").to_owned(), section_head::heading_ink(p), Some(p.muted), false))
                 .children(section_head::folded_count(s, p, projects_collapsed, proj_sessions))
-                .child(el().grow(1.0));
+                .child(el().grow(1.0))
+                .child(section_head::open_project(p));
                 let (proj_hdr, pad_end) = section_head::end(
                     s,
                     p,
@@ -621,6 +622,8 @@ pub fn view(s: &App, p: &Pal) -> El {
         .child(actions)
         .child(el().key("nav-actions-gap").w_full().h(section_head::NAV_GAP))
         .child(panes)
+        .child(action_btn(p, "nav-settings", &ic::SETTINGS_GEAR, t!("sidebar.settings"), s.settings_open())
+            .mt(6.0).on_press(|s: &mut App, tx: &mut Tx| s.toggle_settings(tx)))
 }
 
 #[inline]
@@ -750,22 +753,25 @@ fn user_header(s: &App, p: &Pal, sec: &Section, id: &str, name: &str) -> El {
 }
 
 fn action_btn(p: &Pal, key: &'static str, glyph: &'static rune::Icon, label: &'static str, pressed: bool) -> El {
-    let ink = if pressed { p.text } else { p.faint };
+    let primary = key == "nav-new";
+    let brand = key == "nav-home";
+    let font = if primary || brand { UI_MED } else { UI };
+    let ink = if pressed || primary || brand { p.text } else { p.muted };
     row()
         .key(key)
         .role("button")
         .label(label)
-        .h(28.0)
+        .h(if brand { 38.0 } else { 34.0 })
         .w_full()
-        .px(8.0)
-        .gap(8.0)
+        .px(if brand { 6.0 } else { 10.0 })
+        .gap(if brand { 5.0 } else { 9.0 })
         .center_y()
-        .radius(6.0)
+        .radius(9.0)
         .focus_inset(p)
         .hover_group_focus()
-        .fill(if pressed { p.pressed } else { Color::TRANSPARENT })
-        .hover(if pressed { Color::TRANSPARENT } else { p.hover })
-        .press(if pressed { Color::TRANSPARENT } else { p.pressed })
-        .child(icon(glyph, 16.0).color(ink).group_color(p.text))
-        .child(section_head::fade(text(label).font(UI).color(ink).group_color(p.text), UI))
+        .fill(if primary { p.layer3 } else if pressed { p.row_active } else { Color::TRANSPARENT })
+        .hover(p.hover)
+        .press(p.pressed)
+        .child(icon(glyph, if brand { 24.0 } else { 16.0 }).color(ink).group_color(p.text))
+        .child(section_head::fade(text(label).font(font).color(ink).group_color(p.text), font))
 }

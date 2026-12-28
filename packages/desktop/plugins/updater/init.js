@@ -84,8 +84,10 @@ module.exports = plugin.defineWindow((ctx) => {
         }));
     }
 
-    const build = App.Platform === "windows" && /^0\.0\.0-branch-([0-9]+\.[0-9]+)$/.exec(App.Version || "");
-    const vulcan = build && require("./vulcan.js").create(ctx, build[1], () => boolPref(autoCheck.Get(), true));
+    // Stamped independently of the public OpenCode version during Windows packaging.
+    const build = "__VULCAN_BUILD__";
+    const vulcan = App.Platform === "windows" && /^\d+\.\d+$/.test(build) &&
+        require("./vulcan.js").create(ctx, build, () => boolPref(autoCheck.Get(), true));
 
     // No updater in this build answers that nothing can check or install.
     function act(name) {

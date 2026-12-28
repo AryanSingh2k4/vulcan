@@ -30,7 +30,7 @@ pub(super) use peek_chrome::{collapsed_width, sidebar_toggle, toggle_button};
 // none: the aside narrows to nothing and its tabs fly to the titlebar.
 
 /// Default, minimum and maximum widths (`shell.tsx`'s `tabsWidth` and its ResizeHandle).
-pub const SIDEBAR_W: f32 = 240.0;
+pub const SIDEBAR_W: f32 = 260.0;
 pub const SIDEBAR_MIN: f32 = 136.0;
 pub const SIDEBAR_MAX: f32 = 640.0;
 /// The sidebar's start and end padding (`--sidebar-inset-start`, `--sidebar-inset-end`).

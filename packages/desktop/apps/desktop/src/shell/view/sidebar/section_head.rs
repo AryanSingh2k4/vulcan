@@ -8,7 +8,7 @@ use super::*;
 /// session rows (`UI` from `opencode-ui`).
 pub(crate) const LABEL: TextStyle = UI;
 pub(crate) const H: f32 = 28.0;
-pub(crate) const RADIUS: f32 = 6.0;
+pub(crate) const RADIUS: f32 = 8.0;
 /// Whitespace separating global nav actions from `Sessions` (wider than `GROUP_GAP`).
 pub(crate) const NAV_GAP: f32 = 20.0;
 /// Space below `list_header` (`Sessions` / `Projects`), matching `ROW_GAP` and Recent's
@@ -146,6 +146,7 @@ pub(crate) fn list_header(s: &App, p: &Pal) -> El {
         .center_y()
         .child(label(title.to_owned(), heading_ink(p), false))
         .child(el().grow(1.0))
+        .children(by_project.then(|| open_project(p)))
         .child(crate::shell::navigation::customize::button(s, p))
 }
 
@@ -199,4 +200,13 @@ pub(crate) fn count_badge(p: &Pal, count: usize) -> El {
         .center()
         .ml(2.0)
         .child(text(label).font(COUNT).color(p.faint).offset(dx, dy))
+}
+
+pub(crate) fn open_project(p: &Pal) -> El {
+    let label = opencode_i18n::t!("command.project.open");
+    el().key("nav-open-project").role("button").label_static(label).help(label)
+        .size(26.0, 26.0).radius(7.0).center().focus_inset(p)
+        .hover(p.hover).press(p.pressed)
+        .child(icon(&ic::FOLDER_ADD_LEFT, 16.0).color(p.icon_muted))
+        .on_press(|s: &mut App, _: &mut Tx| s.open_project_switcher())
 }

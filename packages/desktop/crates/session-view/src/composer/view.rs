@@ -128,7 +128,6 @@ fn composer_box_shell(p: &Pal, spec: ComposerBoxSpec<'_>) -> El {
         } else {
             spec.min_editor_h + 44.0
         })
-        // `rounded-xl` (`editor.tsx:254`): the app's `--radius-xl` is 0.625rem (`theme.css:50`).
         .corners([RADIUS; 4]);
     let box_el = apply_card_surface_in(
         p,

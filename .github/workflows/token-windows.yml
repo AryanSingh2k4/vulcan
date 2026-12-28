@@ -70,7 +70,7 @@ jobs:
       OPENCODE_RUNE_URL_SCHEME: vulcan
       OPENCODE_RUNE_SERVICE_FILE: service-vulcan.json
       OPENCODE_RUNE_BUILD_CHANNEL: dev
-      OPENCODE_RUNE_VERSION: 0.0.0-branch-${{ github.run_number }}.${{ github.run_attempt }}
+      UPSTREAM: ${{ needs.prepare.outputs.version }}
       OPENCODE_TARGET: windows-x64
       CARGO_INCREMENTAL: '0'
     steps:
@@ -96,7 +96,10 @@ jobs:
       - name: Identify the bundled OpenCode backend
         shell: bash
         run: |
-          version="$(node -p "require('./packages/cli/package.json').version")+vulcan.$VULCAN_BUILD"
+          [[ "$UPSTREAM" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "v$(node -p "require('./packages/cli/package.json').version")" = "$UPSTREAM"
+          echo "OPENCODE_RUNE_VERSION=${UPSTREAM#v}" >> "$GITHUB_ENV"
+          version="${UPSTREAM#v}+vulcan.$VULCAN_BUILD"
           echo "OPENCODE_VERSION=$version" >> "$GITHUB_ENV"
           echo "OPENCODE_CLI_VERSION=$version" >> "$GITHUB_ENV"
       - name: Build matching backend
@@ -106,6 +109,8 @@ jobs:
         shell: bash
         working-directory: packages/desktop
         run: |
+          sed -i "s/__VULCAN_BUILD__/$VULCAN_BUILD/" plugins/updater/init.js
+          grep -F "const build = \"$VULCAN_BUILD\";" plugins/updater/init.js
           rustup toolchain install
           apps/desktop/scripts/set-crate-version.sh "$PWD" "$OPENCODE_RUNE_VERSION"
       - name: Package Windows x64
@@ -114,8 +119,8 @@ jobs:
         run: |
           $env:OPENCODE_RUNE_CLI_BIN = (Resolve-Path ../cli/dist/cli-windows-x64/bin/opencode.exe).Path
           apps/installer/scripts/package.ps1 -Out "$env:RUNNER_TEMP/out" -Arch x64 -Profile release-thin -NoPgo
-          Move-Item "$env:RUNNER_TEMP/out/*-setup.exe" "$env:RUNNER_TEMP/out/Vulcan-$env:VULCAN_BUILD-windows-x64-setup.exe"
-          Move-Item "$env:RUNNER_TEMP/out/*.zip" "$env:RUNNER_TEMP/out/Vulcan-$env:VULCAN_BUILD-windows-x64.zip"
+          Move-Item "$env:RUNNER_TEMP/out/*-setup.exe" "$env:RUNNER_TEMP/out/Vulcan-$env:OPENCODE_RUNE_VERSION-windows-x64-setup.exe"
+          Move-Item "$env:RUNNER_TEMP/out/*.zip" "$env:RUNNER_TEMP/out/Vulcan-$env:OPENCODE_RUNE_VERSION-windows-x64.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: Windows
@@ -158,7 +163,11 @@ jobs:
           fi
           cd dist
           sha256sum Vulcan-* > SHA256SUMS
-          gh release create "vulcan-$BUILD" -R "$GITHUB_REPOSITORY" --target "$SHA" --latest \
-            --title "Vulcan $BUILD · OpenCode $UPSTREAM" \
-            --notes "Windows x64 • OpenCode $UPSTREAM with token history and resource meters. GitHub-attested builds without Windows Authenticode signatures. Install the setup executable or extract the portable ZIP. Source commit $SHA." \
+          tag="$UPSTREAM"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag"; then
+            tag="$UPSTREAM-vulcan.$BUILD"
+          fi
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$SHA" --latest \
+            --title "Vulcan ${UPSTREAM#v}" \
+            --notes "Vulcan build $BUILD • Windows x64 • OpenCode $UPSTREAM. Project sidebar, refreshed chat and existing token history and resource meters. Upgrade from Vulcan 2.1 by running the setup once. GitHub-attested builds without Windows Authenticode signatures. Install the setup executable or extract the portable ZIP. Source commit $SHA." \
             Vulcan-* SHA256SUMS

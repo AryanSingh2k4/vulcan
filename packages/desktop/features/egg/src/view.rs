@@ -38,7 +38,9 @@ fn wordmark_parts(s: &dyn EggHost, p: &Pal, width: f32, top: Option<f32>, dark: 
     let mut boxed = el().key("wordmark-box").w(bw as f32).h(bh as f32).instant_changes();
     let (stem, weak) = letter_colors(p);
     let (stem, weak) = (stem.alpha(stem.a * 0.16), weak.alpha(weak.a * 0.16));
-    let still = logo_at(k, stem, weak).key("wordmark").absolute(at[0], at[1]);
+    // The interactive animation needs its original block geometry while active.
+    let still = if live.is_some() { logo_at(k, stem, weak) } else { opencode_ui::vulcan::wordmark(k, p) };
+    let still = still.key("wordmark").absolute(at[0], at[1]);
     // While the egg draws the letters (or the board stands in for them), the page's own hide at
     // once, in the frame the egg's show: never both, never a fade between.
     boxed = boxed.child(match live {
