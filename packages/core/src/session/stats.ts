@@ -106,6 +106,18 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
   const subagents = new Set<string>()
   const activity = new Map<string, number>()
   const daily = new Map<string, number>()
+  const breakdown = new Map<string, { date: string; providerID?: string; modelID?: string; tokens: Tokens }>()
+  function record(day: string, tokens: TokenUsage.Info, provider?: string | null, model?: string | null) {
+    daily.set(day, (daily.get(day) ?? 0) + TokenUsage.total(tokens))
+    const key = JSON.stringify([day, provider ?? null, model ?? null])
+    const item = breakdown.get(key) ?? {
+      date: day,
+      ...(provider && model ? { providerID: provider, modelID: model } : {}),
+      tokens: emptyTokens(),
+    }
+    addTokens(item.tokens, tokens)
+    breakdown.set(key, item)
+  }
   const models = new Map<string, ModelAggregate>()
   const tools = new Map<string, ToolAggregate>()
   const totals = {
@@ -163,7 +175,7 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
                 addTokens(totals.tokens, tokens)
                 totals.cost += row.cost ?? 0
                 const day = dateKey(row.timeCreated)
-                daily.set(day, (daily.get(day) ?? 0) + TokenUsage.total(tokens))
+                record(day, tokens, row.providerID, row.modelID)
                 activity.set(day, (activity.get(day) ?? 0) + 1)
                 if (!row.providerID || !row.modelID) return
                 const key = `${row.providerID}/${row.modelID}#${row.variant ?? ""}`
@@ -345,7 +357,7 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
     const decoded = decodeUsage(row.data)
     if (Option.isNone(decoded)) return
     const day = dateKey(row.created)
-    daily.set(day, (daily.get(day) ?? 0) + TokenUsage.total(decoded.value.tokens))
+    record(day, decoded.value.tokens)
     addTokens(totals.tokens, decoded.value.tokens)
     totals.cost += decoded.value.cost
   })
@@ -380,6 +392,7 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
             },
     activeDays: days.length,
     streak: longestStreak(days.map(([date]) => date)),
+    dailyUsage: [...breakdown.values()].sort((a, b) => a.date.localeCompare(b.date)),
     dailyTokens: [...daily].sort(([a], [b]) => a.localeCompare(b)).map(([date, tokens]) => ({ date, tokens })),
     activity: days.map(([date, steps]) => ({ date, steps })),
     models: [...models.values()]

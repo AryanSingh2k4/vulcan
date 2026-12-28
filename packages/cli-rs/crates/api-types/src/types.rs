@@ -3078,6 +3078,16 @@ pub struct SessionStatsActivity {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct SessionStatsInfoDailyUsageItem {
+    pub date: String,
+    #[serde(rename = "providerID", default, skip_serializing_if = "Option::is_none")]
+    pub provider_id: Option<String>,
+    #[serde(rename = "modelID", default, skip_serializing_if = "Option::is_none")]
+    pub model_id: Option<String>,
+    pub tokens: TokenUsageInfo,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct SessionStatsInfoDailyTokensItem {
     pub date: String,
     #[serde(serialize_with = "crate::ser::number")]
@@ -3108,6 +3118,8 @@ pub struct SessionStatsInfo {
     pub active_days: i64,
     pub streak: i64,
     pub activity: Vec<SessionStatsActivity>,
+    #[serde(rename = "dailyUsage", default, skip_serializing_if = "Option::is_none")]
+    pub daily_usage: Option<Vec<SessionStatsInfoDailyUsageItem>>,
     #[serde(rename = "dailyTokens", default, skip_serializing_if = "Option::is_none")]
     pub daily_tokens: Option<Vec<SessionStatsInfoDailyTokensItem>>,
     pub models: Vec<SessionStatsModelUsage>,

@@ -210,6 +210,16 @@ describe("SessionStats", () => {
         mode: "detail",
         totals: { calls: 3, succeeded: 1, failed: 1, unfinished: 1 },
       })
+      expect(stats.dailyUsage).toHaveLength(4)
+      expect(stats.dailyUsage.find((item) => !item.modelID)).toEqual({
+        date: "2026-01-02",
+        tokens: { input: 2, output: 2, reasoning: 2, cache: { read: 2, write: 2 } },
+      })
+      expect(stats.dailyUsage.find((item) => item.modelID === "large")).toMatchObject({
+        date: "2026-01-03",
+        providerID: "anthropic",
+        tokens: { input: 20, output: 10, reasoning: 4, cache: { read: 8, write: 2 } },
+      })
       expect(stats.dailyTokens).toEqual([
         { date: "2026-01-02", tokens: 32 },
         { date: "2026-01-03", tokens: 44 },

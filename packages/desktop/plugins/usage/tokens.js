@@ -5,15 +5,74 @@ const DAY = 86400000;
 const colors = ["surface-3", "#b4e7cd", "#69ce99", "#2ca870", "#137349"];
 const monthsShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-function history(end, rows) {
+const categories = ["Uncached input", "Cache read", "Cache write", "Output", "Reasoning"];
+/** @type {Color[]} */
+const palette = ["#38b985", "#6398ed", "#ac82eb", "#edac49", "#e27884", "#8593a6"];
+
+function bucket() {
+    return { value: 0, parts: [0, 0, 0, 0, 0] };
+}
+
+function add(target, tokens) {
+    const parts = [tokens.input, tokens.cache.read, tokens.cache.write, tokens.output, tokens.reasoning];
+    parts.forEach((n, i) => {
+        target.parts[i] += n;
+        target.value += n;
+    });
+}
+
+function report(s, model) {
     const byDate = new Map();
-    for (const item of rows) byDate.set(item.date, item.tokens);
-    const days = [];
-    for (let i = end - 364; i <= end; i++) {
+    const groups = new Map();
+    const total = bucket();
+    for (let i = s.start; i <= s.end; i++) {
         const date = new Date(i * DAY).toISOString().slice(0, 10);
-        days.push({ date, value: byDate.get(date) || 0 });
+        byDate.set(date, { date, ...bucket() });
     }
-    return days;
+    for (const row of s.rows) {
+        const day = byDate.get(row.date);
+        if (!day) continue;
+        const id = row.modelID ? row.providerID + "/" + row.modelID : "Unattributed";
+        if (!groups.has(id)) groups.set(id, { id, ...bucket() });
+        add(groups.get(id), row.tokens);
+        if (model && id !== model) continue;
+        add(day, row.tokens);
+        add(total, row.tokens);
+    }
+    const models = Array.from(groups.values()).filter(m => m.value > 0).sort((a, b) => b.value - a.value);
+    return { ...s, model, models, total, days: Array.from(byDate.values()), hover: null };
+}
+
+function donut(models, number, details, narrow) {
+    const sum = models.reduce((n, m) => n + m.value, 0);
+    if (!sum) return caption("No model usage recorded in this period.");
+    const slices = models.slice(0, palette.length);
+    if (models.length > palette.length) {
+        const rest = models.slice(palette.length - 1);
+        slices[palette.length - 1] = {
+            id: "Other (" + rest.length + ")",
+            value: rest.reduce((n, m) => n + m.value, 0),
+            parts: categories.map((_, i) => rest.reduce((n, m) => n + m.parts[i], 0)),
+        };
+    }
+    let angle = -Math.PI / 2;
+    const shapes = slices.map((m, i) => {
+        const startAngle = angle;
+        angle += 2 * Math.PI * m.value / sum;
+        return { kind: "arc", center: [80, 80], radius: 60, startAngle, endAngle: angle, stroke: palette[i], strokeWidth: 24 };
+    });
+    return (narrow ? ui.col : ui.row)({ w: "full", gap: 16, align: "center" }, [
+        ui.canvas({ w: 160, h: 160, viewBox: [160, 160], shapes }),
+        ui.col({ grow: 1, gap: 8 }, [
+            caption("All models  ·  " + number(sum) + " tokens"),
+            ...slices.map((m, i) => ui.row({ gap: 8, align: "center", help: m.id + "\n" + details(m) }, [
+                ui.box({ w: 10, h: 10, fill: palette[i], radius: 3 }),
+                ui.text(m.id, { grow: 1, size: 12, truncate: true }),
+                caption(number(m.value)),
+                ui.text((100 * m.value / sum).toFixed(1) + "%", { size: 12, weight: "medium" }),
+            ])),
+        ]),
+    ]);
 }
 
 function caption(label) {
@@ -75,51 +134,47 @@ function register(ctx, { I18n, Server, Servers, Dialog, System }) {
         changed.Fire();
     }
 
-    function load() {
-        const end = Math.floor(System.Now() / DAY);
-        const pending = { phase: "loading", server: Servers.Current() };
+    function load(range = "365", mode = "Tiles", model = "") {
+        const today = Math.floor(System.Now() / DAY);
+        const year = Number(range);
+        const start = year > 365 ? Date.UTC(year, 0, 1) / DAY : today - year + 1;
+        const end = year > 365 ? Math.min(today, Date.UTC(year + 1, 0, 1) / DAY - 1) : today;
+        const pending = { phase: "loading", server: Servers.Current(), range, mode };
         update(pending);
         task.spawn(async () => {
-            const from = (end - 364) * DAY;
-            const path = "/api/experimental/session/stats?timezone=UTC&tools=none&from=" + from;
+            const path = "/api/experimental/session/stats?timezone=UTC&tools=none&from=" + start * DAY + "&to=" + (end + 1) * DAY;
             let data;
             try {
                 const res = await Server.RequestAsync("GET", path, null, { timeout: 45 });
                 if (res.ok && res.json) data = res.json.data || res.json;
             } catch (_) {
-                // The dialog keeps a retry action for transport failures.
+                // Keep a retry action for transport failures.
             }
             if (state !== pending || pending.server !== Servers.Current()) return;
-            if (!data || !Array.isArray(data.dailyTokens)) {
-                update({ phase: "error", message: data ? "Update the server to load daily token history." : "Could not load token history." });
+            if (!data || !Array.isArray(data.dailyUsage)) {
+                update({ ...pending, phase: "error", message: data ? "Update the server to load model history." : "Could not load token history." });
                 return;
             }
-            update({ phase: "ready", end, days: history(end, data.dailyTokens), range: 365, mode: "Tiles", hover: null });
+            const next = report({ ...pending, phase: "ready", start, end, rows: data.dailyUsage }, model);
+            update(model && !next.models.some(m => m.id === model) ? report(next, "") : next);
         });
     }
 
-    function render(s, narrow) {
-        if (s.phase === "loading") return ui.row({ key: "loading", gap: 10 }, [ui.loader({}), caption("Loading token history…")]);
-        if (s.phase !== "ready") return ui.row({ key: "error", gap: 12 }, [caption(s.message || "History unavailable"), button("retry", "Try again", false, load)]);
-        const days = s.days.slice(365 - s.range);
-        const total = days.reduce((n, d) => n + d.value, 0);
-        const label = d => d.date + "   ·   " + I18n.Number(d.value) + " tokens";
-        const active = days.filter(d => d.value > 0).length;
-        const peak = days.reduce((best, d) => d.value > best.value ? d : best, days[0]);
-        const metric = (title, value) => ui.col({ grow: 1, gap: 6 }, [
-            caption(title),
-            ui.text(value, { size: 16, weight: "medium" }),
-        ]);
-        const controls = [];
-        for (const mode of ["Tiles", "Line", "Bars"]) {
-            controls.push(button(mode, mode, mode === s.mode, () => update({ ...s, mode, hover: null })));
-        }
-        const ranges = [];
-        for (const range of [30, 90, 365]) {
-            ranges.push(button("range-" + range, range + "d", range === s.range, () => update({ ...s, range, hover: null })));
-        }
-        const chart = s.mode === "Tiles" ? tiles(days, (s.end - s.range + 4) % 7, label, narrow) : ui.chart({
-            key: s.mode + s.range,
+    function render(s, narrow, settings = false) {
+        if (s.phase === "loading" || s.phase === "closed") return ui.row({ key: "loading", gap: 10 }, [ui.loader({}), caption("Loading token history…")]);
+        const refresh = () => load(s.range, s.mode, s.model);
+        if (s.phase !== "ready") return ui.row({ key: "error", gap: 12 }, [caption(s.message), button("retry", "Try again", false, refresh)]);
+        const { days, total } = s;
+        const number = n => I18n.Number(n);
+        const details = d => categories.map((name, i) => name + "  " + number(d.parts[i])).join("\n");
+        const label = d => d.date + "   ·   " + number(d.value) + " tokens";
+        const controls = ["Tiles", "Line", "Bars", "Models"].map(mode =>
+            button(mode, mode, mode === s.mode, () => update({ ...s, mode, hover: null })));
+        const periods = [30, 90, 365].map(n => ({ value: String(n), label: "Last " + n + " days" }));
+        for (let y = new Date(System.Now()).getUTCFullYear(); y >= 2025; y--) periods.push({ value: String(y), label: String(y) });
+        const chart = s.mode === "Models" ? donut(s.models, number, details, narrow)
+            : s.mode === "Tiles" ? tiles(days, (s.start + 3) % 7, d => label(d) + "\n" + details(d), narrow || settings) : ui.chart({
+            key: s.mode + s.range + s.model,
             kind: s.mode === "Line" ? "line" : "bar",
             w: "full", height: 194,
             hoveredIndex: s.hover,
@@ -130,31 +185,43 @@ function register(ctx, { I18n, Server, Servers, Dialog, System }) {
                 if (state === s && hover !== s.hover) update({ ...s, hover });
             },
         });
-        return ui.col({ key: "history", w: "full", gap: 18 }, [
+        const day = days[s.hover] || days[days.length - 1];
+        return ui.col({ key: "history", w: "full", gap: 14 }, [
             (narrow ? ui.col : ui.row)({ w: "full", gap: 8 }, [
-                ui.row({ gap: 6 }, controls),
+                ui.select({ key: "period", value: s.range, options: periods, onChange: e => load(e.value, s.mode, s.model) }),
+                ui.select({ key: "model", value: s.model || "*", options: [
+                    { value: "*", label: "All models" },
+                    ...s.models.map(m => ({ value: m.id, label: m.id })),
+                ], onChange: e => update(report(s, e.value === "*" ? "" : e.value)) }),
                 ui.spacer({ grow: 1 }),
-                ui.row({ gap: 6 }, ranges),
+                button("refresh", "Refresh", false, refresh),
             ]),
             ui.col({ gap: 4 }, [
-                ui.text(I18n.Number(total) + " tokens", { size: 26, weight: "medium" }),
+                ui.text(number(total.value) + " tokens", { size: 26, weight: "medium", help: details(total) }),
                 caption(days[0].date + "   –   " + days[days.length - 1].date + " UTC   ·   All projects"),
             ]),
-            !narrow && ui.row({ w: "full", gap: 16, px: 16, py: 12, radius: 8, fill: "surface-3" }, [
-                metric("Active days", active + " / " + s.range),
-                metric("Daily average", I18n.Number(Math.round(total / s.range))),
-                metric(peak.value ? "Peak · " + peak.date : "Peak day", I18n.Number(peak.value)),
-            ]),
+            !narrow && ui.row({ w: "full", gap: 10, px: 12, py: 10, radius: 8, fill: "surface-3" },
+                categories.map((title, i) => ui.col({ grow: 1, gap: 4 }, [
+                    caption(title), ui.text(number(total.parts[i]), { size: 14, weight: "medium" }),
+                ]))),
+            ui.row({ gap: 6 }, controls),
             chart,
-            caption(s.hover != null && days[s.hover] ? label(days[s.hover]) : "Today   ·   " + label(days[days.length - 1])),
-            caption("Includes input, output, reasoning, cache reads and cache writes."),
-            ui.row({ w: "full", align: "center", gap: 12 }, [
-                caption(total ? "Hover to inspect a day." : "No token usage recorded in this period."),
-                ui.spacer({ grow: 1 }),
-                button("refresh", "Refresh", false, load),
-            ]),
+            s.mode !== "Models" && ui.text(label(day), { size: 12, color: "text-muted", help: details(day) }),
         ]);
     }
+
+    ctx.AddSettingsPage({
+        id: "tokens", icon: "status", title: "Token history",
+        description: "Review token usage by year and model across projects.",
+        entries: [{ id: "tokens", title: "Token history", keywords: "cache usage models reasoning tokens year" }],
+        render(v) {
+            if (state.phase === "closed") task.defer(() => {
+                if (state.phase === "closed") load("365", "Models");
+            });
+            const narrow = Layout.Narrow();
+            return v.Memo("tokens-settings", changed.Version() + ":" + narrow, () => render(state, narrow, true));
+        },
+    });
 
     ctx.AddCommand({
         id: "tokens", title: "Token history", group: "View", slash: { name: "tokens" },

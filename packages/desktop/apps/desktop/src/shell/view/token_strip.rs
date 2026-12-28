@@ -95,7 +95,14 @@ pub(super) fn view(s: &App, p: &Pal, id: Option<&str>) -> El {
         });
     let total = usage.map(|(_, k)| k.input + k.output + k.reasoning + k.cache_read + k.cache_write);
     let title = total.map_or_else(|| "Tokens".to_owned(), |n| format!("{n} tokens"));
-    strip = strip.child(text(title).font(UI_SMALL).color(p.accent));
+    let mut count = text(title).font(UI_SMALL).color(p.accent);
+    if let Some((_, k)) = usage {
+        count = count.help(format!(
+            "Latest step\nUncached input  {}\nCache read  {}\nCache write  {}\nOutput  {}\nReasoning  {}",
+            k.input, k.cache_read, k.cache_write, k.output, k.reasoning
+        ));
+    }
+    strip = strip.child(count);
     if let Some((a, k)) = usage {
         let input = k.input + k.cache_read + k.cache_write;
         let rate = (input > 0).then(|| 100.0 * k.cache_read as f32 / input as f32);

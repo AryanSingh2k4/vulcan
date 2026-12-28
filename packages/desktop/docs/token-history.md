@@ -1,6 +1,8 @@
 # Desktop token history
 
-Click the strip under the chat box, choose **Token history** in the command palette, or enter `/tokens`. The dialog loads the last 365 UTC days from the connected OpenCode server. Select **30d**, **90d** or **365d** and switch between **Tiles**, **Line** and **Bars**. Hover a tile or chart point to inspect a day. Refresh to include new activity.
+Click the strip under the chat box, choose **Token history** in the command palette, or enter `/tokens`. The dialog loads the last 365 UTC days from the connected OpenCode server. Choose a rolling 30, 90 or 365 days or a calendar year. Filter by provider and model in **Tiles**, **Line** and **Bars**. Hover a tile or chart point to inspect a day. Refresh to include new activity.
+
+Open **Settings → Token history** or select **Models** for a donut of all models in the period. The smallest shares are grouped under Other when there are more than six models. Each remains selectable. Unattributed includes usage without model metadata. Hover a total in the dashboard or below the composer to inspect uncached input, cache reads, cache writes, output and reasoning.
 
 The history sums recorded input, output, reasoning, cache reads and cache writes across projects, including compaction. This measures volume. Providers may price cached tokens differently. Unreported usage and deleted history cannot be reconstructed. An older server that lacks daily totals needs to be updated.
 

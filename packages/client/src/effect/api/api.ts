@@ -547,6 +547,19 @@ export type ExperimentalSessionStatsOutput = {
   readonly activeDays: number
   readonly streak: number
   readonly activity: ReadonlyArray<{ readonly date: string; readonly steps: number }>
+  readonly dailyUsage?:
+    | ReadonlyArray<{
+        readonly date: string
+        readonly providerID?: string | undefined
+        readonly modelID?: string | undefined
+        readonly tokens: {
+          readonly input: number
+          readonly output: number
+          readonly reasoning: number
+          readonly cache: { readonly read: number; readonly write: number }
+        }
+      }>
+    | undefined
   readonly dailyTokens?: ReadonlyArray<{ readonly date: string; readonly tokens: number }> | undefined
   readonly models: ReadonlyArray<{
     readonly model: Model.Ref
