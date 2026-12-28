@@ -83,11 +83,11 @@ function button(key, label, active, onPress) {
     return ui.button({ key, text: label, size: "small", variant: active ? "contrast" : "neutral", onPress });
 }
 
-function tiles(days, first, label, narrow) {
+function tiles(days, first, label, narrow, settings) {
     const peak = days.reduce((n, d) => Math.max(n, d.value), 0);
     const weeks = Math.ceil((days.length + first) / 7);
-    const gap = narrow ? 1 : 3;
-    const size = narrow ? (weeks > 14 ? 4 : 10) : (weeks > 14 ? 12 : 20);
+    const gap = narrow ? 1 : settings ? 2 : 3;
+    const size = narrow ? (weeks > 14 ? 4 : 10) : (weeks > 14 ? (settings ? 8 : 12) : 20);
     const rows = [];
     if (!narrow) {
         const headings = [ui.box({ w: 32 })];
@@ -173,7 +173,7 @@ function register(ctx, { I18n, Server, Servers, Dialog, System }) {
         const periods = [30, 90, 365].map(n => ({ value: String(n), label: "Last " + n + " days" }));
         for (let y = new Date(System.Now()).getUTCFullYear(); y >= 2025; y--) periods.push({ value: String(y), label: String(y) });
         const chart = s.mode === "Models" ? donut(s.models, number, details, narrow)
-            : s.mode === "Tiles" ? tiles(days, (s.start + 3) % 7, d => label(d) + "\n" + details(d), narrow || settings) : ui.chart({
+            : s.mode === "Tiles" ? tiles(days, (s.start + 3) % 7, d => label(d) + "\n" + details(d), narrow, settings) : ui.chart({
             key: s.mode + s.range + s.model,
             kind: s.mode === "Line" ? "line" : "bar",
             w: "full", height: 194,
@@ -186,10 +186,12 @@ function register(ctx, { I18n, Server, Servers, Dialog, System }) {
             },
         });
         const day = days[s.hover] || days[days.length - 1];
+        const active = days.filter(d => d.value > 0).length;
+        const peak = days.reduce((best, d) => d.value > best.value ? d : best, days[0]);
         return ui.col({ key: "history", w: "full", gap: 14 }, [
             (narrow ? ui.col : ui.row)({ w: "full", gap: 8 }, [
-                ui.select({ key: "period", value: s.range, options: periods, onChange: e => load(e.value, s.mode, s.model) }),
-                ui.select({ key: "model", value: s.model || "*", options: [
+                ui.select({ key: "period", label: "Time period", value: s.range, options: periods, onChange: e => load(e.value, s.mode, s.model) }),
+                ui.select({ key: "model", label: "Model", shrink: true, minW: 0, value: s.model || "*", options: [
                     { value: "*", label: "All models" },
                     ...s.models.map(m => ({ value: m.id, label: m.id })),
                 ], onChange: e => update(report(s, e.value === "*" ? "" : e.value)) }),
@@ -206,7 +208,12 @@ function register(ctx, { I18n, Server, Servers, Dialog, System }) {
                 ]))),
             ui.row({ gap: 6 }, controls),
             chart,
-            s.mode !== "Models" && ui.text(label(day), { size: 12, color: "text-muted", help: details(day) }),
+            s.mode !== "Models" && ui.row({ gap: 8, w: "full" }, [
+                ui.text(label(day), { size: 12, color: "text-muted", help: details(day) }),
+                ui.spacer({ grow: 1 }),
+                !narrow && caption(active ? active + " active days   ·   " + number(Math.round(total.value / days.length)) +
+                    " / day   ·   Peak " + number(peak.value) + " on " + peak.date : "No usage this period"),
+            ]),
         ]);
     }
 
@@ -219,7 +226,7 @@ function register(ctx, { I18n, Server, Servers, Dialog, System }) {
                 if (state.phase === "closed") load("365", "Models");
             });
             const narrow = Layout.Narrow();
-            return v.Memo("tokens-settings", changed.Version() + ":" + narrow, () => render(state, narrow, true));
+            return v.Memo("tokens-settings", changed.Version() + ":" + narrow, () => ui.col({ w: "full" }, [render(state, narrow, true)]));
         },
     });
 

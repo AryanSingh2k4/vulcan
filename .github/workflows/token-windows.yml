@@ -48,8 +48,13 @@ jobs:
           apps/installer/scripts/package.ps1 -Out "$env:RUNNER_TEMP/out" -Arch x64 -Profile release-thin -NoPgo
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenCode-Windows-x64
+          name: OpenCode-Windows-x64-installer
+          compression-level: 0
           if-no-files-found: error
-          path: |
-            ${{ runner.temp }}/out/*-setup.exe
-            ${{ runner.temp }}/out/*.zip
+          path: ${{ runner.temp }}/out/*-setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenCode-Windows-x64-portable
+          compression-level: 0
+          if-no-files-found: error
+          path: ${{ runner.temp }}/out/*.zip

@@ -15,10 +15,14 @@ The history sums recorded input, output, reasoning, cache reads and cache writes
 
 ## Desktop screenshots
 
-The chat view uses the bundled session fixture. The dashboard views show a new server with no recorded usage.
+The chat, tooltip and model share views use bundled fixture data. The original calendar and bar views show an empty server.
 
 ![Desktop chat with token, cache, CPU and RAM meters](token-history/chat.png)
 
 ![Token history with the 365-day calendar selected](token-history/tiles.png)
 
 ![Token history with 30 days of bars selected](token-history/bars.png)
+
+![Hover breakdown for the last step](token-history/hover.png)
+
+![Model share for the bundled single-model example](token-history/models.png)
