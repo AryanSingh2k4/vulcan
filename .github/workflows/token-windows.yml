@@ -1,0 +1,55 @@
+name: Windows token dashboard
+on:
+  workflow_dispatch:
+  push:
+    branches: [token-dashboard]
+    paths:
+      - .github/workflows/token-windows.yml
+      - packages/desktop/plugins/usage/**
+      - packages/desktop/apps/desktop/src/shell/view/token_strip.rs
+      - packages/core/src/session/stats.ts
+permissions:
+  contents: read
+concurrency:
+  group: token-windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    env:
+      OPENCODE_VERSION: 0.0.0-branch-${{ github.run_number }}.${{ github.run_attempt }}
+      OPENCODE_CHANNEL: branch
+      OPENCODE_RUNE_BUILD_CHANNEL: branch
+      OPENCODE_RUNE_VERSION: 0.0.0-branch-${{ github.run_number }}.${{ github.run_attempt }}
+      OPENCODE_TARGET: windows-x64
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile --filter @opencode/cli
+        shell: bash
+      - name: Build matching backend
+        working-directory: packages/cli
+        run: bun run build --skip-install --skip-web-ui
+      - name: Prepare desktop
+        shell: bash
+        working-directory: packages/desktop
+        run: |
+          rustup toolchain install
+          apps/desktop/scripts/set-crate-version.sh "$PWD" "$OPENCODE_RUNE_VERSION"
+      - name: Package Windows x64
+        working-directory: packages/desktop
+        shell: pwsh
+        run: |
+          $env:OPENCODE_RUNE_CLI_BIN = (Resolve-Path ../cli/dist/cli-windows-x64/bin/opencode.exe).Path
+          apps/installer/scripts/package.ps1 -Out "$env:RUNNER_TEMP/out" -Arch x64 -Profile release-thin -NoPgo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenCode-Windows-x64
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/out/*-setup.exe
+            ${{ runner.temp }}/out/*.zip
