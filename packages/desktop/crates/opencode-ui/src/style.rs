@@ -133,7 +133,7 @@ pub fn align_baseline(el: El, reference: TextStyle, font: TextStyle) -> El {
     if dy.abs() < 0.01 { el } else { el.mt(dy).mb(-dy) }
 }
 
-/// `--container-session`: 744 including 24 px padding on each side.
+/// `--container-session`: 808 including 24 px padding on each side.
 pub const CONTENT_W: f32 = 760.0;
 
 /// Desktop's dock: the composer and all that stacks with it sit 12 pt off the chat's sides and
@@ -141,7 +141,7 @@ pub const CONTENT_W: f32 = 760.0;
 pub const DOCK_SIDE: f32 = 12.0;
 pub const DOCK_W: f32 = CONTENT_W + 2.0 * DOCK_SIDE;
 
-/// The composer box's corner radius: Desktop's form is `rounded-xl`, 10 px (`editor.tsx:254`).
+/// The composer and its overlays share the same corner radius.
 /// The new-session Easter egg's paddle grows out of the composer from this radius.
 pub const COMPOSER_RADIUS: f32 = 18.0;
 
