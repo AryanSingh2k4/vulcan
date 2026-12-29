@@ -137,6 +137,7 @@ pub(super) fn titlebar(s: &App, p: &Pal, cx: &mut Cx<App>) -> Option<El> {
             toggle_button(s, p, false, false)
         };
         let mut built = bar.leading(toggle);
+        if let Some(travel) = super::sidebar::travel(s, p) { built = built.leading(travel); }
         if let Some(items) = crate::plugin_host::titlebar_items(s, p) {
             let items = match ui_direction() {
                 rune::Direction::Rtl => items.ml(12.0),

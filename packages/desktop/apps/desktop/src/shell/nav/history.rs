@@ -75,6 +75,10 @@ impl History {
         self.stack.clone()
     }
 
+    pub(crate) fn can_step(&self, forward: bool) -> bool {
+        if forward { self.index() + 1 < self.stack.len() } else { self.index() > 0 }
+    }
+
     pub fn index(&self) -> usize {
         match self.cursor { Cursor::Idle(i) => i, Cursor::Traversing { target, .. } => target }
     }

@@ -278,7 +278,7 @@ pub fn catalog(p: &Pal, key: &str, rows: Vec<El>) -> El {
 #[inline(never)]
 pub fn catalog_with(p: &Pal, key: &str, rows: Vec<El>, rules: bool) -> El {
     let n = rows.len();
-    let mut list = col().key(key).w_full().px(16.0).radius(8.0).fill(p.layer1).box_shadow(Pal::ring_in(p.border_muted));
+    let mut list = opencode_ui::vulcan::surface(col().key(key).w_full().px(16.0).fill(p.layer1), p, 15.0);
     for (at, r) in rows.into_iter().enumerate() {
         list = list.child(r);
         if rules && at + 1 < n {
@@ -493,7 +493,7 @@ fn filter_input_face(p: &Pal, key: &str, placeholder: &str, edit: &TextEdit) -> 
 #[inline(never)]
 pub(crate) fn filter_box(p: &Pal, key: &str, focused: bool, typed: bool, input: El, clear: Option<El>, trailing: Option<El>) -> El {
     let (pr, gap) = if trailing.is_some() { (6.0, 6.0) } else { (8.0, 8.0) };
-    let mut box_el = row().key(key).w_full().h(36.0).pr(pr).gap(gap).center_y().radius(6.0)
+    let mut box_el = row().key(key).w_full().h(36.0).pr(pr).gap(gap).center_y().radius(9.0)
         .fill(if focused || typed { p.layer2 } else { p.search_bg }).hover(p.layer2)
         .child(el().pl(16.0).child(icon(&ic::MAGNIFYING_GLASS, 16.0).color(p.icon_muted)))
         .child(input).children(clear).children(trailing);
@@ -649,7 +649,7 @@ fn ghost_face(p: &Pal, key: &str, label: &str, glyph: Option<&'static Icon>, mut
         .px(11.0)
         .gap(6.0)
         .center_y()
-        .radius(6.0)
+        .radius(9.0)
         .children(glyph.map(|g| icon(g, 16.0).color(glyph_ink)))
         .child(text(label).font(if muted { UI } else { UI_MED }.features("\"tnum\"")).color(ink));
     if !enabled {
@@ -762,7 +762,7 @@ pub fn revealed(p: &Pal, lit: Option<bool>, inset: f32, row: El) -> El {
     let mark = el()
         .key("search-reveal")
         .pin(Some(-inset), Some(0.0), Some(-inset), Some(0.0))
-        .radius(6.0)
+        .radius(9.0)
         .fill(p.layer3)
         .opacity(if lit == Some(true) { 1.0 } else { 0.0 })
         .opacity_motion(if lit == Some(true) { rune::Anim::INSTANT } else { fade.into() });

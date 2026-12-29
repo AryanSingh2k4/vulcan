@@ -158,10 +158,10 @@ fn render_draft_row_inner(p: &Pal, uid: &str, id: &str, title: String, selected:
                 .px(8.0)
                 .gap(8.0)
                 .center_y()
-                .radius(8.0)
+                .radius(10.0)
                 .clip_x()
-                .fill(if selected { p.row_active } else { Color::TRANSPARENT })
-                .hover(if selected { p.row_active } else { p.hover })
+                .fill(if selected { p.layer2 } else { Color::TRANSPARENT })
+                .hover(if selected { p.layer2 } else { p.hover })
                 .focus_inset(p)
                 .on_press(move |s: &mut App, tx: &mut Tx| s.select_tab(&uid, tx))
                 .closable_tab(move |s: &mut App, tx: &mut Tx| {
@@ -239,7 +239,7 @@ fn render_subagent_more(p: &Pal, nesting: Nesting, more: &SubagentMore, next_dep
             el().key(wrap_key).w_full()
                 .child(
                     row().key(btn_key).role("button").label(label.clone()).expanded(more.expanded)
-                        .w_full().h(28.0).pl(start).pr(8.0).center_y().radius(8.0).hover(p.hover).focus_inset(p)
+                        .w_full().h(28.0).pl(start).pr(8.0).center_y().radius(10.0).hover(p.hover).focus_inset(p)
                         .on_press(move |s: &mut App, tx: &mut Tx| {
                             tx.instant();
                             super::subagents::set(s, &parent_key, view.step(SubagentAction::ToggleLimit));
@@ -463,10 +463,10 @@ fn render_session_row(
             // Two-line rows hang their tile, time and status from the first line.
             let row_el = if stacked { row_el.items_start() } else { row_el.center_y() };
             let row_el = row_el
-                .radius(8.0)
+                .radius(10.0)
                 .focus_inset(p)
                 .hover_group_focus()
-                .fill(if highlighted || marked { p.row_active } else { Color::TRANSPARENT })
+                .fill(if highlighted || marked { p.layer2 } else { Color::TRANSPARENT })
                 .hover(if highlighted { p.row_active } else { p.hover })
                 .press(p.pressed)
                 .on_press(move |s: &mut App, tx: &mut Tx| {

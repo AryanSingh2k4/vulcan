@@ -279,7 +279,7 @@ pub fn view(s: &App, p: &Pal) -> El {
     // `s.home_shown()` retains the single tracked `s.route` read outside `rune::memo` so
     // `sidebar-list` stays subscribed to `Route::Session` selection changes.
     let auto_active = *rune::Tracked::untracked(&s.route) == Route::Automations && !s.settings_open();
-    let home_active = s.home_shown();
+    let _ = s.home_shown();
     let search_label = s.search_label();
     let actions_ver = (
         (p.theme, p.generation, p.dark, p.forced, p.readable, opencode_ui::readability::stamp()),
@@ -289,14 +289,14 @@ pub fn view(s: &App, p: &Pal) -> El {
         search_label,
     );
     let actions = rune::memo("nav-sessions-actions", actions_ver, || {
-        let search = action_btn(p, "nav-search", &ic::MAGNIFYING_GLASS, search_label, false);
+        let plugins = action_btn(p, "nav-plugins", &ic::EXTENSIONS, t!("settings.extensions.tab.plugins"), false);
         let automations = action_btn(p, "nav-automations", &crate::automations::CLOCK, t!("automations.title"), auto_active);
         col()
             .w_full()
             .gap(3.0)
             .child(crate::view::sidebar::new_conversation(p, "nav-new"))
-            .child(search.on_press(App::open_session_search))
             .child(automations.on_press(|s: &mut App, tx: &mut Tx| crate::automations::toggle(s, tx)))
+            .child(plugins.on_press(App::open_plugins_page))
     });
 
     let shelf_idx = settings.running_tray().then_some(list_view.shelf_idx).flatten();
@@ -614,12 +614,12 @@ pub fn view(s: &App, p: &Pal) -> El {
         .grow(1.0)
         .shrink()
         .min_h(0.0)
+        .children(s.narrow().then(|| crate::view::sidebar::travel(s, p)).flatten())
         .child(actions)
         .children(crate::view::sidebar::plugin_sections(s, p))
         .child(el().key("nav-actions-gap").w_full().h(section_head::NAV_GAP))
         .child(panes)
-        .child(action_btn(p, "nav-home", &opencode_ui::vulcan::MARK, t!("home.title"), home_active)
-            .mt(6.0).on_press(|s: &mut App, tx: &mut Tx| { s.toggle_home(tx); }))
+
         .child(action_btn(p, "nav-settings", &ic::SETTINGS_GEAR, t!("sidebar.settings"), s.settings_open())
             .on_press(|s: &mut App, tx: &mut Tx| s.toggle_settings(tx)))
 }
@@ -751,16 +751,15 @@ fn user_header(s: &App, p: &Pal, sec: &Section, id: &str, name: &str) -> El {
 }
 
 fn action_btn(p: &Pal, key: &'static str, glyph: &'static rune::Icon, label: &'static str, pressed: bool) -> El {
-    let brand = key == "nav-home";
-    let ink = if pressed { p.text } else { p.muted };
+    let ink = p.text;
     row()
         .key(key)
         .role("button")
         .label(label)
         .h(32.0)
         .w_full()
-        .px(if brand { 7.0 } else { 10.0 })
-        .gap(if brand { 6.0 } else { 9.0 })
+        .px(11.0)
+        .gap(10.0)
         .center_y()
         .radius(9.0)
         .focus_inset(p)
@@ -768,6 +767,6 @@ fn action_btn(p: &Pal, key: &'static str, glyph: &'static rune::Icon, label: &'s
         .fill(if pressed { p.row_active } else { Color::TRANSPARENT })
         .hover(p.hover)
         .press(p.pressed)
-        .child(icon(glyph, if brand { 22.0 } else { 16.0 }).color(ink).group_color(p.text))
+        .child(icon(glyph, 16.0).color(ink).group_color(p.text))
         .child(section_head::fade(text(label).font(UI).color(ink).group_color(p.text), UI))
 }

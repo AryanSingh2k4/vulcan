@@ -110,6 +110,8 @@ pub trait MessageNavHost: opencode_kernel::AppEnv + opencode_kernel::AppOverlays
 /// Where the session's timeline is, and the prompt a step chose.
 #[derive(Default)]
 pub struct MessageNav {
+    /// Session whose recent-prompt rail is expanded under the pointer.
+    pub rail: Option<String>,
     /// The timeline region's rect in window points, from its last layout (interior-mutable so
     /// `on_layout_tx` updates during pane drags never bump the tracked slot version).
     pub view: Cell<Option<[f32; 4]>>,
@@ -367,7 +369,7 @@ pub(crate) fn is_hot_user(t: &Transcript, id: &str) -> bool {
             .is_some_and(|rest| rest.iter().any(|m| matches!(m, Message::User { id: x, .. } if x == id)))
 }
 
-fn row_prompt_id<'a>(t: &'a Transcript, content: &'a RowContent) -> Option<&'a str> {
+pub fn row_prompt_id<'a>(t: &'a Transcript, content: &'a RowContent) -> Option<&'a str> {
     match content {
         RowContent::User { message, .. } => match t.messages.get(*message) {
             Some(Message::User { id, .. }) => Some(id.as_str()),

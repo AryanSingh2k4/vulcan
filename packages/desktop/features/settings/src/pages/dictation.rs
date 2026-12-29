@@ -6,7 +6,7 @@ use opencode_ui::{
     focus::FocusExt,
     palette::Pal,
     popup::PopupHost,
-    style::{UI, UI_MED},
+    style::{UI, UI_MED, UI_SMALL},
     vulcan::{VOICE_MODES, VOICE_SERVICE},
 };
 use rune::{El, SecretInput, Tx, col, credentials::Credentials, edit::SecretString, row, secret_input, text};
@@ -224,9 +224,10 @@ pub(super) fn section<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> 
             })
         }));
     let card = col().w_full().padding(16.0).gap(12.0).radius(14.0).fill(p.layer1).box_shadow(Pal::ring_in(p.border_muted))
-        .child(text("With a saved key, stopping sends audio to Smallest.ai. Press Esc while recording to discard it. Stop before 5 minutes.").font(UI).color(p.muted).wrap())
+        .child(text("With a saved key, stopping sends audio to Smallest.ai. Press Esc while recording to discard it. The mic stops after 5 minutes. Choose Stop to transcribe.").font(UI).color(p.muted).wrap())
         .child(row().w_full().center_y().justify_between().flex_wrap().gap(8.0)
             .child(text("Language").font(UI_MED).color(p.text)).child(mode))
+        .child(text("Pulse Pro for general English. Coding boosts names like GitHub, TypeScript and Vulcan.").font(UI_SMALL).color(p.muted).wrap())
         .child(actions)
         .child(text(message).font(UI).color(ink).wrap().role("status"));
     super::section(p, "settings-dictation", Some("Dictation · Smallest.ai"), card)

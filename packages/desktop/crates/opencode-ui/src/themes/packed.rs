@@ -156,7 +156,7 @@ pub(super) fn initial_desktop() -> Vec<Arc<Info>> {
             let name = pool_str(&META_POOL, &META_OFFS, 0, idx * 2 + 1)?;
             Some(Arc::new(Info {
                 id: id.into(),
-                name: name.into(),
+                name: if idx == 0 { "Vulcan" } else { name }.into(),
                 source: ThemeSource::Bundled,
                 tokens: Tokens::Asset { json: idx, read: RwLock::new(None) },
             }))

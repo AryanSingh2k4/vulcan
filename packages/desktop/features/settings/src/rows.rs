@@ -40,7 +40,7 @@ pub fn settings_card<'a, K: AsRef<str>, D: AsRef<str>>(p: &Pal, key: &str, items
 pub fn list(p: &Pal, key: &str, rows: Vec<El>) -> El {
     let n = rows.len();
     rows.into_iter().enumerate().fold(
-        col().key(key).w_full().px(18.0).radius(14.0).fill(p.layer1).box_shadow(Pal::ring_in(p.border_muted)),
+        opencode_ui::vulcan::surface(col().key(key).w_full().px(18.0).fill(p.layer1), p, 15.0),
         |l, (i, r)| l.child(r).children((i + 1 < n).then(|| rule(0.5, p.border))),
     )
 }

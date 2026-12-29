@@ -153,6 +153,21 @@ fn overlay_inner(host: &dyn DictationHost, p: &Pal, ops: &dyn overlay_ops::Overl
     let max_w = notice_max_w();
     let anchor = host.dictation_notice_anchor();
     match &host.dictation().phase {
+        Phase::Listening { rec, .. } if rec.level.is_some() => {
+            let (seconds, level) = rec.level.unwrap_or_default();
+            let caption = if seconds >= 300 {
+                "5:00 · Stop to transcribe or Esc to discard".to_owned()
+            } else {
+                format!("Smallest.ai   {}:{:02}", seconds / 60, seconds % 60)
+            };
+            let meter = row().center_y().gap(2.0).children((0..8u8).map(|i| {
+                el().size(3.0, 12.0).radius(1.5).fill(if i < level { p.text } else { p.layer3 })
+            }));
+            let tip = notice_surface(p, "voice-input", max_w)
+                .child(text(caption).font(UI_SMALL).color(p.text))
+                .children((seconds < 300).then_some(meter));
+            vec![anchored_notice(tip, anchor)]
+        }
         Phase::Starting { slow: true, .. } => {
             let tip = notice_surface(p, "dictation-preparing", max_w)
                 .role("status")

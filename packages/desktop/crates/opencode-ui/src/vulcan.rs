@@ -61,8 +61,9 @@ pub const VOICE_SERVICE: &str = "io.github.aryansingh2k4.vulcan/smallest-dictati
 
 pub const VOICE_MODES: &[(&str, &str)] = &[
     ("en", "English · Pulse Pro"),
+    ("en-code", "English · Coding (Pulse)"),
     ("hi", "Hindi"),
-    ("north_indic", "North Indian + English · India"),
+    ("north_indic", "Hindi + English & North Indian · India"),
     ("multi-south-indic", "South Indian + English · India"),
     ("multi-eu", "European + English"),
     ("multi-asian", "East Asian + English"),
@@ -76,3 +77,30 @@ pub const VOICE_MODES: &[(&str, &str)] = &[
     ("es", "Spanish"), ("sv", "Swedish"), ("ta", "Tamil · India"), ("te", "Telugu · India"),
     ("uk", "Ukrainian"),
 ];
+
+/// The same thin rim sits around dialogs, navigation flyouts and inspector cards.
+pub fn surface(body: El, p: &Pal, radius: f32) -> El {
+    body.radius(radius).box_shadow(Pal::ring_in(p.border_muted))
+}
+
+pub fn tool(p: &Pal, key: &'static str, glyph: &'static Icon, label: &'static str, selected: bool) -> El {
+    use crate::focus::FocusExt;
+    row().key(key).role("button").label_static(label).help(label)
+        .size(30.0, 30.0).center().radius(9.0).focus_inset(p)
+        .fill(if selected { p.layer3 } else { rune::Color::TRANSPARENT })
+        .hover(p.hover).press(p.pressed).hover_group_focus()
+        .child(icon(glyph, 16.0).color(p.muted).group_color(p.text))
+}
+
+pub static BACK: Icon = Icon {
+    name: "vulcan-back", view: 20.0,
+    body: r#"<path d="M9 4l-6 6 6 6M3 10h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>"#,
+};
+pub static FORWARD: Icon = Icon {
+    name: "vulcan-forward", view: 20.0,
+    body: r#"<path d="M11 4l6 6-6 6M3 10h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>"#,
+};
+pub static HOME: Icon = Icon {
+    name: "vulcan-home", view: 20.0,
+    body: r#"<path d="M3 9l7-6 7 6v8h-5v-5H3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>"#,
+};

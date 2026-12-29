@@ -9,7 +9,7 @@ use opencode_ui::focus::FocusExt;
 use rune::Modifier;
 use rune::{El, Key, KeyEvent, Mods, Tx, icon};
 
-use rune_theme_opencode::icons as ic;
+
 
 use crate::App;
 use crate::keymap::Bind;
@@ -174,7 +174,7 @@ fn glyph_button(s: &App, p: &Pal) -> El {
         // Desktop remembers the focused field and puts it back for the Edit items.
         .keeps_text_selection()
         .menu_button(KEY, open_menu)
-        .child(icon(&ic::MENU, 16.0).color(if open { p.icon } else { p.icon_muted }));
+        .child(icon(&opencode_ui::vulcan::MARK, 26.0).color(if open { p.icon } else { p.icon_muted }));
     #[cfg(all(not(target_os = "macos"), not(target_arch = "wasm32")))]
     let el = if rune::runtime::has_native_menubar() {
         el

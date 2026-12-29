@@ -10,15 +10,21 @@ Choose the installer or extract the entire portable ZIP. Both use the Vulcan pro
 
 [![Vulcan desktop with project sidebar and chat](packages/desktop/docs/vulcan-session.png)](packages/desktop/docs/vulcan-draft.png)
 
-Desktop previews using OpenCode’s sample data · [New conversation](packages/desktop/docs/vulcan-draft.png) · [Home](packages/desktop/docs/vulcan-home.png)
+Desktop previews using OpenCode’s sample data · [Recent prompts](packages/desktop/docs/vulcan-prompts.png) · [New conversation](packages/desktop/docs/vulcan-draft.png) · [Home](packages/desktop/docs/vulcan-home.png)
 
 
-- **Navigation.** Conversations are grouped by project in the left sidebar. Use Home at the bottom of the sidebar to browse history or the folder button to open a project. An empty conversation is labeled Draft until you type. Switch back to top tabs in Settings → Preferences → Layout.
+- **Navigation.** Conversations are grouped by project in the left sidebar. Use Home at the top of the sidebar to browse history or the folder button to open a project. An empty conversation is labeled Draft until you type. Switch back to top tabs in Settings → Preferences → Layout.
 - **Versions.** Vulcan uses the stable OpenCode version for the app, release and downloads. Additional builds of the same version get a separate Vulcan build number. If you have build 2.1, run the new installer once to switch to the new release tags.
 - **Side by side.** Starting with build 2.1, Vulcan has its own Start menu entry, installer, `vulcan://` links, background service and profile under `%APPDATA%\Vulcan`. It leaves the older OpenCode Dev installation alone. Sign in again to use paid providers. Project files, project configuration and system environment variables can still be shared.
 - **Models.** Open the model picker and choose an available free model from OpenCode. Availability and limits are set by the provider.
 - **Updates.** GitHub checks for stable upstream releases every six hours. A conflict or failure stops publication. For optional verified updates on quit, use the installer and sign in to the latest GitHub CLI installed in Program Files. Enable automatic checks and install on quit in Settings.
 - **History.** Click the strip below the composer or open Settings → Token history. Counts come from the connected backend. A fresh Vulcan profile starts with empty history.
+
+## Desktop navigation
+
+Hover over the dots at the left of a conversation to preview up to nine recent prompts. Select a dot or a preview to jump to that message. The keyboard shortcuts **Ctrl+Alt+[** and **Ctrl+Alt+]** move between messages.
+
+On wide windows, Overview shows available panel shortcuts and up to three direct subagents. It makes room for a panel when one opens. The project sidebar includes quick access to plugin settings, back, forward, search and Home.
 
 ## Voice dictation on Windows
 
@@ -26,9 +32,9 @@ Desktop previews using OpenCode’s sample data · [New conversation](packages/d
 2. Click the composer microphone to start. Click again to insert the transcript at the cursor. You can also hold **Ctrl+Shift+M** to talk and release to finish. Press **Esc** while recording to discard audio before upload. Pressing **Enter** while recording requests transcription and sends the prompt.
 3. To switch languages, choose another and save with the key field blank. **Remove** deletes the stored credential and restores Hex if installed.
 
-Vulcan uses [Pulse Pro for English and Pulse for multilingual speech](https://docs.smallest.ai/models/speech-to-text/quickstart). For Hindi mixed with English, choose **North Indian + English**. Options marked **India** use Smallest’s India endpoint. Other options use its default endpoint.
+Vulcan uses [Pulse Pro for English and Pulse for multilingual speech](https://docs.smallest.ai/models/speech-to-text/quickstart). For developer vocabulary, choose **English · Coding (Pulse)**. This mode uses [keyword boosting](https://docs.smallest.ai/models/speech-to-text/features/keyword-boosting) with a fixed list of technical terms. It sends no project or prompt text. For Hindi mixed with English, choose **Hindi + English & North Indian**. Options marked **India** use Smallest’s India endpoint. Other options use its default endpoint.
 
-Audio stays in memory until you finish. Stop before five minutes or the recording is discarded. Vulcan sends one 16 kHz mono WAV directly to Smallest.ai for transcription. Text appears after the request completes. Cancelling after upload cannot retract audio. Internet access and Smallest.ai credits may be required. There is no local speech model or always-on audio stream.
+Audio stays in memory until you finish. A level meter and timer show microphone activity. At five minutes, the mic stops and the recording waits for you to press Stop to transcribe or Esc to discard. Before upload Vulcan filters low-frequency rumble, trims near-silent edges and raises quiet levels by up to 12 dB. Vulcan sends one 16 kHz mono WAV directly to Smallest.ai for transcription. Text appears after the request completes. Cancelling after upload cannot retract audio. Internet access and Smallest.ai credits may be required. There is no local speech model or always-on audio stream.
 
 ## Upstream OpenCode documentation
 

@@ -31,6 +31,7 @@ pub fn button(label: impl Into<String>, variant: ButtonVariant) -> Button {
 fn button_inner(label: String, variant: ButtonVariant) -> Button {
     Button::new(label.clone())
         .variant(variant)
+        .skin_with(|skin| skin.sheen(None))
         .size(rune_kit::ButtonSize::Normal)
         .label_with(move |font, ink| text(label).key("label").font(font.features("\"tnum\"")).color(ink))
 }
@@ -206,7 +207,7 @@ pub enum DialogKind { Form, List }
 
 pub fn dialog_card(p: &Pal, kind: DialogKind) -> El {
     let fill = match kind { DialogKind::Form => p.layer1, DialogKind::List => p.bg_base };
-    col().role("dialog").radius(16.0).fill(fill).elevate(p.overlay)
+    crate::vulcan::surface(col().role("dialog").fill(fill), p, 18.0).elevate(p.overlay)
         .motion(rune::Spring::NONE)
 }
 
@@ -223,7 +224,7 @@ pub fn danger_surface(p: &Pal, button: El) -> El {
 /// lay `--submit-hover` and `overlay-contrast-pressed` over it. Without anything to send it
 /// is disabled: the same button at 40% (`submit.css:74-80`), with no hover.
 pub fn submit_button(p: &Pal, live: bool) -> El {
-    submit_surface(el().key("submit").role("button").size(28.0, 28.0).radius(14.0).center(), p, live)
+    submit_surface(el().key("submit").role("button").size(30.0, 30.0).radius(15.0).center(), p, live)
 }
 
 /// Foreground ink for [`submit_button`] / [`submit_surface`] against `surface`: blends to 40%
@@ -255,7 +256,7 @@ pub fn submit_surface(base: El, p: &Pal, live: bool) -> El {
     let b = elevation
         .into_iter()
         .fold(base.fill(dim(p.q.submit)), El::box_shadow)
-        .gradient(white.alpha((if p.dark { 0.6 } else { 0.2 }) * a), white.alpha(0.0))
+        .box_shadow(Pal::ring_in(dim(p.q.submit_ring)))
         .motion(Spring::NONE)
         .motion_intent(MotionIntent::CUT);
     if !live {

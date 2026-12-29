@@ -445,7 +445,7 @@ fn native_header(
             .child(el().key("lights").w((lights_end - INSET_START).max(0.0)).h(28.0));
         #[cfg(not(target_arch = "wasm32"))]
         let bar = bar.children(cfg!(target_os = "linux").then(|| crate::app_menu::button(s, p).ml(-2.0)));
-        bar.child(spacer())
+        bar.children(travel(s, p)).child(spacer())
             .children(slots.map(|items| row().key("plugin-sidebar-header").gap(4.0).center_y().no_window_drag().children(items)))
             .child(el().key("toggle-slot").size(28.0, 28.0))
     };
@@ -465,8 +465,8 @@ pub(crate) fn new_conversation(p: &Pal, key: &'static str) -> El {
     let title = t!("command.session.new");
     row().key(key).role("button").label_static(title).help(title)
         .help_keys(crate::keymap::Bind::TabNew.keycaps())
-        .h(34.0).w_full().px(10.0).gap(9.0).center_y().radius(9.0)
-        .fill(p.layer2).box_shadow(Pal::ring_in(p.border))
+        .h(36.0).w_full().px(11.0).gap(10.0).center_y().radius(10.0)
+        .fill(p.layer1).box_shadow(Pal::ring_in(p.border))
         .hover(p.hover).press(p.pressed).focus_inset(p)
         .preserve_focus_on_press(true)
         .on_press(|s: &mut App, tx: &mut Tx| s.new_session(tx))
@@ -689,3 +689,21 @@ pub(super) fn resize_handle(s: &App, w: f32) -> El {
 /// Desktop's activity spinner, "Soft Radar": a 5×5 dot matrix whose sweep head steps clockwise
 /// around each square ring, leaving a fading trail (`spinner-radar.ts`), 14px, icon-muted.
 pub(crate) use session_view::style::{activity_ring, activity_ring_sized};
+
+/// The same back and forward stack as the keyboard shortcuts.
+pub(crate) fn travel(s: &App, p: &Pal) -> Option<El> {
+    use opencode_ui::vulcan::{tool, HOME, BACK, FORWARD};
+    if s.nav_surface() != crate::tabs::actions::NavSurface::Sessions { return None; }
+    let step = |key, glyph, label, forward: bool| {
+        let enabled = s.nav.can_step(forward) || (!forward && s.settings_open());
+        tool(p, key, glyph, label, false).disabled(!enabled).opacity(if enabled { 1.0 } else { 0.4 })
+            .on_press(move |s: &mut App, tx: &mut Tx| { s.navigate(forward, tx); })
+    };
+    Some(row().key("vulcan-travel").no_window_drag().center_y()
+        .child(step("nav-back", &BACK, t!("common.goBack"), false))
+        .child(step("nav-forward", &FORWARD, t!("common.goForward"), true))
+        .child(tool(p, "nav-search", &ic::MAGNIFYING_GLASS, s.search_label(), false)
+            .on_press(App::open_session_search))
+        .child(tool(p, "nav-home", &HOME, t!("home.title"), s.home_shown())
+            .on_press(|s: &mut App, tx: &mut Tx| { s.toggle_home(tx); })))
+}

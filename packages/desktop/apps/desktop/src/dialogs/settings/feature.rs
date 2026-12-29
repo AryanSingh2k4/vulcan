@@ -58,6 +58,11 @@ impl App {
         super::split::open_at(self, pages::Page::General);
     }
 
+    pub(crate) fn open_plugins_page(&mut self, _tx: &mut Tx) {
+        self.kernel.slots.get_mut(&SETTINGS_PAGES).tab = pages::ExtensionsTab::Plugins;
+        self.open_settings_at(pages::Page::Extensions);
+    }
+
     pub fn open_settings_at(&mut self, page: pages::Page) {
         super::split::open_at(self, page);
     }

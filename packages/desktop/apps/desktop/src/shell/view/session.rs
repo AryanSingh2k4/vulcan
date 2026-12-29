@@ -1,3 +1,4 @@
+mod vulcan;
 pub(crate) mod host;
 pub(crate) mod pose;
 mod regions;
@@ -50,7 +51,8 @@ pub(crate) fn session_page(s: &App, p: &Pal, id: &str) -> El {
         }
         return page;
     }
-    session_body(s, p, id, "session", true)
+    let page = session_body(s, p, id, "session", true);
+    vulcan::with_overview(s, p, id, page)
 }
 
 /// The session page: the timeline with its header stuck over it (`with_header`), and what sits
@@ -350,7 +352,9 @@ pub(super) fn session_body(s: &App, p: &Pal, id: &str, page_key: &'static str, w
         .min_h(0.0)
         .w_full()
         .children(header_overlay)
-        .child(transcript_wrap.child(content));
+        .child(transcript_wrap.child(content))
+        .children((with_header && !opening_inert && !loading && displayed == Some(id))
+            .then(|| vulcan::rail(s, p, id)).flatten());
     // In the narrow layout the wide sticky header (which hosts `find-bar`) is hidden, so mount
     // the Find bar as a full-width strip directly above the timeline (#2792).
     let narrow_find = (s.narrow() && !with_header)
@@ -733,7 +737,8 @@ pub(crate) fn story_session(s: &App, p: &Pal) -> El {
 #[cfg(all(not(target_arch = "wasm32"), feature = "stories"))]
 pub(crate) fn story_session_with_header(s: &App, p: &Pal) -> El {
     let Route::Session { id, .. } = &*s.route else { return el() };
-    session_body(s, p, id, "session", true)
+    let page = session_body(s, p, id, "session", true);
+    vulcan::with_overview(s, p, id, page)
 }
 
 #[cfg(not(target_arch = "wasm32"))]

@@ -22,6 +22,43 @@ fn write_if_changed(path: &Path, bytes: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
+// Stage the upstream flat, one-key-per-line catalogs for both embedded and packaged builds.
+// The server, providers, API names, trademarks, CLI and documentation retain their identity.
+fn app_strings(out: &Path) -> io::Result<PathBuf> {
+    println!("cargo:rerun-if-changed=locales");
+    let root = out.join("vulcan-locales");
+    if root.exists() { std::fs::remove_dir_all(&root)?; }
+    std::fs::create_dir_all(&root)?;
+    std::fs::copy("locales/locales.json", root.join("locales.json"))?;
+    for layer in ["official", "rune", "fill", "intl"] {
+        let dest = root.join(layer);
+        std::fs::create_dir_all(&dest)?;
+        for file in std::fs::read_dir(Path::new("locales").join(layer))? {
+            let file = file?;
+            if !file.file_type()?.is_file() { continue; }
+            let raw = std::fs::read_to_string(file.path())?;
+            let mut body = String::with_capacity(raw.len());
+            for line in raw.split_inclusive('\n') {
+                let key = line.trim_start().split('"').nth(1).unwrap_or_default();
+                let app = ["desktop.", "project.settings.", "settings.general.", "plugin.browser.",
+                    "rune.crash.", "rune.storage.", "rune.renderer.", "rune.browser."].iter().any(|k| key.starts_with(k))
+                    || matches!(key, "deepLink.open.description" | "settings.about.description" |
+                        "settings.about.notices.description" | "settings.workspaces.empty.description" |
+                        "plugin.updater.action.download" | "plugin.updater.toast.latest.description" |
+                        "plugin.updater.check.unavailable" | "plugin.updater.web.ready.message" |
+                        "rune.link.menu.openInBrowser" | "rune.settings.shortcuts.leader.description" | "voice.assistant");
+                if app && !matches!(key, "desktop.menu.documentation" | "plugin.browser.signins.keychain") {
+                    body.push_str(&line.replace("OpenCode", "Vulcan"));
+                } else {
+                    body.push_str(line);
+                }
+            }
+            std::fs::write(dest.join(file.file_name()), body)?;
+        }
+    }
+    Ok(root)
+}
+
 fn main() -> io::Result<()> {
     let out = PathBuf::from(std::env::var_os("OUT_DIR").unwrap_or_default());
     println!("cargo:rustc-check-cfg=cfg(bundle_assets)");
@@ -48,8 +85,9 @@ fn main() -> io::Result<()> {
     let bundled = !is_wasm
         && ((is_macos_or_windows && (bundle_assets || bundle_i18n))
             || (is_linux && (packaged || bundle_assets || bundle_i18n) && !embed_i18n));
+    let catalogs = app_strings(&out)?;
     if !bundled {
-        return rune_i18n::codegen::generate(Path::new("locales"), &out);
+        return rune_i18n::codegen::generate(&catalogs, &out);
     }
     // Packaged macOS (`apps/desktop/scripts/build-app.sh`), Windows
     // (`apps/installer/scripts/package.ps1`), and Linux (`apps/desktop/scripts/package-linux.sh`)
@@ -66,7 +104,7 @@ fn main() -> io::Result<()> {
     let generated = out.join("i18n");
     // Clear previous outputs first so dropped or renamed locales do not linger across rebuilds.
     std::fs::remove_dir_all(&generated).ok();
-    rune_i18n::codegen::generate_later(Path::new("locales"), &out)?;
+    rune_i18n::codegen::generate_later(&catalogs, &out)?;
 
     // In dev-only `OPENCODE_RUNE_BUNDLE_I18N=1` builds (never in `OPENCODE_RUNE_BUNDLE_ASSETS=1`
     // or packaged builds), expose `OUT_DIR/i18n` so binaries built with a split Cargo

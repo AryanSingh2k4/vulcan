@@ -767,6 +767,15 @@ fn kit_from(p: &Pal) -> Kit {
     if p.theme == 0 && (p.readable || p.forced) {
         return k;
     }
+    if p.theme == 0 && !p.readable && !p.forced {
+        k.radius.xs = 5.0;
+        k.radius.sm = 7.0;
+        k.radius.md = 10.0;
+        k.radius.lg = 13.0;
+        k.radius.xl = 17.0;
+        k.elevation.button_neutral = vec![Pal::ring_in(p.border)];
+        k.elevation.button_contrast = vec![Pal::ring_in(p.border_muted)];
+    }
     let c = &mut k.c;
     (c.page, c.bg_base, c.bg_deep, c.layer_01, c.layer_02, c.layer_03, c.layer_04) = (p.bg_deep, p.bg_base, p.bg_deep, p.layer1, p.layer2, p.layer3, p.q.layer4);
     (c.bg_contrast, c.bg_accent, c.bg_button_neutral, c.bg_icon_button_contrast) = (p.contrast, p.bg_accent, p.q.neutral, p.q.submit);

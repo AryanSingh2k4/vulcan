@@ -55,6 +55,8 @@ pub enum Heard {
     Ready,
     /// The words so far while it listens: `stable` won't change, `tentative` may.
     Partial { stable: String, tentative: String },
+    /// Local input meter, never inserted into the transcript.
+    Level { seconds: u16, bars: u8 },
     /// The finished transcript.
     Words(String),
     Failed(Problem),

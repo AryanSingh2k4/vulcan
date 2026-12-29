@@ -24,15 +24,15 @@ pub(super) fn user_bubble_shell(
     glow: f32,
 ) -> BubbleChrome {
     let (top, end) = (
-        if above { 4.0 } else { 16.0 },
-        if below { 4.0 } else { 16.0 },
+        if above { 7.0 } else { 21.0 },
+        if below { 7.0 } else { 21.0 },
     );
     let fill = if pending { p.layer2 } else { p.layer1 };
     let mut bubble = col()
         .key("bubble")
         .px(12.0)
         .pt(8.0)
-        .corners([16.0, top, end, 16.0])
+        .corners([21.0, top, end, 21.0])
         .fill(fill)
         .box_shadow(Pal::ring_in(p.border_muted))
         .hover_group_focus();
@@ -46,7 +46,7 @@ pub(super) fn user_bubble_shell(
                 .absolute(0.0, 0.0)
                 .w_full()
                 .h_full()
-                .corners([16.0, top, end, 16.0])
+                .corners([21.0, top, end, 21.0])
                 .fill(lift.alpha(0.1))
                 .opacity(glow)
                 .opacity_motion(INSTANT),

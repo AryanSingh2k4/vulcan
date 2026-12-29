@@ -78,6 +78,7 @@ pub(crate) struct Rec {
     pub(crate) attempt: Attempt,
     pub(crate) target: Box<DictationTarget<'static>>,
     pub(crate) since: f64,
+    pub(crate) level: Option<(u16, u8)>,
     pub(crate) covered_until: Option<f64>,
     pub(crate) backend: RecBackend,
     /// Remains zero if the partial and final transcript arrived before a preview was drawn.
@@ -186,6 +187,7 @@ pub(crate) fn step(d: &mut Dictation, event: Event) -> (bool, Option<Effect>) {
             let rec = Rec {
                 attempt,
                 since: now,
+                level: None,
                 covered_until: None,
                 target,
                 preview: rune::Live::new([0.0; 4]),
@@ -327,6 +329,10 @@ fn d_attempt(phase: &Phase) -> Option<Attempt> {
 fn hear(d: &mut Dictation, phase: Phase, h: Heard, now: f64) -> (bool, Option<Effect>) {
     d.phase = match (phase, h) {
         (Phase::Starting { rec, hold, .. }, Heard::Ready) => Phase::Listening { rec, heard: None, hold },
+        (Phase::Listening { mut rec, hold, heard }, Heard::Level { seconds, bars }) => {
+            rec.level = Some((seconds, bars));
+            Phase::Listening { rec, heard, hold }
+        }
         (Phase::Listening { rec, hold, .. }, Heard::Partial { stable, tentative }) => {
             Phase::Listening { heard: rec.partial(stable, tentative), rec, hold }
         }
