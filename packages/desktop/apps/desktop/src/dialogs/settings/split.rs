@@ -276,6 +276,17 @@ fn spawn_job_impl(s: &mut App, job: SettingsJob) {
         });
     };
     match job {
+        #[cfg(not(target_arch = "wasm32"))]
+        SettingsJob::Dictation(request) => {
+            use opencode_feature_settings::SettingsHost;
+            let deliver = s.deliverer();
+            if rune::task::spawn("voice-settings", move || {
+                let result = request.execute();
+                deliver(Box::new(move |s: &mut App, _: &mut Tx| s.settings_pages_mut().dictation.complete(result)));
+            }).is_err() {
+                s.settings_pages_mut().dictation.complete(Err("Could not start the credential worker."));
+            }
+        }
         SettingsJob::ActiveServer(request) => run(s, request),
         SettingsJob::ForServer { server, request } => {
             crate::servers::runtime::with_server(s, &server, |s| run(s, request));

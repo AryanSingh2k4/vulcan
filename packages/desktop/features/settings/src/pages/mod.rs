@@ -5,6 +5,8 @@
 pub mod about;
 pub mod appearance;
 pub mod console_link;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod dictation;
 pub mod experimental;
 pub mod extensions;
 pub mod general;
@@ -42,6 +44,8 @@ pub use route::{ExtensionsTab, Page};
 /// What the pages hold while Settings is open.
 #[derive(Default)]
 pub struct State {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub dictation: dictation::State,
     pub page: Page,
     /// Models' search (`settings-filter-search`).
     pub search: TextEdit,
@@ -98,6 +102,8 @@ impl State {
 
     /// Takes focus out of every field on the pages.
     pub fn blur_fields(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.dictation.input.clear_and_hide();
         self.search.focused = false;
         self.accounts.blur();
         self.find.query.focused = false;
@@ -145,6 +151,8 @@ pub fn show_page(host: &mut dyn SettingsHost, page: Page) {
         host.switch_server(&key);
     }
     match &page {
+        #[cfg(not(target_arch = "wasm32"))]
+        Page::General if cfg!(windows) => dictation::load(host),
         Page::Providers => {
             host.sync_catalogs(None);
             go_usage::load(host);

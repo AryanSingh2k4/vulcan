@@ -172,11 +172,11 @@ pub(crate) fn tick_due(d: &Dictation, now: f64, heard_empty: bool) -> bool {
 pub(crate) fn step(d: &mut Dictation, event: Event) -> (bool, Option<Effect>) {
     match (std::mem::replace(&mut d.phase, Phase::Idle), event) {
         // Without Hex a press cannot start, so keep the standing failure and show its notice.
-        (Phase::Failed { problem, until, notice }, Event::Start { .. }) if d.presence == Some(Presence::Missing) => {
+        (Phase::Failed { problem, until, notice }, Event::Start { .. }) if !cfg!(windows) && d.presence == Some(Presence::Missing) => {
             d.phase = Phase::Failed { problem, until, notice: Notice::Shown };
             (notice != Notice::Shown, None)
         }
-        (Phase::Idle, Event::Start { .. }) if d.presence == Some(Presence::Missing) => {
+        (Phase::Idle, Event::Start { .. }) if !cfg!(windows) && d.presence == Some(Presence::Missing) => {
             d.phase = Phase::Idle;
             (false, None)
         }

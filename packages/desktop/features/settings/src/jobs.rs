@@ -24,6 +24,8 @@ use crate::pages::worktrees::{self, Inspection, Skip, Target};
 /// Background server request dispatched by [`SettingsHost::spawn_job`].
 #[derive(Clone, Debug)]
 pub enum SettingsJob {
+    #[cfg(not(target_arch = "wasm32"))]
+    Dictation(crate::pages::dictation::Request),
     /// Run `request` against the window's active server.
     ActiveServer(SettingsRequest),
     /// Run `request` against a specific server identified by `server`.

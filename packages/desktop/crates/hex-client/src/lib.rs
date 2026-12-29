@@ -25,6 +25,9 @@ mod installed;
 #[cfg(windows)]
 mod mic;
 mod session;
+#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(not(windows), allow(dead_code))]
+pub mod smallest;
 mod stream;
 pub use install::*;
 pub use installed::installed;

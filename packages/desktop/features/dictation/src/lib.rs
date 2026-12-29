@@ -13,7 +13,7 @@
 //! live stream from the app's own microphone, which also sends the words so far). Hex pastes nothing,
 //! so the composer keeps its focus. An installed Hex that isn't running starts on the press.
 //!
-//! The mic shows only while Hex is present (and the dictation shortcut is ignored when it isn't).
+//! On Windows, a configured Smallest.ai key selects cloud dictation without requiring Hex.
 //! Headless runs, scenes, fixtures, and the storybook use a fake Hex unless `SEER_HEX` names an
 //! endpoint file, so they never open the microphone.
 //!
@@ -25,6 +25,8 @@
 
 mod delivery;
 mod machine;
+#[cfg(windows)]
+mod smallest;
 mod view;
 mod watch;
 
@@ -322,9 +324,9 @@ impl Dictation {
             && self.backend.get().is_some_and(|b| b.presence() != self.presence)
     }
 
-    /// The mic shows while Hex is present, a recording is active, or a failure still stands.
+    /// Windows can use Smallest without Hex. Other platforms still require Hex.
     pub(crate) fn shows_mic(&self, backend: &Backend) -> bool {
-        self.active()
+        cfg!(windows) || self.active()
             || matches!(self.phase, Phase::Failed { .. })
             || matches!(backend, Backend::Fake)
             || self.presence.is_some_and(|p| p != Presence::Missing)
@@ -494,13 +496,20 @@ fn run(host: &mut dyn DictationHost, event: Event) -> bool {
                     d.waker.clone(),
                 );
                 let wakes = waker.get().is_some();
+                #[cfg(windows)]
+                let store = rune::credentials::Credentials::system();
                 std::thread::spawn(move || {
-                    hex_client::dictate(&file, &support, SOURCE, &rx, &mut |h| {
+                    let mut report = |h| {
                         heard.lock().unwrap_or_else(|e| e.into_inner()).push((attempt, h));
                         if let Some(wake) = waker.get() {
                             wake();
                         }
-                    });
+                    };
+                    #[cfg(windows)]
+                    if smallest::run(&store, &rx, &mut report) {
+                        return;
+                    }
+                    hex_client::dictate(&file, &support, SOURCE, &rx, &mut report);
                 });
                 step(d, Event::ThreadStarted { attempt, cmd, wakes });
             }

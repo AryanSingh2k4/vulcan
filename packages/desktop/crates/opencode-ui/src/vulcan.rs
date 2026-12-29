@@ -54,3 +54,25 @@ pub fn reveal(k: f32, p: &Pal, progress: f32) -> El {
                 .child(icon(edge, side).absolute(0.0, 0.0).color(p.faint))
         }))
 }
+
+/// The service is independent of OpenCode credentials, projects, and plugin namespaces.
+/// Its account is a language code and its password is the API key.
+pub const VOICE_SERVICE: &str = "io.github.aryansingh2k4.vulcan/smallest-dictation";
+
+pub const VOICE_MODES: &[(&str, &str)] = &[
+    ("en", "English · Pulse Pro"),
+    ("hi", "Hindi"),
+    ("north_indic", "North Indian + English · India"),
+    ("multi-south-indic", "South Indian + English · India"),
+    ("multi-eu", "European + English"),
+    ("multi-asian", "East Asian + English"),
+    ("bn", "Bengali · India"), ("bg", "Bulgarian"), ("zh", "Chinese"),
+    ("cs", "Czech"), ("da", "Danish"), ("nl", "Dutch"), ("et", "Estonian"),
+    ("fi", "Finnish"), ("fr", "French"), ("de", "German"), ("gu", "Gujarati · India"),
+    ("hu", "Hungarian"), ("it", "Italian"), ("ja", "Japanese"), ("kn", "Kannada · India"),
+    ("ko", "Korean"), ("lv", "Latvian"), ("lt", "Lithuanian"), ("ml", "Malayalam · India"),
+    ("mt", "Maltese"), ("mr", "Marathi · India"), ("or", "Odia · India"), ("pl", "Polish"),
+    ("pt", "Portuguese"), ("ro", "Romanian"), ("ru", "Russian"), ("sk", "Slovak"),
+    ("es", "Spanish"), ("sv", "Swedish"), ("ta", "Tamil · India"), ("te", "Telugu · India"),
+    ("uk", "Ukrainian"),
+];

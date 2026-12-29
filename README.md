@@ -20,6 +20,16 @@ Desktop previews using OpenCode’s sample data · [New conversation](packages/d
 - **Updates.** GitHub checks for stable upstream releases every six hours. A conflict or failure stops publication. For optional verified updates on quit, use the installer and sign in to the latest GitHub CLI installed in Program Files. Enable automatic checks and install on quit in Settings.
 - **History.** Click the strip below the composer or open Settings → Token history. Counts come from the connected backend. A fresh Vulcan profile starts with empty history.
 
+## Voice dictation on Windows
+
+1. Open **Settings → Preferences → Dictation · Smallest.ai**. Choose a language, paste your Smallest.ai API key and select **Save**. Vulcan stores it in Windows Credential Manager for this Windows account. The first transcription checks whether the service accepts the key.
+2. Click the composer microphone to start. Click again to insert the transcript at the cursor. You can also hold **Ctrl+Shift+M** to talk and release to finish. Press **Esc** while recording to discard audio before upload. Pressing **Enter** while recording requests transcription and sends the prompt.
+3. To switch languages, choose another and save with the key field blank. **Remove** deletes the stored credential and restores Hex if installed.
+
+Vulcan uses [Pulse Pro for English and Pulse for multilingual speech](https://docs.smallest.ai/models/speech-to-text/quickstart). For Hindi mixed with English, choose **North Indian + English**. Options marked **India** use Smallest’s India endpoint. Other options use its default endpoint.
+
+Audio stays in memory until you finish. Stop before five minutes or the recording is discarded. Vulcan sends one 16 kHz mono WAV directly to Smallest.ai for transcription. Text appears after the request completes. Cancelling after upload cannot retract audio. Internet access and Smallest.ai credits may be required. There is no local speech model or always-on audio stream.
+
 ## Upstream OpenCode documentation
 
 The links and installation commands below are for the upstream project.

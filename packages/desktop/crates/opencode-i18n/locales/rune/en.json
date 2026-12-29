@@ -208,7 +208,7 @@
   "rune.command.file.tab.new": "New tab in the pane",
   "rune.command.file.tab.next": "Next tab in the pane",
   "rune.command.file.tab.previous": "Previous tab in the pane",
-  "rune.command.prompt.dictate": "Dictate with Hex",
+  "rune.command.prompt.dictate": "Dictate",
   "rune.command.prompt.submitAlternate": "Send the other way (steer or queue)",
   "rune.command.prompt.submitInPlace": "Send without scrolling to bottom",
   "rune.command.question.submit": "Next question or submit",

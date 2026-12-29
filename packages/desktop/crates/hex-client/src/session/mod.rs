@@ -98,6 +98,9 @@ impl Problem {
 /// throws them away.
 pub fn dictate(file: &Path, support: &Path, source: &str, cmds: &Receiver<Cmd>, heard: &mut dyn FnMut(Heard)) {
     let warming = match crate::install::presence(file, support) {
+        Presence::Missing if cfg!(windows) => return heard(Heard::Failed(Problem::of(
+            "Set a Smallest.ai key in Settings → Preferences → Dictation, or install Hex.",
+        ))),
         Presence::Missing => return heard(Heard::Failed(Problem::of(NOT_RUNNING))),
         Presence::Stopped => match start_hex(file, support, cmds) {
             Some(Ok(())) => true,
