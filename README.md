@@ -1,4 +1,4 @@
-<img src="packages/desktop/apps/desktop/assets/vulcan/art-512.png" width="88" alt="Vulcan">
+<img src="packages/desktop/apps/desktop/assets/vulcan/wordmark.svg" width="280" alt="Vulcan">
 
 # Vulcan
 
@@ -10,10 +10,10 @@ Choose the installer or extract the entire portable ZIP. Both use the Vulcan pro
 
 [![Vulcan desktop with project sidebar and chat](packages/desktop/docs/vulcan-session.png)](packages/desktop/docs/vulcan-draft.png)
 
-Desktop preview using OpenCode’s sample session. [New conversation view](packages/desktop/docs/vulcan-draft.png).
+Desktop previews using OpenCode’s sample data · [New conversation](packages/desktop/docs/vulcan-draft.png) · [Home](packages/desktop/docs/vulcan-home.png)
 
 
-- **Navigation.** Conversations are grouped by project in the left sidebar. Click Vulcan for Home or the folder button to open a project. Switch back to top tabs in Settings → Preferences → Layout.
+- **Navigation.** Conversations are grouped by project in the left sidebar. Use Home at the bottom of the sidebar to browse history or the folder button to open a project. An empty conversation is labeled Draft until you type. Switch back to top tabs in Settings → Preferences → Layout.
 - **Versions.** Vulcan uses the stable OpenCode version for the app, release and downloads. Additional builds of the same version get a separate Vulcan build number. If you have build 2.1, run the new installer once to switch to the new release tags.
 - **Side by side.** Starting with build 2.1, Vulcan has its own Start menu entry, installer, `vulcan://` links, background service and profile under `%APPDATA%\Vulcan`. It leaves the older OpenCode Dev installation alone. Sign in again to use paid providers. Project files, project configuration and system environment variables can still be shared.
 - **Models.** Open the model picker and choose an available free model from OpenCode. Availability and limits are set by the provider.

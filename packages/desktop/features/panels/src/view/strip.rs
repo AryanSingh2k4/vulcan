@@ -299,7 +299,7 @@ fn side_toggle_slot_face(in_strip: bool) -> El {
             .expanded(true)
             .help(opencode_i18n::t!("command.review.toggle"))
             .help_keys(opencode_ui::keymap::Bind::SideToggle.keycaps())
-            .radius(6.0)
+            .radius(8.0)
             .no_focus_ring()
     } else {
         slot
@@ -524,7 +524,7 @@ fn compact_grip_face(
         .label(entry.tab.title.clone())
         .help(entry.tab.file.as_ref().unwrap_or(&entry.tab.title).clone())
         .size(22.0, 22.0)
-        .radius(5.0)
+        .radius(8.0)
         .center()
         .hover(p.hover)
         .press(p.pressed);

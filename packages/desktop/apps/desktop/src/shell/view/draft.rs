@@ -156,13 +156,13 @@ pub(crate) fn draft_page(s: &App, p: &Pal, panel_sz: (f32, f32)) -> El {
     }
     let wrap = rune::region_with("draft-composer", (composer_stamp(s, p), show_folder), || {
         let primary = if missing {
-            crate::location_missing::panel(s, p).max_w(880.0)
+            crate::location_missing::panel(s, p).max_w(opencode_ui::style::DOCK_W)
         } else if !egg
             && let Some(slot) = s.kernel.slots.try_untracked(&super::composer::COMPOSER_EDITOR_REGION)
         {
-            composer_retained(s, p, &slot.draft_region, &slot.draft_submit_region).max_w(880.0)
+            composer_retained(s, p, &slot.draft_region, &slot.draft_submit_region).max_w(opencode_ui::style::DOCK_W)
         } else {
-            composer(s, p).max_w(880.0)
+            composer(s, p).max_w(opencode_ui::style::DOCK_W)
         };
         let location_inputs = (
             super::shell_region_stamp(p),
@@ -212,7 +212,7 @@ pub(crate) fn draft_page(s: &App, p: &Pal, panel_sz: (f32, f32)) -> El {
     let content = col()
         .key("draft-content")
         .w_full()
-        .max_w(880.0)
+        .max_w(opencode_ui::style::DOCK_W)
         .child(crate::egg::view::wordmark(s, p, width, above_h.map(|a| 48.0 + a), p.dark))
         .children((!draft_pills.is_empty()).then(|| {
             row().key("activity-lane").w_full().mt(16.0).mb(-24.0).gap(6.0).center_y().children(draft_pills)

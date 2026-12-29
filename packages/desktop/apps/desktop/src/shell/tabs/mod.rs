@@ -280,7 +280,7 @@ pub fn draft_title(raw: Option<&str>) -> String {
             (!trimmed.is_empty()).then(|| opencode_ui::style::collapse_inline_whitespace(trimmed))
         })
     })
-    .unwrap_or_else(|| opencode_i18n::t!("command.session.new").to_owned())
+    .unwrap_or_else(|| opencode_i18n::t!("rune.search.draft").to_owned())
 }
 
 /// A tab's label: drafts, sessions still starting and untitled sessions all read "Session", as

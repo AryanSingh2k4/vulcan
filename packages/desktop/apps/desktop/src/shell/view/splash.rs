@@ -1,16 +1,7 @@
-//! First-launch startup splash screen and outlined OpenCode wordmark draw animation.
-//!
-//! Official Electron references:
-//! - `packages/desktop/src/renderer/startup/splash.tsx` (geometry, insets, wordmark placement)
-//! - `packages/desktop/src/renderer/startup/splash.css` (1000 ms ease-out normalized stroke draw)
-//! - `packages/desktop/src/renderer/startup/machine.ts` (`Booting -> Hydrating -> Fading -> Revealed`)
-//! - `packages/desktop/src/renderer/desktop-app.tsx` (300 ms ease-out opacity fade, `pointer-events-none`)
-//! - `packages/app/src/new-session/wordmark.tsx` (exact 8-path `234×42` outline geometry + `fitStage` pitch grid)
+//! First-launch reveal using the same Vulcan artwork and fitting grid as the draft.
 
 #[cfg(not(target_arch = "wasm32"))]
 use std::cell::Cell;
-#[cfg(not(target_arch = "wasm32"))]
-use std::sync::OnceLock;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
 
@@ -22,8 +13,7 @@ use rune::time::Instant;
 use rune::{Cx, El, Tx};
 #[cfg(not(target_arch = "wasm32"))]
 use rune::{
-    Anim, Color, Direction, Easing, LineCap, LineJoin, Path, Shape, StrokeStyle, Transition,
-    WakeKey, canvas, el,
+    Anim, Direction, Easing, Transition, WakeKey, el,
 };
 
 use crate::palette::Pal;
@@ -99,34 +89,13 @@ const WORDMARK_VIEW_W: f32 = 234.0;
 #[cfg(not(target_arch = "wasm32"))]
 const WORDMARK_VIEW_H: f32 = 42.0;
 
-/// Exact 8-path `234×42` OpenCode wordmark outline (`packages/app/src/new-session/wordmark.tsx:16-67`),
-/// matching `features/egg/src/view.rs::logo_at`'s integer `78×14` pitch grid vertex-for-vertex so the
-/// splash outline and New Session wordmark overlap with zero sub-pixel shift.
-#[cfg(not(target_arch = "wasm32"))]
-const WORDMARK_PATHS: [&str; 8] = [
-    "M18 12H6V30H18V12ZM24 36H0V6H24V36Z",
-    "M36 30H48V12H36V30ZM54 36H36V42H30V6H54V36Z",
-    "M84 24H66V30H84V36H60V6H84V24ZM66 18H78V12H66V18Z",
-    "M108 12H96V36H90V6H108V12ZM114 36H108V12H114V36Z",
-    "M144 12H126V30H144V36H120V6H144V12Z",
-    "M168 12H156V30H168V12ZM174 36H150V6H174V36Z",
-    "M198 12H186V30H198V12ZM204 36H180V6H198V0H204V36Z",
-    "M216 12V18H228V12H216ZM234 24H216V30H234V36H210V6H234V24Z",
-];
-
-#[cfg(not(target_arch = "wasm32"))]
-fn wordmark_paths() -> &'static [Path; 8] {
-    static PARSED: OnceLock<[Path; 8]> = OnceLock::new();
-    PARSED.get_or_init(|| std::array::from_fn(|i| Path::from_svg(WORDMARK_PATHS[i])))
-}
-
 /// Stroke-draw progress sub-phase while [`State::Hydrating`] is active.
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DrawPhase {
-    /// Tracing the 8 wordmark paths from `0.0 -> 1.0` over `1000 ms ease-out`.
+    /// Revealing the six letters from `0.0 -> 1.0` over `1000 ms ease-out`.
     Drawing,
-    /// Full static wordmark outline painted (`1.0`); waiting quietly for onboarding or 30 s timeout.
+    /// Full static wordmark painted (`1.0`); waiting quietly for onboarding or 30 s timeout.
     Complete,
 }
 
@@ -503,7 +472,7 @@ pub(crate) fn poll(s: &mut App, tx: &mut Tx) -> bool {
 
 /// Computes the exact `[x, y, w, h]` of the New Session wordmark in `inner` view points, matching
 /// `draft.rs` (`48 + (0.25375 * panel_h - 48).max(0)`) and `features/egg/src/lib.rs::Geo::stage`
-/// (`78×14` whole-point pitch grid rounded inside `panel`) so the splash outline and New Session
+/// (`78×14` whole-point pitch grid rounded inside `panel`) so the splash lettering and New Session
 /// wordmark overlap with zero horizontal, vertical, or scale shift.
 #[cfg(not(target_arch = "wasm32"))]
 fn wordmark_rect(s: &App, cx: &Cx<App>, safe: [f32; 4]) -> ([f32; 2], [f32; 4]) {
@@ -550,32 +519,6 @@ fn wordmark_rect(s: &App, cx: &Cx<App>, safe: [f32; 4]) -> ([f32; 2], [f32; 4]) 
     let stage_x = (bx + (bw - stage_w) / 2.0).round();
     let stage_y = (by + (bh - stage_h) / 2.0).round();
     (main, [panel_x + stage_x as f32, panel_y + stage_y as f32, stage_w as f32, stage_h as f32])
-}
-
-/// Builds the 8-path `234×42` outlined OpenCode wordmark trimmed to normalized `progress` (`0..=1`),
-/// matching SVG `pathLength="1"` (`wordmark.tsx:24-56`, `splash.css:1-14`) with a non-scaling `1.0`
-/// stroke (`Shape::view_box` preserves point stroke width).
-#[cfg(not(target_arch = "wasm32"))]
-fn wordmark_shape(color: Color, progress: f32) -> Shape {
-    let paths = wordmark_paths();
-    let style = StrokeStyle::new().with_cap(LineCap::Butt).with_join(LineJoin::Miter);
-    let p = progress.clamp(0.0, 1.0);
-    if p <= 0.0 {
-        return Shape::new().view_box(WORDMARK_VIEW_W, WORDMARK_VIEW_H);
-    }
-    if p >= 1.0 {
-        let mut shape = Shape::with_capacity(15).view_box(WORDMARK_VIEW_W, WORDMARK_VIEW_H);
-        for path in paths {
-            shape = shape.stroke_path_styled(path, 1.0, &style, color);
-        }
-        return shape;
-    }
-    let mut combined = Shape::with_capacity(15).view_box(WORDMARK_VIEW_W, WORDMARK_VIEW_H);
-    for path in paths {
-        let letter = Shape::new().stroke_path_styled(path, 1.0, &style, color).drawn(p);
-        combined.ops.extend(letter.ops);
-    }
-    combined
 }
 
 /// Renders the full-window first-launch splash overlay while `Hydrating`, `FinishingDraw`, or
@@ -631,17 +574,16 @@ pub(super) fn view(s: &App, p: &Pal, cx: &Cx<App>, safe: [f32; 4], reduced_motio
     let top_pad = c.top();
     let (main, [mark_x, mark_y, mark_w, mark_h]) = wordmark_rect(s, cx, safe);
 
-    let stroke = p.icon_faint.alpha(p.icon_faint.a * 0.5);
     let mark = (mark_w > 0.0 && mark_h > 0.0).then(|| {
         // Match `main-content`'s `.paint_contained(main)` so fractional-DPI pixel snapping aligns
-        // the splash outline with `draft.rs` / `egg::view::wordmark` to 0 px.
+        // the splash lettering with `draft.rs` / `egg::view::wordmark` to 0 px.
         el().key("first-launch-splash-stage")
             .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
             .dir(Direction::Ltr)
             .unmirrored()
             .paint_contained(main)
             .child(
-                canvas(wordmark_shape(stroke, progress))
+                opencode_ui::vulcan::reveal(mark_w / WORDMARK_VIEW_W, p, progress)
                     .key("first-launch-splash-mark")
                     .absolute(mark_x, mark_y)
                     .size(mark_w, mark_h)

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 40" width="720" height="120">
+  <title>Vulcan</title>
+  <style>
+    @media (prefers-color-scheme: light) {
+      path:first-child { fill: #222226 }
+      path:last-child { fill: #696972 }
+    }
+  </style>
+  <g transform="translate(0)"><path fill="#e6e6e9" fill-rule="evenodd" d="M1 5H12L18 18L13 29Z M14 35L28 5H39L25 35Z M15 5H24L19.5 14Z"/><path fill="#92929c" d="M1 5H12L18 18L13 29Z M15 5H24L19.5 14Z"/></g>
+  <g transform="translate(40)"><path fill="#e6e6e9" fill-rule="evenodd" d="M3 5H13V26H27V5H37V28L30 35H10L3 28Z"/><path fill="#92929c" d="M3 28L13 26H27L30 35H10Z"/></g>
+  <g transform="translate(80)"><path fill="#e6e6e9" fill-rule="evenodd" d="M4 5H14V26H37L33 35H4Z"/><path fill="#92929c" d="M4 35L14 26H37L33 35Z"/></g>
+  <g transform="translate(120)"><path fill="#e6e6e9" fill-rule="evenodd" d="M10 5H37L33 14H13V26H37L33 35H10L3 28V12Z"/><path fill="#92929c" d="M3 28L13 26H37L33 35H10Z"/></g>
+  <g transform="translate(160)"><path fill="#e6e6e9" fill-rule="evenodd" d="M3 35V12L10 5H37V35H27V26H13V35Z M13 13V19H27V13Z"/><path fill="#92929c" d="M3 35L13 26V35Z M27 26L37 35H27Z"/></g>
+  <g transform="translate(200)"><path fill="#e6e6e9" fill-rule="evenodd" d="M3 35V5H13L27 21V5H37V35H27L13 19V35Z"/><path fill="#92929c" d="M3 5L13 19V35H3Z M27 5H37V35L27 21Z"/></g>
+</svg>

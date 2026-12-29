@@ -76,7 +76,8 @@ fn track(p: &Pal, percent: f32) -> El {
 
 pub(super) fn view(s: &App, p: &Pal, id: Option<&str>) -> El {
     let now = s.now_second_ms();
-    let compact = s.narrow();
+    // Split panes can leave a phone-sized composer in a wide desktop window.
+    let compact = s.narrow() || rune::memo::layout_with("token-strip", |r| r[2] < 580.0).unwrap_or(true);
     let (cpu, ram) = SAMPLE.with(|slot| slot.borrow_mut().read(now));
     let usage = id.and_then(|id| {
         let info = s.session_untracked(id)?;
@@ -85,7 +86,8 @@ pub(super) fn view(s: &App, p: &Pal, id: Option<&str>) -> El {
     let mut strip = row()
         .key("token-strip")
         .w_full()
-        .h(28.0)
+        .min_h(28.0)
+        .flex_wrap()
         .center()
         .gap(if compact { 6.0 } else { 14.0 })
         .role("button")

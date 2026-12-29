@@ -449,13 +449,25 @@ fn native_header(s: &App, p: &Pal, lights_end: f32, header_slots: Vec<El>) -> El
     rune::region_with("sidebar-header", inputs, || build_row(None))
 }
 
-fn actions(p: &Pal, home: bool, automations_open: bool, search_label: &'static str) -> Vec<El> {
-    let new = action_row(p, "new", &ic::EDIT, t!("command.session.new"), crate::keymap::Bind::TabNew.keycaps(), false)
-        .matched(super::titlebar::NAV_NEW).matched_crop().motion(GLIDE)
+/// Shared by both sidebar sorts and Home's fallback when no navigation bar is visible.
+/// Keep the same command, shortcut and recently-closed menu in each layout.
+pub(crate) fn new_conversation(p: &Pal, key: &'static str) -> El {
+    let title = t!("command.session.new");
+    row().key(key).role("button").label_static(title).help(title)
+        .help_keys(crate::keymap::Bind::TabNew.keycaps())
+        .h(34.0).w_full().px(10.0).gap(9.0).center_y().radius(9.0)
+        .fill(p.layer2).box_shadow(Pal::ring_in(p.border))
+        .hover(p.hover).press(p.pressed).focus_inset(p)
         .preserve_focus_on_press(true)
         .on_press(|s: &mut App, tx: &mut Tx| s.new_session(tx))
-        .on_secondary_press(|s: &mut App, press, tx| crate::recently_closed::open(s, press, tx));
-    let home = action_row(p, "home", &pinned_area::SESSIONS_STACK, t!("home.title"), crate::keymap::Bind::Home.keycaps(), home)
+        .on_secondary_press(|s: &mut App, press, tx| crate::recently_closed::open(s, press, tx))
+        .child(icon(&ic::PLUS, 16.0).color(p.text))
+        .child(section_head::fade(text(title).font(UI_MED).color(p.text), UI_MED))
+}
+
+fn actions(p: &Pal, home: bool, automations_open: bool, search_label: &'static str) -> Vec<El> {
+    let new = new_conversation(p, "new").matched(super::titlebar::NAV_NEW).matched_crop().motion(GLIDE);
+    let home = action_row(p, "home", &opencode_ui::vulcan::MARK, t!("home.title"), crate::keymap::Bind::Home.keycaps(), home)
         .matched(super::titlebar::NAV_HOME).matched_crop().motion(GLIDE)
         .on_press(|s: &mut App, tx: &mut Tx| {
             s.toggle_home(tx);

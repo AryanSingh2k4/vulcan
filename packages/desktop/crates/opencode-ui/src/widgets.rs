@@ -186,7 +186,7 @@ pub enum DialogKind { Form, List }
 
 pub fn dialog_card(p: &Pal, kind: DialogKind) -> El {
     let fill = match kind { DialogKind::Form => p.layer1, DialogKind::List => p.bg_base };
-    col().role("dialog").radius(12.0).fill(fill).elevate(p.overlay)
+    col().role("dialog").radius(16.0).fill(fill).elevate(p.overlay)
         .motion(rune::Spring::NONE)
 }
 
@@ -197,13 +197,13 @@ pub fn danger_surface(p: &Pal, button: El) -> El {
 }
 
 /// Desktop's composer submit (`editor.tsx:1483-1497`): `icon-button-v2` in the `submit`
-/// variant at `size-7 rounded-md`, as `submit.css` paints it. `bg-icon-button-contrast` under
+/// variant at `size-7 rounded-full`, as `submit.css` paints it. `bg-icon-button-contrast` under
 /// the top-lit `--submit-highlight` (white at 20%, 60% on dark's light fill), ringed and
 /// lifted by `--v2-elevation-button-contrast` (`theme.css:358-361,507-510`); hover and press
 /// lay `--submit-hover` and `overlay-contrast-pressed` over it. Without anything to send it
 /// is disabled: the same button at 40% (`submit.css:74-80`), with no hover.
 pub fn submit_button(p: &Pal, live: bool) -> El {
-    submit_surface(el().key("submit").role("button").size(28.0, 28.0).radius(6.0).center(), p, live)
+    submit_surface(el().key("submit").role("button").size(28.0, 28.0).radius(14.0).center(), p, live)
 }
 
 /// Foreground ink for [`submit_button`] / [`submit_surface`] against `surface`: blends to 40%

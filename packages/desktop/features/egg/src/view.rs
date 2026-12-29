@@ -36,11 +36,7 @@ fn wordmark_parts(s: &dyn EggHost, p: &Pal, width: f32, top: Option<f32>, dark: 
     let at = [(stage.x - bx) as f32, (stage.y - by) as f32];
     // The egg's parts come and go at once: their motion is the egg's own.
     let mut boxed = el().key("wordmark-box").w(bw as f32).h(bh as f32).instant_changes();
-    let (stem, weak) = letter_colors(p);
-    let (stem, weak) = (stem.alpha(stem.a * 0.16), weak.alpha(weak.a * 0.16));
-    // The interactive animation needs its original block geometry while active.
-    let still = if live.is_some() { logo_at(k, stem, weak) } else { opencode_ui::vulcan::wordmark(k, p) };
-    let still = still.key("wordmark").absolute(at[0], at[1]);
+    let still = opencode_ui::vulcan::wordmark(k, p).key("wordmark").absolute(at[0], at[1]);
     // While the egg draws the letters (or the board stands in for them), the page's own hide at
     // once, in the frame the egg's show: never both, never a fade between.
     boxed = boxed.child(match live {
@@ -132,28 +128,6 @@ pub fn wordmark<H: EggHost + 'static>(s: &H, p: &Pal, width: f32, top: Option<f3
         );
     }
     wordmark_row(boxed, lifted)
-}
-
-/// The logo's blocks at `k` points a unit (234 x 42 units): letters in `stem`, the counters'
-/// lower halves in `weak`.
-pub fn logo_at(k: f32, stem: rune::Color, weak: rune::Color) -> El {
-    // x, y, w, h in the logo's 234x42 units; `true` for a counter's lower half.
-    const RECTS: [(f32, f32, f32, f32, bool); 40] = [
-        (0., 6., 24., 6., false), (0., 12., 6., 24., false), (18., 12., 6., 24., false), (6., 30., 12., 6., false), (6., 18., 12., 12., true),
-        (30., 6., 24., 6., false), (30., 12., 6., 30., false), (48., 12., 6., 24., false), (36., 30., 12., 6., false), (36., 18., 12., 12., true),
-        (60., 6., 24., 6., false), (60., 12., 6., 24., false), (78., 12., 6., 12., false), (66., 18., 12., 6., false), (66., 30., 18., 6., false), (66., 24., 18., 6., true),
-        (90., 6., 18., 6., false), (90., 12., 6., 24., false), (108., 12., 6., 24., false), (96., 18., 12., 18., true),
-        (120., 6., 24., 6., false), (120., 12., 6., 18., false), (120., 30., 24., 6., false), (126., 18., 18., 12., true),
-        (150., 6., 24., 6., false), (150., 12., 6., 24., false), (168., 12., 6., 24., false), (156., 30., 12., 6., false), (156., 18., 12., 12., true),
-        (180., 6., 18., 6., false), (198., 0., 6., 36., false), (180., 12., 6., 24., false), (186., 30., 12., 6., false), (186., 18., 12., 12., true),
-        (210., 6., 24., 6., false), (210., 12., 6., 24., false), (228., 12., 6., 12., false), (216., 18., 12., 6., false), (216., 30., 18., 6., false), (216., 24., 18., 6., true),
-    ];
-    // A picture, as Desktop's SVG and canvas are: right to left doesn't mirror it.
-    let mut logo = el().size(78.0 * 3.0 * k, 14.0 * 3.0 * k).dir(rune::Direction::Ltr);
-    for (x, y, w, h, counter) in RECTS {
-        logo = logo.child(el().absolute(x * k, y * k).size(w * k, h * k).fill(if counter { weak } else { stem }));
-    }
-    logo
 }
 
 /// The panel's geometry from arithmetic on its size, as the draft page lays it out: what the egg

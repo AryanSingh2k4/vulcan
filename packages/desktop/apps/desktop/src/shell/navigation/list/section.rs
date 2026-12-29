@@ -140,7 +140,12 @@ pub(super) fn render_section_header(s: &App, p: &Pal, sec: &Section, options: bo
         let tray = matches!(heading, SectionHeading::Running);
         let leading = match heading {
             SectionHeading::Project { project_id: Some(_), name, .. } => {
-                Some(section_head::project_badge_slot(crate::icons::badge(s, p, proj, name)))
+                let glyph = match proj {
+                    Some(pr) if pr.icon.source(&pr.id).is_some() || !pr.icon.color.is_empty() =>
+                        crate::icons::badge(s, p, proj, name),
+                    _ => icon(&ic::FOLDER, 16.0).color(p.icon_muted),
+                };
+                Some(section_head::project_badge_slot(glyph))
             }
             SectionHeading::Project { project_id: None, .. } if projectless => {
                 Some(section_head::project_badge_slot(icon(&ic::FOLDER, 16.0).color(p.icon_muted)))

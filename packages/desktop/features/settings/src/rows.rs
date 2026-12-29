@@ -40,7 +40,7 @@ pub fn settings_card<'a, K: AsRef<str>, D: AsRef<str>>(p: &Pal, key: &str, items
 pub fn list(p: &Pal, key: &str, rows: Vec<El>) -> El {
     let n = rows.len();
     rows.into_iter().enumerate().fold(
-        col().key(key).w_full().px(20.0).radius(8.0).fill(p.layer1).box_shadow(Pal::ring_in(p.border_muted)),
+        col().key(key).w_full().px(18.0).radius(14.0).fill(p.layer1).box_shadow(Pal::ring_in(p.border_muted)),
         |l, (i, r)| l.child(r).children((i + 1 < n).then(|| rule(0.5, p.border))),
     )
 }
@@ -109,9 +109,9 @@ fn setting_row(p: &Pal, key: &str, title: &str, about: Option<El>, control: El, 
     let copy = col().grow(1.0).shrink().min_w(0.0).gap(4.0).child(heading).children(about.map(|a| a.key("about")));
     if ROWS_WRAP.get() {
         let control = row().key("control").w_full().justify_end().child(control);
-        return with_prefixed_key("setting-", key, |k| col().key(k)).w_full().gap(16.0).py(20.0).child(copy.w_full()).child(control);
+        return with_prefixed_key("setting-", key, |k| col().key(k)).w_full().gap(16.0).py(16.0).child(copy.w_full()).child(control);
     }
-    let r = with_prefixed_key("setting-", key, |k| row().key(k)).w_full().gap(16.0).py(20.0);
+    let r = with_prefixed_key("setting-", key, |k| row().key(k)).w_full().gap(16.0).py(16.0);
     // `data-align="start"` is `align-items: flex-start` (`settings.css:819`): the control keeps
     // its own height beside a taller description rather than stretching to it.
     let r = if centred { r.center_y() } else { r.items_start() };

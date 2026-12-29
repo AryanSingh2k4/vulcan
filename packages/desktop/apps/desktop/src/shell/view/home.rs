@@ -86,18 +86,20 @@ impl Tier {
     }
 }
 
-/// Whether the project picker sits in the search field, not in a column or a bar of its own
-/// (`route.tsx` `scoped`): a window between `md` and `lg`. For code outside the page's own
-/// build, from the window's width as last laid out.
-pub(super) fn scoped() -> bool {
-    rune::memo::layout_with("zoom", |r| r[2]).is_some_and(|w| Tier::of(w) == Tier::Medium)
+// A docked sidebar already lists projects. Use the existing compact picker for Home filters.
+fn scoped_tier(s: &App, tier: Tier) -> bool {
+    tier == Tier::Medium || (tier == Tier::Wide && s.sidebar_shown_w() > 0.0)
+}
+
+pub(super) fn scoped(s: &App) -> bool {
+    rune::memo::layout_with("zoom", |r| r[2]).is_some_and(|w| scoped_tier(s, Tier::of(w)))
 }
 
 /// A pick from the picker in the search field (`route.tsx` `onPick`): the search closes, as a
 /// pick from the projects column does by pressing outside it. An inline search filters the list
 /// in place, so its query carries over to the new project.
 pub(super) fn picked(s: &mut App, tx: &mut Tx) {
-    if scoped() && !s.settings.home_search() && !s.search.text.is_empty() {
+    if scoped(s) && !s.settings.home_search() && !s.search.text.is_empty() {
         s.clear_home_search(false, tx);
     }
 }
@@ -140,6 +142,7 @@ pub(super) fn shared_stamp(s: &App, p: &Pal) -> u64 {
     (
         super::shell_region_stamp(p),
         crate::speech::listening(s),
+        (s.narrow(), s.shows_sidebar(), *s.sidebar_open, s.peek_state().shown(), s.settings.new_navigation.recent_list()),
         (crate::start_location::no_project(s), s.settings.start_in, crate::start_location::server_directory(s)),
         (super::project_servers_stamp(), crate::projects::home::store_version(), s.session_search.version()),
         crate::plugin_host::ui::slots::slot_surfaces_version(s, opencode_plugin_spec::SlotName::HomeMain),
@@ -193,7 +196,7 @@ pub(crate) fn home(s: &App, p: &Pal, [panel_w, panel_h]: [f32; 2], window: [f32;
     // `px-3 lg:px-6`.
     let pad = if tier == Tier::Wide { 24.0 } else { 12.0 };
     // `scoped`: between md and lg the picker moves into the search field.
-    let scope = tier == Tier::Medium;
+    let scope = scoped_tier(s, tier);
     let grid_max = if scope { SCOPED_MAX } else { GRID_MAX };
     let grid_w = panel.min(grid_max) - 2.0 * pad;
     let column_w = if tier == Tier::Wide && !scope { (grid_w - PROJECTS_W - GRID_GAP).min(SESSIONS_MAX) } else { grid_w };
@@ -252,9 +255,9 @@ pub(crate) fn home(s: &App, p: &Pal, [panel_w, panel_h]: [f32; 2], window: [f32;
     }
     // The scroller takes what the dropdown and the foot leave; the provider tip floats over its foot (#64885).
     page = page.child(col().key("home-body").w_full().grow(1.0).shrink().min_h(0.0).child(scroller).children(tip::tip(s, p)));
-    if tier == Tier::Medium {
+    if scope {
         // `hidden shrink-0 px-3 py-2 md:block lg:hidden`: a row, Settings and Help at its ends.
-        page = page.child(projects::utility(p, false).key("home-utility-foot").px(12.0).py(8.0));
+        page = page.child(projects::utility(p, false, s.sidebar_shown_w() > 0.0 && s.settings.new_navigation.recent_list()).key("home-utility-foot").px(12.0).py(8.0));
     }
     page
 }
@@ -280,16 +283,10 @@ fn sessions_column(s: &App, p: &Pal, selected: Option<&model::Project>, tier: Ti
     // `sticky top-0 bg-base pb-1 pt-6 md:pb-3 md:pt-12`.
     let mut header = col().key("home-sessions-header").w_full().pt(tier.pick(24.0, 48.0)).pb(tier.pick(4.0, 12.0)).fill(p.bg_base).sticky_top(0.0);
     let home_main = crate::plugin_host::home_main_slots(s, p);
-    let show_new_btn = !groups.is_empty() && can_create;
+    // Creation has a single owner. Top tabs and both docked sidebar modes supply their
+    // own action. Only a narrow or collapsed layout needs an inline fallback.
+    let inline_new = can_create && (s.narrow() || (s.shows_sidebar() && !*s.sidebar_open && !s.peek_state().shown()));
     header = header.child(search::field(s, p, selected, width, window_h, tier == Tier::Narrow, scoped));
-    if show_new_btn && home_main.is_empty() {
-        // `absolute right-0 top-[108px] z-20`: on the first group's line, staying while the list
-        // scrolls, under the search's results (`z-30`), and after the search in Tab order, as in
-        // Desktop's DOM. `right-0` is physical, so it stays on the right right to left as well.
-        // Pinned to the line's end, which mirrors: Desktop's `right-0` stays physical in a right-to-left
-        // interface and lands on the first group's name; this sits at the left, clear of it.
-        header = header.child(new_session_button(p).pin(None, Some(tier.header_top()), Some(0.0), None).paint_order(-1));
-    }
 
     // The groups' `pt-1 md:pt-3 pb-16`; the empty state sits straight in the list.
     let count = groups.len();
@@ -384,7 +381,7 @@ fn sessions_column(s: &App, p: &Pal, selected: Option<&model::Project>, tier: Ti
     } else if count == 0 && !waiting {
         // A scoped history read shouldn't unmount New session or flash a blank column
         // between two empty projects. Don't claim a populated server has no results yet.
-        list = list.child(empty(p, can_create, project_loading && !s.sessions.is_empty()));
+        list = list.child(empty(p, project_loading && !s.sessions.is_empty()));
     }
     // The focused server's list phase (`load-machine.ts`): placeholder rows while it connects, a
     // notice while it can't be reached, signs us out or is too old, or its list failed.
@@ -417,52 +414,25 @@ fn sessions_column(s: &App, p: &Pal, selected: Option<&model::Project>, tier: Ti
     };
     // `HomeSessionsView`'s `<section>` reveals the page's thumb (`thumbHoverTarget`). Only the
     // wide grid caps it (`lg:grid-cols-[280px_minmax(0,720px)]`); below that it takes the grid.
-    // When `home.main` slots are present, anchor `new_session_button` to the top of the session
-    // list instead of hanging it off the sticky search header over the plugin slot content.
-    let list = if show_new_btn && !home_main.is_empty() {
-        col().key("home-list-wrap").w_full().child(list).child(new_session_button(p).pin(None, Some(tier.pick(4.0, 12.0)), Some(0.0), None))
-    } else {
-        list
-    };
     let column = col().key("home-column").grow(1.0).shrink().min_w(0.0);
-    let column = if tier == Tier::Wide { column.max_w(SESSIONS_MAX) } else { column };
+    let column = if tier == Tier::Wide && !scoped { column.max_w(SESSIONS_MAX) } else { column };
     column
+        .children((window_h > 540.0).then(|| {
+            row().w_full().justify_center().pt(32.0)
+                .child(opencode_ui::vulcan::wordmark((width / 234.0).clamp(0.5, 1.15), p))
+        }))
         .child(header)
+        .children(inline_new.then(|| super::sidebar::new_conversation(p, "new-session")))
         .children((!home_main.is_empty()).then(|| col().key("plugin-home-main").w_full().pb(12.0).gap(8.0).children(home_main)))
         .child(list)
         .scroll_bar_hover("home")
 }
 
-fn new_session_row(p: &Pal, key: &'static str, px: f32, icon_color: Color, label_color: Color, label_font: TextStyle) -> El {
-    row().key(key).role("button").label_static(t!("command.session.new")).h(28.0).px(px).gap(6.0).center_y().radius(6.0)
-        .hover(p.hover).press(p.pressed).preserve_focus_on_press(true).on_press(|s: &mut App, tx: &mut Tx| s.new_session(tx))
-        .child(icon(&ic::EDIT, 16.0).color(icon_color))
-        .child(text(t!("command.session.new")).font(label_font).color(label_color))
-}
-
-/// The ghost-muted New session button (`h-7 px-2 [font-weight:530]`, the `edit` icon).
-fn new_session_button(p: &Pal) -> El {
-    // A `button-v2`: figures at one width (`button.css:21`).
-    new_session_row(p, "new-session", 8.0, p.icon_muted, p.muted, UI_MED.features("\"tnum\""))
-}
-
-/// `HomeSessionsEmpty`: centred 52 below the list's top, 16 apart: the title, the line under it
-/// and, when a session can start, a neutral New session button. Official's `home-sessions-list`
-/// carries `-mr-3` while `HomeSessionsEmpty` uses `px-6` without the non-empty list's `pr-3`,
-/// shifting its centre +6 pt (`pl(36.0).pr(24.0)`).
-fn empty(p: &Pal, can_create: bool, loading: bool) -> El {
+fn empty(p: &Pal, loading: bool) -> El {
     let caption = |el: El| if loading { el.opacity(0.0).a11y_hidden() } else { el };
-    let mut e = col().key("home-empty").w_full().pl(36.0).pr(24.0).pt(52.0).gap(16.0).items_center()
+    col().key("home-empty").w_full().pl(36.0).pr(24.0).pt(52.0).gap(16.0).items_center()
         .child(caption(text(t!("home.sessions.empty")).font(UI_MED).color(p.text)))
-        .child(caption(text(t!("home.sessions.empty.description")).font(UI.lh(20.0)).color(p.muted).mb(4.0)));
-    if can_create {
-        e = e.child(
-            new_session_row(p, "home-empty-new", 11.0, p.text, p.text, UI_MED.lh(20.0))
-                .fill(p.q.neutral)
-                .elevate(opencode_ui::toast::neutral_lift(p)),
-        );
-    }
-    e
+        .child(caption(text(t!("home.sessions.empty.description")).font(UI.lh(20.0)).color(p.muted).mb(4.0)))
 }
 
 /// `HomeSessionsUnavailable`: centred 52 below the list's top, 16 apart: the title (13 at 530),

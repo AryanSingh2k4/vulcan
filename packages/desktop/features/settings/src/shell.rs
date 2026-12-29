@@ -504,12 +504,12 @@ fn nav_item<H: SettingsHost + 'static>(s: &H, p: &Pal, page: &Page, frame: &Fram
         // `tabs-v2-trigger`'s gap is 8 (opencode#65998; measured next to official).
         .gap(8.0)
         .center_y()
-        .radius(6.0)
+        .radius(9.0)
         .focus_inset(p)
-        .fill(if on { p.layer3 } else { Color::TRANSPARENT })
+        .fill(if on { p.layer2 } else { Color::TRANSPARENT })
         // Under the pointer a row that isn't the open page takes `bg-layer-01` and the base ink,
         // over 120 ms (`transition: background-color, color 120ms ease-in-out`).
-        .hover(if on { p.layer3 } else { p.layer1 })
+        .hover(if on { p.layer2 } else { p.layer1 })
         .hover_group()
         .hover_motion(NAV_FADE, NAV_FADE)
         .on_press(move |s: &mut H, tx: &mut Tx| press_nav_item(s, &to, tx))
@@ -540,7 +540,7 @@ fn back_button<H: SettingsHost + 'static>(p: &Pal, project: bool) -> El {
         .px(6.0)
         .gap(8.0)
         .center_y()
-        .radius(6.0)
+        .radius(9.0)
         .self_start()
         .focus_default(p)
         .hover_group_focus()
@@ -584,7 +584,7 @@ fn narrow_bar<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, inset: f32,
         .px(11.0)
         .gap(6.0)
         .center_y()
-        .radius(6.0)
+        .radius(9.0)
         .fill(p.bg_base)
         .box_shadow(Pal::ring_out(p.ring))
         .focus_default(p)

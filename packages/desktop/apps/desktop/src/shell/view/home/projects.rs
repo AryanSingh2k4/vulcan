@@ -68,12 +68,12 @@ pub(super) fn column(s: &App, p: &Pal, selected: Option<&model::Project>, wide: 
     let c = col().key("home-projects").w(PROJECTS_W).gap(16.0).child(header).child(rows);
     let c = if page_h > 56.0 { c.h(page_h - 56.0).self_start() } else { c };
     // `HomeUtilityNav` `mb-8 mt-4`, after the panel's `gap-4`.
-    c.mt(56.0).pt(52.0).sticky_top(56.0).child(utility(p, true).mt(16.0).mb(32.0))
+    c.mt(56.0).pt(52.0).sticky_top(56.0).child(utility(p, true, false).mt(16.0).mb(32.0))
 }
 
 /// `HomeUtilityNav`: Automations, Settings and Help. Under the projects (`lg:flex-col lg:pr-3`, full-width
 /// rows `gap-1`), or along Home's foot, one at each end.
-pub(super) fn utility(p: &Pal, stacked: bool) -> El {
+pub(super) fn utility(p: &Pal, stacked: bool, sidebar_actions: bool) -> El {
     let automations = nav_row(p, "home-automations", &crate::automations::CLOCK, t!("automations.title"))
         .on_press(|s: &mut App, tx: &mut Tx| crate::automations::open(s, tx));
     let settings = nav_row(p, "home-settings", &ic::SETTINGS_GEAR, t!("sidebar.settings")).on_press(|s: &mut App, tx: &mut Tx| {
@@ -84,6 +84,9 @@ pub(super) fn utility(p: &Pal, stacked: bool) -> El {
     let help = nav_row(p, "home-help", &ic::HELP, t!("sidebar.help")).on_press(|_: &mut App, tx: &mut Tx| {
         crate::open_in::open_external(tx, "https://opencode.ai/desktop-feedback");
     });
+    if sidebar_actions {
+        return row().w_full().child(spacer()).child(help);
+    }
     if stacked {
         return col()
             .key("home-utility")
@@ -477,7 +480,7 @@ pub(crate) fn home_projects_popover(s: &App, p: &Pal) -> Option<[El; 2]> {
         return None;
     }
     let selected_dir = s.home_selected().map(|p| opencode_servers::home::same_directory_key(&p.directory));
-    let scope = super::scoped();
+    let scope = super::scoped(s);
     let width = if scope { 280.0 } else { s.project_state.trigger_w.max(160.0) };
     let server = crate::servers::runtime::active(s);
     let failed = s.kernel.slots.get(&crate::projects::HOME_STATE).servers.iter().any(|v| v.key == *server && v.failed());

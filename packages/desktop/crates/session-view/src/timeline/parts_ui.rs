@@ -27,13 +27,14 @@ pub(super) fn user_bubble_shell(
         if above { 4.0 } else { 16.0 },
         if below { 4.0 } else { 16.0 },
     );
-    let fill = if pending { p.layer1 } else { p.layer2 };
+    let fill = if pending { p.layer2 } else { p.layer1 };
     let mut bubble = col()
         .key("bubble")
         .px(12.0)
         .pt(8.0)
         .corners([16.0, top, end, 16.0])
         .fill(fill)
+        .box_shadow(Pal::ring_in(p.border_muted))
         .hover_group_focus();
         // The bubble stays in the timeline's direction, so its tightened corners always face the
         // timeline's outer wall; its lines read their own way inside it (`dir_by_paragraph`).

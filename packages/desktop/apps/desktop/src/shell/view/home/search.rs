@@ -32,8 +32,9 @@ pub(super) fn field(s: &App, p: &Pal, selected: Option<&model::Project>, width: 
         .pr(8.0)
         .gap(8.0)
         .center_y()
-        .radius(6.0)
-        .fill(if s.search.focused { p.layer2 } else { p.search_bg })
+        .radius(12.0)
+        .fill(if s.search.focused { p.layer2 } else { p.layer1 })
+        .box_shadow(Pal::ring_in(if s.search.focused { p.icon_muted } else { p.border_muted }))
         .hover(p.layer2)
         .child(icon(&ic::MAGNIFYING_GLASS, 16.0).color(p.icon_muted))
         .child(
