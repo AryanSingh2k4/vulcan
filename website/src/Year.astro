@@ -1,0 +1,128 @@
+---
+const start = Date.UTC(2026, 0, 1)
+const days = Array.from({ length: 365 }, (_, i) => {
+  const date = new Date(start + i * 86400000)
+  const weekend = [0, 6].includes(date.getUTCDay())
+  const level = Math.floor((1 + Math.sin(i * 0.125) * 0.36) * ((i * 629 + 43) % 97) * (weekend ? 0.24 : 1))
+  const total = level < 11 ? 0 : level * 534
+  return {
+    date: date.toISOString().slice(0, 10),
+    total,
+    week: Math.floor((i + 3) / 7) + 1,
+    weekday: ((i + 3) % 7) + 1,
+  }
+})
+const peak = days.reduce((a, b) => (b.total > a.total ? b : a))
+---
+
+<div class="year-view" hidden>
+  <div class="year-top">
+    <h3>2026</h3>
+    <output aria-live="polite">
+      {peak.date} · {peak.total.toLocaleString("en-US")} tokens
+    </output>
+  </div>
+  <div class="pan-year">
+    <div class="calendar" role="group" aria-label="Example daily usage in 2026">
+      {days
+        .filter((d) => d.date.endsWith("-01"))
+        .map((d) => (
+          <span style={{ gridColumn: d.week, gridRow: 1 }}>
+            {new Date(d.date).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })}
+          </span>
+        ))}
+      {days.map((d) => (
+        <button
+          aria-label={d.date + " · " + d.total.toLocaleString("en-US") + " tokens"}
+          aria-pressed={peak === d}
+          tabindex={peak === d ? 0 : -1}
+          style={{
+            gridColumn: d.week,
+            gridRow: d.weekday + 1,
+            "--tone": 8 + (92 * d.total) / peak.total + "%",
+            "--delay": d.week * 8 + "ms",
+          }}
+        ></button>
+      ))}
+    </div>
+  </div>
+  <p>
+    Sample year · Select a tile or use the arrow keys. Each column is one week, starting on Monday. Brighter
+    tiles in dark mode indicate more tokens.
+  </p>
+</div>
+<script>
+  const cells = [...document.querySelectorAll<HTMLButtonElement>(".calendar button")]
+  const output = document.querySelector<HTMLOutputElement>(".year-top output")!
+  let selected = cells.find((c) => c.tabIndex === 0)!
+  cells.forEach((cell, i) => {
+    function choose() {
+      if (selected === cell) return
+      selected.tabIndex = -1
+      selected.setAttribute("aria-pressed", "false")
+      selected = cell
+      selected.tabIndex = 0
+      selected.setAttribute("aria-pressed", "true")
+      output.value = cell.getAttribute("aria-label")!
+    }
+    cell.onfocus = cell.onclick = cell.onmouseenter = choose
+    cell.onkeydown = (e) => {
+      const jump: Record<string, number> = {
+        ArrowLeft: -7,
+        ArrowRight: 7,
+        ArrowUp: -1,
+        ArrowDown: 1,
+        Home: -i,
+        End: cells.length - i - 1,
+      }
+      if (!Object.hasOwn(jump, e.key)) return
+      e.preventDefault()
+      cells[i + jump[e.key]]?.focus()
+    }
+  })
+</script>
+<style>
+  .year-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .pan-year {
+    overflow-x: auto;
+    padding: 16px 2px;
+    margin: 12px 0;
+  }
+  .calendar {
+    display: grid;
+    grid-template-columns: repeat(53, minmax(10px, 1fr));
+    gap: 4px;
+    min-width: 750px;
+    font: 12px var(--mono);
+    color: var(--muted);
+  }
+  .calendar span {
+    padding-bottom: 6px;
+  }
+  .calendar button {
+    aspect-ratio: 1;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--paper) var(--tone), transparent);
+    animation: tile 0.4s var(--delay) backwards;
+  }
+  .calendar button[aria-pressed="true"] {
+    outline: 1px solid var(--paper);
+    outline-offset: 1px;
+    transform: scale(1.1);
+  }
+  .year-view p {
+    font-size: 14px;
+  }
+  @keyframes tile {
+    from {
+      opacity: 0;
+      transform: translateY(5px) scale(0.55);
+    }
+  }
+</style>

@@ -1,295 +1,352 @@
 ---
-import "../home.css"
-import art from "../wordmark.svg?raw"
-import Panel from "@lucide/astro/icons/panel-left"
-import Back from "@lucide/astro/icons/arrow-left"
-import Forward from "@lucide/astro/icons/arrow-right"
-import Search from "@lucide/astro/icons/search"
-import Home from "@lucide/astro/icons/house"
-import Plus from "@lucide/astro/icons/plus"
-import Clock from "@lucide/astro/icons/clock"
-import Plugins from "@lucide/astro/icons/panels-top-left"
-import Commands from "@lucide/astro/icons/terminal"
-import Settings from "@lucide/astro/icons/settings"
-import Sort from "@lucide/astro/icons/sliders-horizontal"
-import Down from "@lucide/astro/icons/chevron-down"
-import Sun from "@lucide/astro/icons/sun"
-import Moon from "@lucide/astro/icons/moon"
-import Download from "@lucide/astro/icons/download"
-import Close from "@lucide/astro/icons/x"
+import Layout from "../Layout.astro"
+import Download from "../Download.astro"
+import Usage from "../Usage.astro"
 import { latest } from "../latest"
+import Arrow from "@lucide/astro/icons/arrow-down"
+import Expand from "@lucide/astro/icons/maximize-2"
 import { repo } from "../releases"
-const sessions = [
+import "../product.css"
+const steps = [
   [
-    "Today",
-    "Review the Windows release",
-    "Vulcan",
-    "What changed in the stable build?",
-    "The desktop now runs on the stable Rune channel. The installer, tray and notifications use Vulcan’s own artwork.",
+    "Plan",
+    "Find the cause",
+    "Trace the timeout from the client to the server. Which value expires first?",
+    "The client stops after 30 seconds. The server sends its first heartbeat at 45 seconds. Check the timeout in session.ts before changing the retry logic.",
   ],
   [
-    "Today",
-    "Fix the sidebar when collapsed",
-    "Desktop",
-    "Can you remove the extra icons when the sidebar closes?",
-    "The shortcut rail is gone. The title bar keeps the sidebar toggle, search and Home controls.",
+    "Build",
+    "Change one value",
+    "Raise the timeout to 60 seconds. Keep retries unchanged.",
+    "session.ts\n\n−  export const timeout = 30_000\n+  export const timeout = 60_000",
   ],
   [
-    "Today",
-    "Check token totals against the context window",
-    "Vulcan",
-    "Why do these two counts differ?",
-    "The header shows current context. Token history adds each recorded step, including uncached input, cache reads, cache writes, output and reasoning.",
-  ],
-  [
-    "Yesterday",
-    "Add a keyboard shortcut for dictation",
-    "Desktop",
-    "How do I dictate a prompt?",
-    "Hold Ctrl + Shift + M to speak. Release to review the English transcript before sending it.",
-  ],
-  [
-    "Yesterday",
-    "Document provider setup",
-    "Docs",
-    "Where do I connect a provider?",
-    "Open Settings → Providers, choose a provider and follow its sign-in or API key instructions. Then choose a model in the composer.",
-  ],
-  [
-    "Yesterday",
-    "Move Overview into the draft screen",
-    "Vulcan",
-    "Can I open Overview before my first message?",
-    "Yes. Open the right panel in a draft to reach Commands and Token history.",
-  ],
-  [
-    "Older",
-    "Verify installer checksums",
-    "Docs",
-    "How do I verify my download?",
-    "Download SHA256SUMS from the same release. In PowerShell run Get-FileHash on the installer and compare its SHA-256 value to the matching filename.",
-  ],
-  [
-    "Older",
-    "Compare usage across models",
-    "Vulcan",
-    "Which model used the most tokens?",
-    "Open Token history and choose Models. The donut chart shows each model’s share for the selected date range.",
-  ],
-  [
-    "Older",
-    "Restore the original wordmark",
-    "Desktop",
-    "How does the logo adapt to the theme?",
-    "Each letter has a separate face and edge. Both use the active theme’s text colors.",
+    "Review",
+    "Check the boundary",
+    "What should I verify before merging?",
+    "Test a heartbeat at 45 seconds, a silent connection past 60 seconds and a user cancellation. Open Review to inspect the diff before committing.",
   ],
 ]
-const projects = [...new Set(sessions.map((s) => s[2]))]
+const models = [
+  [
+    "OpenCode catalog",
+    "Start with an available free model",
+    "Open the model picker and look for the Free label. Availability and limits come from the provider. You can start here without setting up a paid provider.",
+  ],
+  [
+    "Provider sign-in",
+    "Use an existing subscription",
+    "In Settings → Providers, choose a provider that offers sign-in. Follow its authorization flow and return to the model picker. Which models you can select depends on the account.",
+  ],
+  [
+    "API key",
+    "Use your own billing account",
+    "Connect the provider in Settings and enter the key there. Keep it out of project files, prompts and version control. Check the provider dashboard for final charges.",
+  ],
+]
+const questions = [
+  [
+    "Will it replace my OpenCode installation?",
+    "Vulcan installs separately with its own Windows profile, launcher and background service. You can open the same project in both apps. Changes to files in that folder are shared.",
+  ],
+  [
+    "What does the preview actually run?",
+    "The preview reproduces the Home controls in your browser. You can filter example sessions, navigate back and forward, and write a draft. It never sends a prompt or reads a local project.",
+  ],
+  [
+    "What’s the difference between usage and context?",
+    "Context measures the current conversation window. Token history adds usage across model steps. After compaction the context can shrink while the total continues to grow.",
+  ],
+  [
+    "Does Vulcan keep the cache warm?",
+    "No. The meter uses provider counters and estimates how long a prefix might remain reusable. It sends no extra requests to extend that lifetime.",
+  ],
+  [
+    "Can I export a project’s usage?",
+    "Open Token history inside a session, select the project filter and choose Export CSV. The file contains daily token totals and recorded costs for the selected range.",
+  ],
+  [
+    "Where do updates come from?",
+    "Vulcan follows stable OpenCode releases. Each published Windows build has a source commit, checksums and release notes. Use the installer for updates on quit or download a fresh portable archive.",
+  ],
+]
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Vulcan · Home</title>
-    <link rel="icon" href="/icon.svg" />
-    <meta
-      name="description"
-      content="Explore Vulcan’s Windows desktop home screen with sample conversations, project filtering and search."
-    />
-    <script is:inline>
-      try {
-        if (localStorage.getItem("vulcan-theme") === "light") document.documentElement.dataset.theme = "light"
-      } catch {}
-    </script>
-  </head>
-  <body>
-    <header>
-      <button data-dialog="menu" aria-label="Vulcan menu">
-        <svg width="26" height="26" viewBox="0 0 512 512" fill="currentColor">
-          <path d="M70 136h103l63 119-51 98z M194 371 325 121h112L286 404h-75z M198 136h73l-36 69z" />
-        </svg>
-      </button>
-      <button id="toggle" aria-controls="sidebar" aria-label="Toggle sidebar">
-        <Panel />
-      </button>
-      <button id="back" aria-label="Back" disabled>
-        <Back />
-      </button>
-      <button id="forward" aria-label="Forward" disabled>
-        <Forward />
-      </button>
-      <button id="find" aria-label="Search sessions">
-        <Search />
-      </button>
-      <button id="home" aria-label="Home">
-        <Home />
-      </button>
-      <nav>
-        <a href="/docs/">Docs</a>
-        <a href="/changelog/">Changelog</a>
-        <button id="theme" aria-label="Switch theme">
-          <Sun />
-          <Moon />
-        </button>
-        <a class="download" href={latest.installer}>
-          <Download />
-          Download<span> for Windows</span>
-        </a>
-      </nav>
-    </header>
-    <div id="shell">
-      <aside id="sidebar">
-        <button data-new class="new">
-          <Plus />
-          New conversation
-        </button>
-        <button data-dialog="automations">
-          <Clock />
-          Automations
-        </button>
-        <button data-dialog="plugins">
-          <Plugins />
-          Plugins
-        </button>
-        <button data-dialog="commands">
-          <Commands />
-          Commands
-        </button>
-        <div class="label">
-          Recent
-          <button id="sort" aria-label="Sort recent conversations">
-            <Sort />
-          </button>
-        </div>
-        <div id="recent">
-          {sessions.slice(0, 6).map((s, i) => (
-            <button data-id={i}>{s[1]}</button>
-          ))}
-        </div>
-        <button data-dialog="settings">
-          <Settings />
-          Settings
-        </button>
-      </aside>
-      <button id="shade" aria-label="Close sidebar"></button>
-      <main id="workspace">
-        <section id="library">
-          <h1 set:html={art.replace(/<style>[\s\S]*?<\/style>/, "")} />
-          <div class="filter">
-            <Search />
-            <input
-              type="search"
-              aria-label="Search sessions"
-              placeholder="Search sessions"
-              autocomplete="off"
-            />
-            <label>
-              <select aria-label="Filter by project">
-                <option value="">All projects</option>
-                {projects.map((p) => (
-                  <option>{p}</option>
-                ))}
-              </select>
-              <Down />
-            </label>
-          </div>
-          <button class="new" data-new>
-            <Plus />
-            New conversation
-          </button>
-          {["Today", "Yesterday", "Older"].map((day) => (
-            <section class="group">
-              <h2>{day}</h2>
-              {sessions.map(
-                ([d, title, project, prompt, answer], i) =>
-                  d === day && (
-                    <button data-id={i} data-project={project} data-prompt={prompt} data-answer={answer}>
-                      <span class="avatar">{project[0]}</span>
-                      <span class="labels">
-                        <b>{title}</b>
-                        <span>{project}</span>
-                      </span>
-                    </button>
-                  ),
-              )}
-            </section>
-          ))}
-          <p id="empty" hidden>
-            No matching sessions
-          </p>
-        </section>
-        <section id="conversation" hidden>
-          <div class="heading">
-            <button id="return">
-              <Back />
-              Home
-            </button>
-            <span id="title"></span>
-          </div>
-          <div id="messages">
-            <p id="prompt"></p>
-            <p id="reply"></p>
-          </div>
-          <div class="composer">
-            <textarea
-              aria-label="Draft prompt"
-              placeholder="Ask anything, / for commands, @ for context…"
-            ></textarea>
-            <div>
-              <span>Preview · Local draft</span>
-              <a href="/download/">Run in Vulcan ↗</a>
-            </div>
-          </div>
-        </section>
-        <footer>
-          <span>Desktop preview · Sample sessions</span>
-          <a href="/docs/#Playground">Help</a>
-        </footer>
-      </main>
-    </div>
-    <dialog>
-      <form method="dialog">
-        <button aria-label="Close">
-          <Close />
-        </button>
-      </form>
-      <section id="menu">
-        <h2>Vulcan</h2>
-        <a href="/download/">Download for Windows</a>
-        <a href="/features/">Features</a>
-        <a href="/docs/">Docs</a>
-        <a href="/changelog/">Changelog</a>
-        <a href={repo}>GitHub ↗</a>
-      </section>
-      <section id="automations">
-        <h2>Automations</h2>
-        <p>No scheduled tasks in this preview. Create and run automations in the Windows app.</p>
-        <a href="/download/">Get Vulcan ↗</a>
-      </section>
-      <section id="plugins">
-        <h2>Plugins</h2>
+<Layout title="AI coding for Windows">
+  <div class="product">
+    <section class="summit">
+      <div class="relief" aria-hidden="true"></div>
+      <div class="intro">
+        <h1>
+          <span>Your code.</span> <em>Your models.</em>
+        </h1>
         <p>
-          No plugins installed in this preview. Manage plugins, MCP servers and skills in desktop Settings.
+          Vulcan brings OpenCode to a Windows workspace where you can switch models, review changes and see
+          every token you use.
         </p>
-        <a href="/docs/#Extensions">Extensions guide ↗</a>
+        <div class="actions">
+          <Download />
+          <a class="action" href="#desktop">
+            Try the desktop <Arrow size={16} />
+          </a>
+        </div>
+      </div>
+      <figure id="desktop">
+        <div class="mount">
+          <iframe title="Interactive Vulcan Home preview" src="/preview/" allow="fullscreen"></iframe>
+        </div>
+        <figcaption>
+          <span>Vulcan for Windows · Interactive preview</span>
+          <button id="samples">Load sample sessions</button>
+          <button id="wide" aria-label="Expand preview">
+            <Expand size={15} />
+          </button>
+        </figcaption>
+      </figure>
+    </section>
+    <div class="wrap">
+      <section class="chapter split" id="workspace">
+        <div>
+          <small>01 &nbsp; / &nbsp; Workspace</small>
+          <h2>
+            Follow a change <em>from the start.</em>
+          </h2>
+          <p>
+            Keep each project’s conversations together. Ask Plan to trace the issue, switch to Build for the
+            edit, then open Overview to review the files that changed.
+          </p>
+          <p>
+            Looking for the request that led to an edit? Hover over the prompt timeline to jump back to that
+            turn.
+          </p>
+          <a class="more" href="/docs/#Navigation">
+            Explore the workspace ↗
+          </a>
+        </div>
+        <div class="surface demo">
+          <div class="crumbs">session.ts &nbsp; / &nbsp; Timeout example</div>
+          <div class="choices">
+            {steps.map(([name], i) => (
+              <button aria-pressed={i === 0}>{name}</button>
+            ))}
+          </div>
+          {steps.map(([, title, prompt, result], i) => (
+            <div hidden={i !== 0} class="phase">
+              <h3>{title}</h3>
+              <p>{prompt}</p>
+              <div class:list={{ diff: i === 1 }}>{result}</div>
+            </div>
+          ))}
+        </div>
       </section>
-      <section id="commands">
-        <h2>Commands</h2>
-        <button data-new>New conversation</button>
-        <button id="lookup">Search sessions</button>
-        <button id="change">Toggle sidebar</button>
-        <a href="/docs/#Shortcuts">Keyboard shortcuts ↗</a>
+      <section class="chapter" id="analytics">
+        <small>02 &nbsp; / &nbsp; Token analytics</small>
+        <div class="pair">
+          <h2>
+            What went into <em>that answer?</em>
+          </h2>
+          <p>
+            Pick a day to see how much of the work went into new input, reused context, cache writes, output
+            and reasoning. Open Token history on desktop for the same breakdown across a full year.
+          </p>
+        </div>
+        <Usage />
+        <div class="trio">
+          {[
+            [
+              "365 days",
+              "Switch between calendar tiles, a line and bars. Compare adjacent periods and spot the days a long-running task changed your usage.",
+            ],
+            [
+              "Model share",
+              "Use the Models view to compare each model’s share of the total. Narrow the report to a provider or project to explain a spike.",
+            ],
+            [
+              "Daily exports",
+              "Save filtered counts and recorded costs as CSV. Use the provider invoice for billing, especially on a subscription.",
+            ],
+          ].map(([name, text]) => (
+            <div>
+              <h3>{name}</h3>
+              <p>{text}</p>
+            </div>
+          ))}
+        </div>
       </section>
-      <section id="settings">
-        <h2>Settings</h2>
-        <button id="appearance">Switch theme</button>
-        <a href="/docs/#Models">Providers and models ↗</a>
-        <a href="/features/">Token history ↗</a>
-        <a href="/privacy/">Privacy ↗</a>
+      <section id="cache" class="chapter split">
+        <div class="surface calculator">
+          <div class="crumbs">Prompt simulator &nbsp; / &nbsp; 10,000 input tokens</div>
+          <output id="rate" for="reads">
+            68%
+          </output>
+          <span> cache hit rate</span>
+          <div class="ticks" aria-hidden="true"></div>
+          <label for="reads">Adjust reused tokens</label>
+          <input type="range" id="reads" min="0" max="10000" step="100" value="6800" />
+          <div class="stat">
+            Cache reads <span id="hits">6,800</span>
+          </div>
+          <div class="stat">
+            Fresh input <span id="fresh">3,200</span>
+          </div>
+        </div>
+        <div>
+          <small>03 &nbsp; / &nbsp; Cache monitoring</small>
+          <h2>
+            How much did the model <em>reuse?</em>
+          </h2>
+          <p>
+            Slide the example from a cold prompt to full reuse. With no cache writes, 6,800 reads out of
+            10,000 input tokens give a 68% hit rate.
+          </p>
+          <p>
+            The desktop meter uses reported input and cache counters. Its warm timer estimates when an entry
+            may expire. A provider can evict it sooner. If the lifetime is unknown you’ll see{" "}
+            <code>TTL ?</code>.
+          </p>
+          <a class="more" href="/docs/#Cache">
+            Read the meter definitions ↗
+          </a>
+        </div>
       </section>
-    </dialog>
-    <script src="../home.ts"></script>
-  </body>
-</html>
+      <section class="chapter split" id="models">
+        <div>
+          <small>04 &nbsp; / &nbsp; Models</small>
+          <h2>
+            Choose how <em>you connect.</em>
+          </h2>
+          <p>
+            Use a fast model for a first pass and a reasoning model for a difficult review. Change the
+            selection in the composer and keep the conversation in the same project.
+          </p>
+          <a href="/docs/#Models" class="more">
+            Set up a provider ↗
+          </a>
+        </div>
+        <div class="options">
+          {models.map(([mode, title, body], i) => (
+            <details name="model" open={i === 0}>
+              <summary>
+                <small>{mode}</small>
+                <h3>{title}</h3>
+              </summary>
+              <p>{body}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+      <section class="chapter" id="api">
+        <small>05 &nbsp; / &nbsp; Tools and API</small>
+        <div class="pair">
+          <h2>
+            Bring the right tools <em>into the room.</em>
+          </h2>
+          <p>
+            Vulcan uses OpenCode’s engine for provider connections, tools and permissions. Keep project
+            instructions close to the code and decide which operations require your approval.
+          </p>
+        </div>
+        <div class="trio">
+          {[
+            [
+              "MCP servers",
+              "Connect a service that exposes tools to the agent. Check the server’s status and review its access before sending project data.",
+              "Extensions",
+            ],
+            [
+              "Plugins and skills",
+              "Use a plugin to hook into an event. Put a repeatable procedure in a skill so the agent can load it when a task calls for it.",
+              "Extensions",
+            ],
+            [
+              "Code Mode",
+              "Combine tool results in JavaScript and return only the relevant fields. Calls to supported OpenCode API routes use the opencode_api permission.",
+              "CodeMode",
+            ],
+          ].map(([name, text, id]) => (
+            <div>
+              <h3>{name}</h3>
+              <p>{text}</p>
+              <a class="more" href={"/docs/#" + id}>
+                Read the guide ↗
+              </a>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section class="chapter split" id="privacy">
+        <div>
+          <small>06 &nbsp; / &nbsp; Privacy</small>
+          <h2>
+            Know where your <em>work goes.</em>
+          </h2>
+          <p>
+            Vulcan has its own desktop profile. The server you connect to supplies conversations and usage
+            records. When you send a prompt, the model provider can receive the files and tool output included
+            in context.
+          </p>
+          <a class="more" href="/privacy/">
+            Read the privacy guide ↗
+          </a>
+        </div>
+        <div class="surface permissions">
+          <div class="crumbs">Example project &nbsp; / &nbsp; Access review</div>
+          {[
+            ["Read a file", "Check the selected project and the path in the request."],
+            ["Run a command", "Read the command before allowing it to run in the project."],
+            ["Call an external tool", "Check the destination and the arguments leaving the workspace."],
+          ].map(([title, body], i) => (
+            <div>
+              <small>0{i + 1}</small>
+              <div>
+                <b>{title}</b>
+                <p>{body}</p>
+              </div>
+            </div>
+          ))}
+          <a href="/docs/#Permissions" class="more">
+            Configure permissions ↗
+          </a>
+        </div>
+      </section>
+      <section class="chapter split faq">
+        <div>
+          <small>07 &nbsp; / &nbsp; FAQ</small>
+          <h2>
+            Before you <em>install.</em>
+          </h2>
+        </div>
+        <div class="options">
+          {questions.map(([q, a]) => (
+            <details>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    </div>
+    <section class="closing chapter" id="download">
+      <img src="/icon.svg" width="68" height="68" alt="" />
+      <h2>
+        Open your <em>next project.</em>
+      </h2>
+      <p>
+        Windows x64 ·{" "}
+        <a href={latest.page} data-release="page">
+          Stable release <span data-release="version">{latest.version}</span> ↗
+        </a>
+      </p>
+      <div class="actions">
+        <Download />
+        <a class="action" href="/download/">
+          Portable ZIP &amp; verification
+        </a>
+      </div>
+      <a href={repo} class="more">
+        Browse source on GitHub ↗
+      </a>
+    </section>
+  </div>
+</Layout>
+<script src="../product.ts"></script>

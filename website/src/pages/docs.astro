@@ -11,7 +11,7 @@ import { repo } from "../releases"
   <div class="handbook">
     <aside>
       <label class="search">
-        Find a topic <input type="search" placeholder="Try cache, microphone or sign-in" />
+        Find a topic <input type="search" placeholder="Try cache, permissions or sign-in" />
       </label>
       <p id="empty" hidden>
         No matching topic. Clear the search to see every guide.
@@ -21,7 +21,7 @@ import { repo } from "../releases"
           "Setup",
           "Models",
           "Navigation",
-          "Dictation",
+          "Cache",
           "Usage",
           "Updates",
           "Verification",
@@ -84,29 +84,28 @@ import { repo } from "../releases"
           </p>
         </div>
       </section>
-      <section id="Dictation" class="row">
-        <h2>04 &nbsp; Dictation</h2>
+      <section id="Cache" class="row">
+        <h2>04 &nbsp; Cache monitoring</h2>
         <div>
           <p>
-            Open Settings → Preferences → Dictation · Smallest.ai. Save your API key, choose your microphone
-            and select Pulse Pro, Coding or Live. All three use English. Coding and Live accept up to twelve
-            custom terms.
+            Hover over Cache beneath the composer after a model responds. Read tokens are prompt tokens the
+            provider reused. A cache write creates a reusable entry. A write alone does not indicate a hit.
+          </p>
+          <h3>What does warm mean?</h3>
+          <p>
+            Vulcan starts an estimated countdown from the beginning of a step. When the provider reports
+            multiple write tiers, the first timer stops at the earliest boundary. Partial means a longer tier
+            may still be available. TTL ? means no reliable lifetime is available.
+          </p>
+          <h3>Diagnose a low hit rate</h3>
+          <p>
+            Compare two turns on the same model. Check whether you changed the instructions or the files at
+            the start of the prompt. Compare cache reads against total prompt tokens. A short follow-up can
+            still require a large fresh input if the prefix changed.
           </p>
           <p>
-            Hold <kbd>Ctrl+Shift+M</kbd> and release to transcribe, or toggle the mic button. Review the
-            result before sending. <kbd>Esc</kbd> discards the take. <kbd>Enter</kbd> during recording
-            requests transcription and submission. <a href="/privacy/">Check what leaves your device</a>.
-          </p>
-          <h3>Choose when to send audio</h3>
-          <p>
-            Pulse Pro uploads when you finish. Coding adds vocabulary hints to the completed recording. Live
-            streams while you speak and can show partial words. Esc cannot recall audio already transmitted.
-            Recording stops after five minutes.
-          </p>
-          <p>
-            Enter hints as comma-separated terms, for example <code>PostgreSQL, Vite, TypeScript</code>. Hints
-            appear in request URLs. Keep secrets out. Leave the key field empty when changing modes to keep
-            your saved key. Remove deletes it and restores Hex if installed.
+            Vulcan sends no extra prompts to keep entries warm. Try the <a href="/#cache">cache example</a>{" "}
+            with a fixed number of input tokens.
           </p>
         </div>
       </section>
@@ -193,13 +192,6 @@ Get-Content .\SHA256SUMS</pre>
             previously signed in through another desktop app. Check available models before changing any
             project configuration.
           </p>
-          <h3>Dictation failed</h3>
-          <p>
-            Check Windows microphone privacy settings and the selected input. If the waveform moves, check
-            network access, the saved key and remaining credits. For a failed upload, use the retry arrow
-            within 60 seconds. A second request may incur a charge. Recover interrupted Live previews as
-            unsent drafts.
-          </p>
           <h3>Overview disappeared</h3>
           <p>
             Close an open side tool, widen the window and use the right layout control. The Extensions menu
@@ -210,8 +202,9 @@ Get-Content .\SHA256SUMS</pre>
       <section id="Playground" class="row">
         <h2>09 &nbsp; Home preview</h2>
         <p>
-          Open <a href="/">Vulcan Home</a> to explore example sessions. Search by title or filter by project.
-          Select a conversation to read a sample exchange. Use the Home icon to return to the list.
+          Open the <a href="/#desktop">desktop preview</a> and choose Load sample sessions. Search by title or
+          filter by project. Select a conversation to read a sample exchange. Use the Home icon to return to
+          the list.
         </p>
         <p>
           Choose New conversation to draft a prompt. Drafts stay in this tab and disappear on refresh. The
@@ -309,9 +302,6 @@ git diff</pre>
         {[
           ["Ctrl + Alt + [", "Previous user prompt"],
           ["Ctrl + Alt + ]", "Next user prompt"],
-          ["Ctrl + Shift + M", "Hold to dictate, release to transcribe"],
-          ["Esc", "Discard the active recording"],
-          ["Enter", "Request submission while recording"],
           ["/tokens", "Open token history"],
           ["/btw", "Ask a side question"],
           ["@", "Mention a file or context item"],
@@ -320,10 +310,7 @@ git diff</pre>
             <kbd>{key}</kbd>　{action}
           </p>
         ))}
-        <p>
-          For customized bindings, check Settings → Shortcuts. Slash commands go in the composer. The
-          website’s local sandbox has a shorter command list available through <code>/</code>.
-        </p>
+        <p>For customized bindings, check Settings → Shortcuts. Slash commands go in the composer.</p>
       </section>
     </div>
   </div>

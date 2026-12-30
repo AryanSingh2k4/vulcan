@@ -51,6 +51,35 @@ import FileArchive from "@lucide/astro/icons/file-archive"
       <a href="/docs/">Follow the setup guide</a>.
     </p>
   </section>
+  <section class="row">
+    <h2>Check the file</h2>
+    <div>
+      <p>
+        Save SHA256SUMS and the installer in the same folder. In PowerShell, open that folder and run the
+        following commands. Compare the hash next to the exact filename with the result for your download.
+      </p>
+      <pre>Get-Content .\SHA256SUMS
+Get-FileHash .\Vulcan-*-setup.exe -Algorithm SHA256</pre>
+      <p>
+        For the archive, replace the filename pattern with <code>Vulcan-*.zip</code>. If a value differs,
+        discard the file and download the matching asset again. See{" "}
+        <a href="/docs/#Verification">verification and provenance</a>.
+      </p>
+    </div>
+  </section>
+  <section class="row">
+    <h2>Moving between builds</h2>
+    <div>
+      <p>
+        Close Vulcan before replacing a portable folder. Extract the new archive to a fresh directory so old
+        libraries cannot be mixed with the new release. Reopen a project and check your provider connections.
+      </p>
+      <p>
+        For an installed copy, check <a href="/docs/#Updates">update settings</a>. Compare versions in{" "}
+        <a href="/changelog/">the changelog</a> before upgrading.
+      </p>
+    </div>
+  </section>
 </Page>
 <script>
   const platform = navigator.platform

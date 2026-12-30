@@ -5,7 +5,7 @@ import Page from "../Page.astro"
 <Page
   label="Privacy"
   title="Your data."
-  description="Where information goes when you browse the site, connect a model or dictate a prompt."
+  description="Where information goes when you browse the site, connect a model or run a tool."
 >
   <section class="row">
     <h2>Website</h2>
@@ -24,18 +24,31 @@ import Page from "../Page.astro"
       with other tools.
     </p>
   </section>
-  <section class="row">
-    <h2>Voice</h2>
-    <div>
-      <p>
-        Smallest.ai dictation stores your key in Windows Credential Manager. Recordings stay in memory while
-        in use. Pulse Pro and Coding upload audio when you finish. Live streams while you speak. Cancelling
-        cannot recall audio that has already left your device.
-      </p>
-      <p>
-        Vocabulary hints are plain preferences sent in the request URL for Coding and Live. Keep secrets out
-        of hints. Remove your key in dictation settings to disable this integration.
-      </p>
-    </div>
-  </section>
+  {[
+    [
+      "Interactive preview",
+      "Example sessions and drafts stay in the browser tab. The preview has no connection to your desktop history. Refreshing clears drafts. The site saves your light or dark theme preference in local storage.",
+    ],
+    [
+      "Model requests",
+      "The selected provider can receive your message, conversation history, selected file content and tool results. Check the provider’s retention settings before sending proprietary material. An API key identifies your provider account.",
+    ],
+    [
+      "Tools and permissions",
+      "Review requests for shell commands, edits and access outside a project. MCP servers can receive arguments from a tool call. Check where a server runs and which permissions it needs before connecting it.",
+    ],
+    [
+      "History and exports",
+      "The connected server supplies the session records used to calculate usage. CSV exports contain daily counts and recorded cost. Keep them in a private folder if those details are confidential.",
+    ],
+    [
+      "Sharing a bug report",
+      "Remove API keys, private repository names, file paths and conversation content from logs or screenshots. Include the Windows build and the steps that led to the problem.",
+    ],
+  ].map(([title, body]) => (
+    <section class="row">
+      <h2>{title}</h2>
+      <p>{body}</p>
+    </section>
+  ))}
 </Page>

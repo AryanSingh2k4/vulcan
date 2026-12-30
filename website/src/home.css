@@ -30,16 +30,13 @@
 * {
   box-sizing: border-box;
 }
-[hidden] { display:none !important; }
+[hidden] {
+  display: none !important;
+}
 .closed aside,
 #shade,
-main .new,
-#theme svg + svg,
-[data-theme="light"] #theme svg:first-child {
+main .new {
   display: none;
-}
-[data-theme="light"] #theme svg + svg {
-  display: block;
 }
 body {
   background: var(--shell);
@@ -135,22 +132,6 @@ nav {
   margin-left: auto;
   gap: 4px;
   font-size: 12px;
-}
-.download {
-  margin-left: 6px;
-  color: var(--shell);
-  background: var(--text);
-  min-height: 26px;
-  gap: 0;
-  font-weight: 550;
-  white-space: pre;
-}
-.download svg {
-  margin-right: 6px;
-  width: 14px;
-}
-.download:hover {
-  background: var(--muted);
 }
 #shell {
   height: calc(100dvh - 38px);
@@ -414,10 +395,7 @@ dialog section button {
     gap: 0;
     padding: 0 5px;
   }
-  nav a:not(.download),
-  .download span {
-    display: none;
-  }
+
   #library {
     padding: 24px 12px;
   }
@@ -472,4 +450,36 @@ dialog section button {
   #back {
     display: none;
   }
+}
+
+#first {
+  display: none;
+  text-align: center;
+  padding: 52px 0;
+  color: var(--muted);
+}
+#first b {
+  font-weight: 530;
+  color: var(--text);
+}
+.fresh #first {
+  display: block;
+}
+.fresh :is(.group, .label, #recent, #empty) {
+  display: none;
+}
+.fresh #sidebar button[data-dialog="settings"] {
+  margin-top: auto;
+}
+nav button {
+  font-size: 18px;
+}
+nav button:first-child {
+  margin-right: 0;
+}
+#exit:hover {
+  background: #934738;
+}
+#library {
+  overscroll-behavior: auto;
 }

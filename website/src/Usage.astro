@@ -1,4 +1,5 @@
 ---
+import Year from "./Year.astro"
 const days = [
   [4200, 11500, 400, 1900, 820],
   [8700, 29000, 1300, 3500, 1700],
@@ -14,38 +15,56 @@ const max = Math.max(...days.map(sum))
 ---
 
 <section class="usage">
-  <div>
-    <small>Sample data · 7 days</small>
-    <h2>Follow the tokens.</h2>
-    <p>
-      Choose a day to inspect the breakdown. In Vulcan, open <code>/tokens</code> for up to 365 days of
-      activity.
-    </p>
-    <div class="bars">
-      {days.map((day, i) => (
-        <button
-          aria-label={"Day " + (i + 1) + ", " + sum(day) + " tokens"}
-          aria-pressed={i === 3}
-          data-counts={day.join(",")}
-        >
-          <span style={{ height: (sum(day) / max) * 100 + "%" }}></span>
-          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i]}
-        </button>
+  <div class="switcher">
+    <small>Sample data</small>
+    <div>
+      <button aria-pressed="true">Week</button>
+      <button aria-pressed="false">Year</button>
+    </div>
+  </div>
+  <Year />
+  <div class="week-view">
+    <div>
+      <h2>Follow the tokens.</h2>
+      <p>
+        Choose a day to inspect the breakdown. In Vulcan, open <code>/tokens</code> for up to 365 days of
+        activity.
+      </p>
+      <div class="bars">
+        {days.map((day, i) => (
+          <button
+            aria-label={"Day " + (i + 1) + ", " + sum(day) + " tokens"}
+            aria-pressed={i === 3}
+            data-counts={day.join(",")}
+          >
+            <span style={{ height: (sum(day) / max) * 100 + "%" }}></span>
+            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i]}
+          </button>
+        ))}
+      </div>
+    </div>
+    <div class="totals" aria-live="polite">
+      <small>Thursday · Total tokens</small>
+      <h2>{sum(days[3]).toLocaleString("en-US")}</h2>
+      {labels.map((label, i) => (
+        <div class="stat">
+          {label}
+          <span>{days[3][i].toLocaleString("en-US")}</span>
+        </div>
       ))}
     </div>
   </div>
-  <div class="totals" aria-live="polite">
-    <small>Thursday · Total tokens</small>
-    <h2>{sum(days[3]).toLocaleString("en-US")}</h2>
-    {labels.map((label, i) => (
-      <div class="stat">
-        {label}
-        <span>{days[3][i].toLocaleString("en-US")}</span>
-      </div>
-    ))}
-  </div>
 </section>
 <script>
+  const controls = document.querySelectorAll<HTMLButtonElement>(".switcher button")
+  controls.forEach(
+    (btn, i) =>
+      (btn.onclick = () => {
+        controls.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)))
+        document.querySelector<HTMLElement>(".week-view")!.hidden = i !== 0
+        document.querySelector<HTMLElement>(".year-view")!.hidden = i !== 1
+      }),
+  )
   const bars = [...document.querySelectorAll<HTMLButtonElement>(".bars button")]
   const totals = document.querySelector(".totals")!
   bars.forEach((bar, i) => {
@@ -64,3 +83,41 @@ const max = Math.max(...days.map(sum))
     bar.onfocus = select
   })
 </script>
+
+<style>
+  .usage {
+    display: block;
+  }
+  .week-view {
+    display: grid;
+    gap: 9%;
+    grid-template-columns: 1fr 1fr;
+  }
+  .switcher {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 24px;
+  }
+  .switcher div {
+    display: flex;
+    background: var(--bg);
+    padding: 4px;
+    border-radius: 10px;
+  }
+  .switcher button {
+    font-size: 13px;
+    padding: 6px 13px;
+    border-radius: 7px;
+  }
+  .switcher button[aria-pressed="true"] {
+    background: var(--soft);
+  }
+  @media (max-width: 760px) {
+    .week-view {
+      grid-template-columns: 100%;
+      gap: 30px;
+    }
+  }
+</style>

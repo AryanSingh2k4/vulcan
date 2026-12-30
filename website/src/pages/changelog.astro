@@ -45,20 +45,11 @@ const builds = [
     "v2.7.0-vulcan.12.1",
     "2026-12-30",
     "fe5d2e7a",
-    "Live dictation and usage filters",
+    "Usage filters and workspace controls",
     {
       Added: [
-        "Stream partial English transcripts with Smallest.ai Live. Select the default or communications microphone.",
-        "Add up to twelve vocabulary hints to Coding or Live. Retry a failed upload once within 60 seconds.",
         "Filter history by provider, project or conversation. Compare adjacent periods and export daily totals and recorded amounts as CSV.",
         "Resize Overview and collapse individual sections. Preferences persist across sessions.",
-      ],
-      Changed: [
-        "Pulse Pro handles general English. Coding boosts technical vocabulary. Audio preprocessing trims near-silence and limits gain.",
-        "Interrupted Live transcripts can be recovered as unsent drafts.",
-      ],
-      Removed: [
-        "Removed non-English dictation modes. Existing language selections fall back to English Pulse Pro.",
       ],
     },
   ],
@@ -74,7 +65,6 @@ const builds = [
       ],
       Changed: [
         "Refreshed the sidebar and composer. Available thinking traces start expanded in each timeline preset.",
-        "Improved audio capture and dictation controls.",
       ],
     },
   ],
@@ -92,18 +82,6 @@ const builds = [
       ],
       Removed: [
         "The standalone webfetch tool was replaced by fetch() inside Code Mode. Review custom agent instructions that explicitly request webfetch.",
-      ],
-    },
-  ],
-  [
-    "v2.6.7-vulcan.7.1",
-    "2026-12-29",
-    "4bfee4ca",
-    "Windows voice input",
-    {
-      Added: [
-        "Connect Smallest.ai with a personal key in Windows Credential Manager.",
-        "Use the mic button or Ctrl+Shift+M to dictate into the composer. Edit the transcript before submitting.",
       ],
     },
   ],

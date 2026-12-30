@@ -93,7 +93,11 @@ document.querySelectorAll<HTMLButtonElement>("[data-dialog]").forEach(
       dialog.showModal()
     }),
 )
-button("theme").onclick = button("appearance").onclick = () => {
+button("appearance").onclick = () => {
+  if (window.parent !== window) {
+    window.parent.postMessage("theme", location.origin)
+    return
+  }
   const root = document.documentElement
   root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light"
   try {
@@ -113,6 +117,7 @@ button("sort").onclick = () => {
 document.onkeydown = (e) => {
   if (dialog.open) return
   if (e.key === "Escape") {
+    if (parent !== window) parent.postMessage("escape", location.origin)
     if (narrow.matches && !document.body.classList.contains("closed")) sidebar(false)
     else if (stack[pos] !== "home") visit("home")
     else {
@@ -135,3 +140,33 @@ document.onkeydown = (e) => {
     ;(visible[next] ?? input).focus()
   }
 }
+
+function samples(on: boolean) {
+  document.body.classList.toggle("fresh", !on)
+  input.value = ""
+  select.value = ""
+  filter()
+  visit("home")
+  if (parent !== window) parent.postMessage(on ? "loaded" : "empty", location.origin)
+}
+input.addEventListener("input", () => {
+  if (input.value && document.body.classList.contains("fresh")) {
+    document.body.classList.remove("fresh")
+    if (parent !== window) parent.postMessage("loaded", location.origin)
+  }
+})
+select.addEventListener("change", () => {
+  document.body.classList.remove("fresh")
+  if (parent !== window) parent.postMessage("loaded", location.origin)
+})
+for (const id of ["min", "max", "exit"])
+  button(id).onclick = () => {
+    if (parent !== window) parent.postMessage(id, location.origin)
+    else if (id === "max") toggle()
+    else location.assign("/#desktop")
+  }
+window.addEventListener("message", (e) => {
+  if (e.origin !== location.origin || e.source !== parent) return
+  if (e.data === "samples") samples(document.body.classList.contains("fresh"))
+  if (e.data === "dark" || e.data === "light") document.documentElement.dataset.theme = e.data
+})

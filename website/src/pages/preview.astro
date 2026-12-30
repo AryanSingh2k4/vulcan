@@ -1,0 +1,296 @@
+---
+import "../home.css"
+import art from "../wordmark.svg?raw"
+import Panel from "@lucide/astro/icons/panel-left"
+import Back from "@lucide/astro/icons/arrow-left"
+import Forward from "@lucide/astro/icons/arrow-right"
+import Search from "@lucide/astro/icons/search"
+import Home from "@lucide/astro/icons/house"
+import Plus from "@lucide/astro/icons/plus"
+import Clock from "@lucide/astro/icons/clock"
+import Plugins from "@lucide/astro/icons/panels-top-left"
+import Commands from "@lucide/astro/icons/terminal"
+import Settings from "@lucide/astro/icons/settings"
+import Sort from "@lucide/astro/icons/sliders-horizontal"
+import Down from "@lucide/astro/icons/chevron-down"
+import Close from "@lucide/astro/icons/x"
+import { repo } from "../releases"
+const sessions = [
+  [
+    "Today",
+    "Review the Windows release",
+    "Vulcan",
+    "What changed in the stable build?",
+    "The desktop now runs on the stable Rune channel. The installer, tray and notifications use Vulcan’s own artwork.",
+  ],
+  [
+    "Today",
+    "Fix the sidebar when collapsed",
+    "Desktop",
+    "Can you remove the extra icons when the sidebar closes?",
+    "The shortcut rail is gone. The title bar keeps the sidebar toggle, search and Home controls.",
+  ],
+  [
+    "Today",
+    "Check token totals against the context window",
+    "Vulcan",
+    "Why do these two counts differ?",
+    "The header shows current context. Token history adds each recorded step, including uncached input, cache reads, cache writes, output and reasoning.",
+  ],
+  [
+    "Yesterday",
+    "Add prompt navigation",
+    "Desktop",
+    "How do I return to a request?",
+    "Hover over the timeline to preview nearby prompts. Select a prompt to jump to its turn.",
+  ],
+  [
+    "Yesterday",
+    "Document provider setup",
+    "Docs",
+    "Where do I connect a provider?",
+    "Open Settings → Providers, choose a provider and follow its sign-in or API key instructions. Then choose a model in the composer.",
+  ],
+  [
+    "Yesterday",
+    "Move Overview into the draft screen",
+    "Vulcan",
+    "Can I open Overview before my first message?",
+    "Yes. Open the right panel in a draft to reach Commands and Token history.",
+  ],
+  [
+    "Older",
+    "Verify installer checksums",
+    "Docs",
+    "How do I verify my download?",
+    "Download SHA256SUMS from the same release. In PowerShell run Get-FileHash on the installer and compare its SHA-256 value to the matching filename.",
+  ],
+  [
+    "Older",
+    "Compare usage across models",
+    "Vulcan",
+    "Which model used the most tokens?",
+    "Open Token history and choose Models. The donut chart shows each model’s share for the selected date range.",
+  ],
+  [
+    "Older",
+    "Restore the original wordmark",
+    "Desktop",
+    "How does the logo adapt to the theme?",
+    "Each letter has a separate face and edge. Both use the active theme’s text colors.",
+  ],
+]
+const projects = [...new Set(sessions.map((s) => s[2]))]
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <base target="_top" />
+    <meta name="robots" content="noindex" />
+    <title>Vulcan · Home</title>
+    <link rel="icon" href="/icon.svg" />
+    <meta
+      name="description"
+      content="Explore Vulcan’s Windows desktop home screen with sample conversations, project filtering and search."
+    />
+    <script is:inline>
+      try {
+        if (localStorage.getItem("vulcan-theme") === "light") document.documentElement.dataset.theme = "light"
+      } catch {}
+    </script>
+  </head>
+  <body class="fresh">
+    <header>
+      <button data-dialog="menu" aria-label="Vulcan menu">
+        <svg width="26" height="26" viewBox="0 0 512 512" fill="currentColor">
+          <path d="M70 136h103l63 119-51 98z M194 371 325 121h112L286 404h-75z M198 136h73l-36 69z" />
+        </svg>
+      </button>
+      <button id="toggle" aria-controls="sidebar" aria-label="Toggle sidebar">
+        <Panel />
+      </button>
+      <button id="back" aria-label="Back" disabled>
+        <Back />
+      </button>
+      <button id="forward" aria-label="Forward" disabled>
+        <Forward />
+      </button>
+      <button id="find" aria-label="Search sessions">
+        <Search />
+      </button>
+      <button id="home" aria-label="Home">
+        <Home />
+      </button>
+      <nav aria-label="Preview window">
+        <button id="min" aria-label="Minimize preview">
+          −
+        </button>
+        <button id="max" aria-label="Expand or restore preview">
+          □
+        </button>
+        <button id="exit" aria-label="Close preview">
+          <Close />
+        </button>
+      </nav>
+    </header>
+    <div id="shell">
+      <aside id="sidebar">
+        <button data-new class="new">
+          <Plus />
+          New conversation
+        </button>
+        <button data-dialog="automations">
+          <Clock />
+          Automations
+        </button>
+        <button data-dialog="plugins">
+          <Plugins />
+          Plugins
+        </button>
+        <button data-dialog="commands">
+          <Commands />
+          Commands
+        </button>
+        <div class="label">
+          Recent
+          <button id="sort" aria-label="Sort recent conversations">
+            <Sort />
+          </button>
+        </div>
+        <div id="recent">
+          {sessions.slice(0, 6).map((s, i) => (
+            <button data-id={i}>{s[1]}</button>
+          ))}
+        </div>
+        <button data-dialog="settings">
+          <Settings />
+          Settings
+        </button>
+      </aside>
+      <button id="shade" aria-label="Close sidebar"></button>
+      <main id="workspace">
+        <section id="library">
+          <h1 set:html={art.replace(/<style>[\s\S]*?<\/style>/, "")} />
+          <div class="filter">
+            <Search />
+            <input
+              type="search"
+              aria-label="Search sessions"
+              placeholder="Search sessions"
+              autocomplete="off"
+            />
+            <label>
+              <select aria-label="Filter by project">
+                <option value="">All projects</option>
+                {projects.map((p) => (
+                  <option>{p}</option>
+                ))}
+              </select>
+              <Down />
+            </label>
+          </div>
+          <button class="new" data-new>
+            <Plus />
+            New conversation
+          </button>
+          {["Today", "Yesterday", "Older"].map((day) => (
+            <section class="group">
+              <h2>{day}</h2>
+              {sessions.map(
+                ([d, title, project, prompt, answer], i) =>
+                  d === day && (
+                    <button data-id={i} data-project={project} data-prompt={prompt} data-answer={answer}>
+                      <span class="avatar">{project[0]}</span>
+                      <span class="labels">
+                        <b>{title}</b>
+                        <span>{project}</span>
+                      </span>
+                    </button>
+                  ),
+              )}
+            </section>
+          ))}
+          <div id="first">
+            <b>Nothing here yet</b>
+            <p>Create a session to get started</p>
+          </div>
+          <p id="empty" hidden>
+            No matching sessions
+          </p>
+        </section>
+        <section id="conversation" hidden>
+          <div class="heading">
+            <button id="return">
+              <Back />
+              Home
+            </button>
+            <span id="title"></span>
+          </div>
+          <div id="messages">
+            <p id="prompt"></p>
+            <p id="reply"></p>
+          </div>
+          <div class="composer">
+            <textarea
+              aria-label="Draft prompt"
+              placeholder="Ask anything, / for commands, @ for context…"
+            ></textarea>
+            <div>
+              <span>Preview · Local draft</span>
+              <a href="/download/">Run in Vulcan ↗</a>
+            </div>
+          </div>
+        </section>
+        <footer>
+          <span></span>
+          <a href="/docs/#Playground">Help</a>
+        </footer>
+      </main>
+    </div>
+    <dialog>
+      <form method="dialog">
+        <button aria-label="Close">
+          <Close />
+        </button>
+      </form>
+      <section id="menu">
+        <h2>Vulcan</h2>
+        <a href="/download/">Download for Windows</a>
+        <a href="/features/">Features</a>
+        <a href="/docs/">Docs</a>
+        <a href="/changelog/">Changelog</a>
+        <a href={repo}>GitHub ↗</a>
+      </section>
+      <section id="automations">
+        <h2>Automations</h2>
+        <p>No scheduled tasks in this preview. Create and run automations in the Windows app.</p>
+        <a href="/download/">Get Vulcan ↗</a>
+      </section>
+      <section id="plugins">
+        <h2>Plugins</h2>
+        <p>
+          No plugins installed in this preview. Manage plugins, MCP servers and skills in desktop Settings.
+        </p>
+        <a href="/docs/#Extensions">Extensions guide ↗</a>
+      </section>
+      <section id="commands">
+        <h2>Commands</h2>
+        <button data-new>New conversation</button>
+        <button id="lookup">Search sessions</button>
+        <button id="change">Toggle sidebar</button>
+        <a href="/docs/#Shortcuts">Keyboard shortcuts ↗</a>
+      </section>
+      <section id="settings">
+        <h2>Settings</h2>
+        <button id="appearance">Switch theme</button>
+        <a href="/docs/#Models">Providers and models ↗</a>
+        <a href="/features/">Token history ↗</a>
+        <a href="/privacy/">Privacy ↗</a>
+      </section>
+    </dialog>
+    <script src="../home.ts"></script>
+  </body>
+</html>

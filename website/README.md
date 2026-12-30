@@ -20,7 +20,7 @@ in the browser so new builds appear without redeploying. If GitHub is unavailabl
 keeps the static build data. If the build cannot reach GitHub either, it uses src/snapshot.json.
 Refresh that snapshot from published Vulcan releases when changing the packaging format.
 
-The root route mirrors packages/desktop/apps/desktop/src/shell/view/home.rs and
+The root route embeds /preview/, which mirrors packages/desktop/apps/desktop/src/shell/view/home.rs and
 shell/navigation/list.rs. Home uses local sample sessions, the desktop wordmark
 and the bundled Inter font. No provider calls or desktop runtime are needed.
 
