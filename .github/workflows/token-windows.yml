@@ -71,12 +71,13 @@ jobs:
     timeout-minutes: 120
     env:
       VULCAN_BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
+      # Keep the backend namespace separate from the desktop release channel.
       OPENCODE_CHANNEL: vulcan
       OPENCODE_RUNE_WINDOW_TITLE: Vulcan
       OPENCODE_RUNE_BUNDLE_ID: io.github.aryansingh2k4.vulcan
       OPENCODE_RUNE_URL_SCHEME: vulcan
       OPENCODE_RUNE_SERVICE_FILE: service-vulcan.json
-      OPENCODE_RUNE_BUILD_CHANNEL: dev
+      OPENCODE_RUNE_BUILD_CHANNEL: stable
       UPSTREAM: ${{ needs.prepare.outputs.version }}
       OPENCODE_TARGET: windows-x64
       CARGO_INCREMENTAL: '0'
