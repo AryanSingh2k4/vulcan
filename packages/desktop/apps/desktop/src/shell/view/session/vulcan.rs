@@ -247,38 +247,24 @@ fn section(p: &Pal, key: &'static str, title: String, bit: u8, folds: u8) -> El 
         .on_press(move |s: &mut App, _: &mut Tx| s.change_settings(|settings| settings.overview_folds ^= bit))
 }
 
-pub(super) fn with_overview(s: &App, p: &Pal, id: &str, page: El) -> El {
-    let Some([w, h]) = rune::memo::layout_with("panel", |r| [r[2], r[3]]) else {
-        return page;
+pub(crate) fn with_overview(s: &App, p: &Pal, session: Option<&str>, page: El, size: (f32, f32)) -> El {
+    let (w, h) = if size.0 > 0.0 { size } else {
+        rune::memo::layout_with("panel", |r| (r[2], r[3])).unwrap_or_default()
     };
-    if s.settings_open() || w < 720.0 || h < 320.0 || s.displayed_session(id) != Some(id) {
+    if s.narrow() || session.is_some_and(|id| s.displayed_session(id) != Some(id)) || s.settings_open() || w < 760.0 || h < 380.0 || s.side_open() {
         return page;
     }
     let hidden = s.settings.overview_hidden;
     let toggle = tool(p, "toggle-overview", &ic::LAYOUT_RIGHT, if hidden { "Show overview" } else { "Hide overview" }, false)
         .on_press(|s: &mut App, _: &mut Tx| s.change_settings(|settings| settings.overview_hidden = !settings.overview_hidden));
-    let mut workspace = row().key("vulcan-workspace").w_full().grow(1.0).shrink().min_h(0.0);
-    // Keep session shortcuts reachable after collapsing the full project sidebar.
-    if !*s.sidebar_open && s.shows_sidebar() && !s.narrow() && w >= 720.0 {
-        let rail = col().key("compact-navigation").w(44.0).pt(54.0).pb(12.0).gap(6.0).items_center()
-            .child(tool(p, "compact-new", &ic::PLUS, opencode_i18n::t!("command.session.new"), false)
-                .on_press(|s: &mut App, tx: &mut Tx| { s.new_session(tx); }))
-            .child(tool(p, "compact-commands", &opencode_ui::vulcan::COMMANDS, "Command palette", false)
-                .help_keys(crate::keymap::Bind::Palette.keycaps())
-                .on_press(App::open_command_search))
-            .child(tool(p, "compact-automations", &crate::automations::CLOCK, opencode_i18n::t!("automations.title"), false)
-                .on_press(|s: &mut App, tx: &mut Tx| crate::automations::toggle(s, tx)))
-            .child(tool(p, "compact-plugins", &ic::EXTENSIONS, opencode_i18n::t!("settings.extensions.tab.plugins"), false)
-                .on_press(App::open_plugins_page))
-            .child(el().grow(1.0))
-            .child(tool(p, "compact-settings", &ic::SLIDERS, "Settings", false)
-                .on_press(|s: &mut App, _: &mut Tx| s.open_settings()));
-        workspace = workspace.child(rail);
-    }
-    let workspace = workspace.child(page);
-    if s.side_mounted() || w < 1060.0 || h < 480.0 { return workspace; }
+    let workspace = row().key("vulcan-workspace").w_full().grow(1.0).shrink().min_h(0.0)
+        .child(col().grow(1.0).shrink().min_w(0.0).min_h(0.0).child(page));
     if hidden {
-        return workspace.child(col().pt(12.0).pr(8.0).child(toggle));
+        return workspace.child(row().pt(12.0).pr(8.0).child(
+            row().h(30.0).center_y().gap(4.0)
+                .child(text("Overview").font(UI_SMALL).color(p.muted))
+                .child(toggle),
+        ));
     }
     let folds = s.settings.overview_folds;
     let width = match s.settings.overview_width {
@@ -297,14 +283,19 @@ pub(super) fn with_overview(s: &App, p: &Pal, id: &str, page: El) -> El {
     .child(row().w_full().center_y().pl(9.0)
         .child(text("Overview").font(UI_MED).color(p.text).grow(1.0))
         .child(resize).child(toggle));
-    let changes = crate::files::split::ready_module(s).map(|m| (m.diff_totals)(s, id));
+    let changes = session.and_then(|id| crate::files::split::ready_module(s).map(|m| (m.diff_totals)(s, id)));
     let tools = match changes {
         Some((files, add, del)) if files > 0 => format!("{files} files  +{add}  −{del}"),
         _ => "Workspace".into(),
     };
     card = card.child(section(p, "overview-tools", tools, 1, folds));
     if folds & 1 == 0 {
-    if let Some(reg) = s.resolve_side_region() {
+    if session.is_none() {
+        card = card.child(action(p, "overview-history".into(), icon(&ic::SLIDERS, 16.0), "Token history".into())
+            .on_press(|s: &mut App, tx: &mut Tx| { s.run_command("usage.tokens", tx); }))
+            .child(action(p, "overview-commands".into(), icon(&opencode_ui::vulcan::COMMANDS,16.0), "Commands".into())
+            .on_press(App::open_command_search));
+    } else if let Some(reg) = s.resolve_side_region() {
         for &(plugin, ref desc, launch) in reg.launchers.iter().filter(|(_, d, _)| !d.opened).take(5) {
             let entry = desc.id;
             card = card.child(
@@ -328,6 +319,7 @@ pub(super) fn with_overview(s: &App, p: &Pal, id: &str, page: El) -> El {
         .on_press(App::open_plugins_page),
     );
     }
+    if let Some(id) = session {
     let agents = s
         .sessions
         .iter()
@@ -378,6 +370,7 @@ pub(super) fn with_overview(s: &App, p: &Pal, id: &str, page: El) -> El {
                     .child(text(todo.content).font(UI).color(ink).shrink().min_w(0.0).wrap()));
             }
         }
+    }
     }
     let shell = col().w(width).max_h(h - 26.0).min_h(0.0).shrink();
     let scroll = session_view::scroller::scroller("overview-scroll").build::<App>(p, shell, card);

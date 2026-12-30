@@ -26,7 +26,7 @@ Desktop previews using OpenCode’s sample data · [Recent prompts](packages/des
 
 Hover over the dots along the left edge of a conversation to preview up to nine nearby prompts. Select one to jump, or choose **Search all messages** for earlier history. **Ctrl+Alt+[** and **Ctrl+Alt+]** move between prompts. Available thinking traces start expanded in every timeline preset.
 
-On wide windows, use the top-right Overview button to show or hide the panel. The width button cycles through automatic, wide and compact sizes. Section headings collapse workspace tools, subagents and active tasks. Vulcan remembers these preferences, and makes room when you open a side panel. Collapse the project sidebar to keep a compact shortcut rail in desktop conversations.
+On wide windows, use the top-right Overview button to show or hide the panel. The width button cycles through automatic, wide and compact sizes. Section headings collapse workspace tools, subagents and active tasks. Vulcan remembers these preferences, and makes room when you open a side panel. Collapse the project sidebar to hide its shortcuts. On wide windows, Overview is available before your first prompt.
 
 ## Voice dictation on Windows
 

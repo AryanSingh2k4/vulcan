@@ -1,4 +1,4 @@
-mod vulcan;
+pub(super) mod vulcan;
 pub(crate) mod host;
 pub(crate) mod pose;
 mod regions;
@@ -34,6 +34,10 @@ use stamps::{fork_origin_stamp, running_shells_stamp, subagent_children_stamp, t
 // Session
 
 pub(crate) fn session_page(s: &App, p: &Pal, id: &str) -> El {
+    sized_page(s, p, id, (0.0, 0.0))
+}
+
+pub(super) fn sized_page(s: &App, p: &Pal, id: &str, size: (f32, f32)) -> El {
     // A session its server can't give: what Desktop's route shows instead (`session_state`).
     if let Some(panel) = crate::session_state::panel(s, p, id) {
         super::clear_rendered_dock(s);
@@ -52,7 +56,7 @@ pub(crate) fn session_page(s: &App, p: &Pal, id: &str) -> El {
         return page;
     }
     let page = session_body(s, p, id, "session", true);
-    vulcan::with_overview(s, p, id, page)
+    vulcan::with_overview(s, p, Some(id), page, size)
 }
 
 /// The session page: the timeline with its header stuck over it (`with_header`), and what sits
@@ -738,7 +742,7 @@ pub(crate) fn story_session(s: &App, p: &Pal) -> El {
 pub(crate) fn story_session_with_header(s: &App, p: &Pal) -> El {
     let Route::Session { id, .. } = &*s.route else { return el() };
     let page = session_body(s, p, id, "session", true);
-    vulcan::with_overview(s, p, id, page)
+    vulcan::with_overview(s, p, Some(id), page, (0.0, 0.0))
 }
 
 #[cfg(not(target_arch = "wasm32"))]

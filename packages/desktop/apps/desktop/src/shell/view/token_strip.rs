@@ -81,7 +81,7 @@ pub(super) fn view(s: &App, p: &Pal, id: Option<&str>) -> El {
     let (cpu, ram) = SAMPLE.with(|slot| slot.borrow_mut().read(now));
     let usage = id.and_then(|id| {
         let info = s.session_untracked(id)?;
-        last_usage_for(s, info, Tracked::untracked(&s.transcripts).get(id))
+        last_usage_for(s, info, Tracked::untracked(&s.transcripts).get(id)).and_then(|(step, _)| step.tokens().map(|counts| (step, counts)))
     });
     let mut strip = row()
         .key("token-strip")
@@ -96,7 +96,7 @@ pub(super) fn view(s: &App, p: &Pal, id: Option<&str>) -> El {
             s.run_command("usage.tokens", tx);
         });
     let total = usage.map(|(_, k)| k.input + k.output + k.reasoning + k.cache_read + k.cache_write);
-    let title = total.map_or_else(|| "Tokens".to_owned(), |n| format!("{n} tokens"));
+    let title = total.map_or_else(|| "Tokens".to_owned(), |n| format!("Last step · {n} tokens"));
     let mut count = text(title).font(UI_SMALL).color(p.accent);
     if let Some((_, k)) = usage {
         count = count.help(format!(

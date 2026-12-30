@@ -466,7 +466,7 @@ fn shell(s: &App, p: &Pal, cx: &mut Cx<App>, zoom: f32) -> El {
     let win_w = if side_mounted { measured_w } else { 0.0 };
     let home_needs_panel = s.home_shown();
     let need_panel_sz = home_needs_panel
-        || (!s.settings_open() && matches!(*s.route, Route::Draft(_) | Route::Automations))
+        || (!s.settings_open() && matches!(*s.route, Route::Draft(_) | Route::Automations | Route::Session { .. }))
         || s.composer_ext.attach.drop.present();
     let panel_sz = if need_panel_sz {
         cx.layout_size("panel").map_or((0.0, 0.0), |[w, h]| (w, h))
@@ -571,8 +571,8 @@ fn shell(s: &App, p: &Pal, cx: &mut Cx<App>, zoom: f32) -> El {
             ),
             Route::Home => home::connection(s, p),
             Route::Automations => automations_region(s, p, [panel_sz.0, panel_sz.1]),
-            Route::Session { id, .. } => session_page(s, p, id),
-            Route::Draft(_) => draft_region(s, p, panel_sz),
+            Route::Session { id, .. } => session::sized_page(s, p, id, panel_sz),
+            Route::Draft(_) => session::vulcan::with_overview(s, p, None, draft_region(s, p, panel_sz), panel_sz),
         } });
     let drop_overlay = crate::dropzone::overlay(s, p, panel_sz).clip_corners([10.0, 10.0, drop_bot_r, drop_bot_r]);
     let page = col()

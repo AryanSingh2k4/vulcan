@@ -2,7 +2,8 @@
 const ui = require("@opencode/ui");
 const DAY = 86400000;
 /** @type {Color[]} */
-const colors = ["surface-3", "#b4e7cd", "#69ce99", "#2ca870", "#137349"];
+const colors = ["surface-3", "accent", "accent", "accent", "accent"];
+const intensity = [1, .3, .52, .76, 1];
 const monthsShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const categories = ["Uncached input", "Cache read", "Cache write", "Output", "Reasoning"];
@@ -98,7 +99,7 @@ function button(key, label, active, onPress) {
     return ui.button({ key, text: label, size: "small", variant: active ? "contrast" : "neutral", onPress });
 }
 
-function tiles(days, first, label, narrow, settings) {
+function tiles(days, first, label, narrow, settings, inspect) {
     const peak = days.reduce((n, d) => Math.max(n, d.value), 0);
     const weeks = Math.ceil((days.length + first) / 7);
     const gap = narrow ? 1 : settings ? 2 : 3;
@@ -127,13 +128,22 @@ function tiles(days, first, label, narrow, settings) {
             }
             const level = day.value > 0 ? Math.ceil(4 * Math.sqrt(day.value / peak)) : 0;
             const help = label(day);
-            cells.push(ui.box({ key: day.date, w: size, h: Math.max(10, size), radius: 2, fill: colors[level], help, label: help }));
+            const height = Math.max(10, size);
+            cells.push(ui.tooltip({ key: day.date, side: "top", w: size, h: height }, [
+                ui.box({
+                    key: "cell-" + day.date, w: size, h: height, radius: 2,
+                    fill: colors[level], opacity: intensity[level], label: help,
+                    onHover: e => { if (e.entered) inspect(i); },
+                    onPress: () => inspect(i),
+                }),
+                ui.text(help, { size: 12 }),
+            ]));
         }
         rows.push(ui.row({ gap, h: Math.max(16, size), align: "center" }, cells));
     }
     rows.push(ui.row({ gap: 5, align: "center" }, [
         caption("Less"),
-        ...colors.map(fill => ui.box({ w: 10, h: 10, radius: 2, fill })),
+        ...colors.map((fill, i) => ui.box({ opacity: intensity[i], w: 10, h: 10, radius: 2, fill })),
         caption("More"),
     ]));
     return ui.col({ key: "calendar-" + days.length, gap: 4 }, rows);
@@ -211,13 +221,15 @@ function register(ctx, { I18n, Server, Servers, Dialog, System }) {
         const periods = [1, 7, 30, 90, 365].map(n => ({ value: String(n), label: n === 1 ? "Today" : "Last " + n + " days" }));
         for (let y = new Date(System.Now()).getUTCFullYear(); y >= 2025; y--) periods.push({ value: String(y), label: String(y) });
         const chart = s.mode === "Models" ? donut(s.model ? s.models.filter(m => m.id === s.model) : s.models, number, details, narrow)
-            : s.mode === "Tiles" ? tiles(days, (s.start + 3) % 7, d => label(d) + "\n" + details(d), narrow, settings) : ui.chart({
+            : s.mode === "Tiles" ? tiles(days, (s.start + 3) % 7, d => label(d) + "\n" + details(d), narrow, settings, i => {
+                if (state && state.days === days && state.hover !== i) update({ ...state, hover: i });
+            }) : ui.chart({
             key: s.mode + s.range + s.model,
             kind: s.mode === "Line" && days.length > 1 ? "line" : "bar",
             w: "full", height: 194,
             hoveredIndex: s.hover,
             labels: days.map(d => d.date.slice(5)),
-            series: [{ name: "Tokens", values: days.map(d => d.value), color: "#2ca870" }],
+            series: [{ name: "Tokens", values: days.map(d => d.value), color: "accent" }],
             onHover: e => {
                 const hover = e && typeof e.index === "number" ? e.index : null;
                 if (state === s && hover !== s.hover) update({ ...s, hover });
@@ -266,7 +278,7 @@ function register(ctx, { I18n, Server, Servers, Dialog, System }) {
             s.mode !== "Models" && ui.row({ gap: 8, w: "full" }, [
                 ui.text(label(day), { size: 12, color: "text-muted", help: details(day) }),
                 ui.spacer({ grow: 1 }),
-                !narrow && caption(active ? active + " active days   ·   " + number(Math.round(total.value / days.length)) +
+                !narrow && caption(active ? active + (active === 1 ? " active day" : " active days") + "   ·   " + number(Math.round(total.value / days.length)) +
                     " / day   ·   Peak " + number(peak.value) + " on " + peak.date : "No usage this period"),
             ]),
         ]);

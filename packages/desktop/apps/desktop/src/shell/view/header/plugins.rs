@@ -14,7 +14,6 @@ use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 use opencode_kit::model::{SessionInfo, Transcript};
-use opencode_plugin_runtime::icons as plugin_icons;
 use opencode_plugin_spec::SlotName;
 use rune::{El, Tx, icon, row};
 
@@ -352,7 +351,7 @@ fn details_button(s: &App, p: &Pal, info: &SessionInfo, scope: &str) -> Option<E
                 commands::run_command(s, "details.toggle", tx);
             })
             .child(
-                icon(plugin_icons::resolve("details", "window-analytics"), 16.0)
+                icon(&rune_theme_opencode::icons::EXTENSIONS, 16.0)
                     .color(if open { p.icon } else { p.icon_muted }),
             );
         if !keys.is_empty() {

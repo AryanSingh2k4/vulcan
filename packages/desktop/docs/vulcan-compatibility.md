@@ -7,7 +7,7 @@ Use this checklist when integrating an OpenCode release. The upstream version an
 | Startup | Open an existing Vulcan profile without a Vulcan login. Verify project lists, history and saved preferences. The stock OpenCode profile stays separate. |
 | Connections | Confirm free model discovery, provider credentials, MCP sign-in and remote server selection through OpenCode. |
 | Commands | Check the palette, slash commands, file mentions, shortcuts, model variants, agent selection, custom agents and plugin entries. |
-| Navigation | Exercise project groups, pins, search, drafts, background sessions, narrow windows, sidebar resize and the compact session shortcuts. Check back and forward. |
+| Navigation | Exercise project groups, pins, search, drafts, background sessions, narrow windows, sidebar resize and the fully collapsed sidebar. Check back and forward. |
 | Timeline | Check streaming text, available reasoning, tools, errors, queued prompts, images, compaction, permission cards, questions and retries. Verify prompt jumps after a revert, fork or history load. |
 | Overview | Collapse each section, change width and restart. Open Review, terminal, files and browser where supported. Confirm actual diffs, subagent navigation and current todos. |
 | Editing | Check paste, drag and drop, drafts, stop, send and queue. After switching sessions, dictation must never write to the wrong editor. |
