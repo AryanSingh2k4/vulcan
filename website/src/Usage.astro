@@ -1,0 +1,66 @@
+---
+const days = [
+  [4200, 11500, 400, 1900, 820],
+  [8700, 29000, 1300, 3500, 1700],
+  [2300, 5200, 800, 1200, 490],
+  [9300, 36000, 2600, 5300, 2800],
+  [5500, 22000, 1800, 2900, 980],
+  [1200, 3000, 700, 600, 260],
+  [3200, 10600, 850, 1300, 730],
+]
+const labels = ["Uncached input", "Cache reads", "Cache writes", "Output", "Reasoning"]
+const sum = (items: number[]) => items.reduce((total, i) => total + i, 0)
+const max = Math.max(...days.map(sum))
+---
+
+<section class="usage">
+  <div>
+    <small>Sample data · 7 days</small>
+    <h2>Follow the tokens.</h2>
+    <p>
+      Choose a day to inspect the breakdown. In Vulcan, open <code>/tokens</code> for up to 365 days of
+      activity.
+    </p>
+    <div class="bars">
+      {days.map((day, i) => (
+        <button
+          aria-label={"Day " + (i + 1) + ", " + sum(day) + " tokens"}
+          aria-pressed={i === 3}
+          data-counts={day.join(",")}
+        >
+          <span style={{ height: (sum(day) / max) * 100 + "%" }}></span>
+          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i]}
+        </button>
+      ))}
+    </div>
+  </div>
+  <div class="totals" aria-live="polite">
+    <small>Thursday · Total tokens</small>
+    <h2>{sum(days[3]).toLocaleString("en-US")}</h2>
+    {labels.map((label, i) => (
+      <div class="stat">
+        {label}
+        <span>{days[3][i].toLocaleString("en-US")}</span>
+      </div>
+    ))}
+  </div>
+</section>
+<script>
+  const bars = [...document.querySelectorAll<HTMLButtonElement>(".bars button")]
+  const totals = document.querySelector(".totals")!
+  bars.forEach((bar, i) => {
+    function select() {
+      bars.forEach((b) => b.setAttribute("aria-pressed", String(b === bar)))
+      const counts = bar.dataset.counts!.split(",").map(Number)
+      const name = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][i]
+      totals.querySelector("small")!.textContent = name + " · Total tokens"
+      totals.querySelector("h2")!.textContent = counts.reduce((a, b) => a + b, 0).toLocaleString("en-US")
+      totals
+        .querySelectorAll(".stat span")
+        .forEach((value, j) => (value.textContent = counts[j].toLocaleString("en-US")))
+    }
+    bar.onmouseenter = select
+    bar.onclick = select
+    bar.onfocus = select
+  })
+</script>

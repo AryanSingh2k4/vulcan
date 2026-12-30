@@ -1,5 +1,17 @@
 [
   {
+    "tag": "v2.7.0-vulcan.16.1",
+    "date": "2026-12-30",
+    "build": "Vulcan build 16.1",
+    "files": ["SHA256SUMS", "Vulcan-2.7.0-windows-x64-setup.exe", "Vulcan-2.7.0-windows-x64.zip"]
+  },
+  {
+    "tag": "v2.7.0-vulcan.14.1",
+    "date": "2026-12-30",
+    "build": "Vulcan build 14.1",
+    "files": ["SHA256SUMS", "Vulcan-2.7.0-windows-x64-setup.exe", "Vulcan-2.7.0-windows-x64.zip"]
+  },
+  {
     "tag": "v2.7.0-vulcan.12.1",
     "date": "2026-12-30",
     "build": "Vulcan build 12.1",
@@ -16,5 +28,23 @@
     "date": "2026-12-29",
     "build": "Vulcan build 9.1",
     "files": ["SHA256SUMS", "Vulcan-2.7.0-windows-x64-setup.exe", "Vulcan-2.7.0-windows-x64.zip"]
+  },
+  {
+    "tag": "v2.6.7-vulcan.7.1",
+    "date": "2026-12-29",
+    "build": "Vulcan build 7.1",
+    "files": ["SHA256SUMS", "Vulcan-2.6.7-windows-x64-setup.exe", "Vulcan-2.6.7-windows-x64.zip"]
+  },
+  {
+    "tag": "v2.6.7-vulcan.6.1",
+    "date": "2026-12-29",
+    "build": "Vulcan build 6.1",
+    "files": ["SHA256SUMS", "Vulcan-2.6.7-windows-x64-setup.exe", "Vulcan-2.6.7-windows-x64.zip"]
+  },
+  {
+    "tag": "v2.6.7",
+    "date": "2026-12-28",
+    "build": "Vulcan build 4.1",
+    "files": ["SHA256SUMS", "Vulcan-2.6.7-windows-x64-setup.exe", "Vulcan-2.6.7-windows-x64.zip"]
   }
 ]

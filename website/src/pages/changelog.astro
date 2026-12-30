@@ -1,89 +1,298 @@
 ---
 import Page from "../Page.astro"
 import { releases, repo } from "../releases"
-const notes = [
+import upstream from "../upstream.json"
+import { history } from "../latest"
+const shipped = history.find((r) => r.tag.startsWith("v2.7.0-vulcan.16."))
+const builds = [
+  [
+    shipped?.tag || "Pending release",
+    shipped?.date || "On main",
+    "0082c5f1",
+    "Desktop channel and usage corrections",
+    {
+      Added: [
+        "Open Overview before sending the first message. Use Commands and Token history from a draft.",
+        "Hover or click a calendar day for the date, total and five token categories.",
+      ],
+      Fixed: [
+        "The composer reads the last measured step’s raw counters instead of the adjusted context size.",
+        "Collapsed projects no longer leave five shortcut buttons along the left edge.",
+        "Overview measures the available panel and returns once a side tool closes.",
+        "The launcher, library, installer, tray and notification resources use the Vulcan artwork on stable builds.",
+      ],
+      Changed: [
+        "The desktop now uses the stable Rune channel. Healthy bundled plugins stay hidden in normal settings. Disabled or failed plugins remain visible for recovery.",
+        "Calendar tiles, legend, lines and bars use theme accents. The Extensions button and English setup labels distinguish the menu from Overview.",
+        "The website gained light and dark themes and a local sample workspace.",
+      ],
+      Removed: ["Removed the compact shortcut rail and the fixed green calendar palette."],
+    },
+  ],
   [
     "v2.7.0-vulcan.14.1",
-    "Website and release automation",
+    "2026-12-30",
     "6e774603",
-    "The first standalone Vulcan site shipped. The sync script now excludes website files, and website-only pushes skip the Windows workflow. This installer rebuild carries the same desktop features as build 12.1.",
+    "Website and packaging",
+    {
+      Added: ["Published the standalone site and GitHub download links."],
+      Changed: [
+        "Separated website files from the upstream sync patch and Windows release checks. Desktop functionality is unchanged from build 12.1.",
+      ],
+    },
   ],
   [
     "v2.7.0-vulcan.12.1",
-    "Live English dictation and scoped usage",
+    "2026-12-30",
     "fe5d2e7a",
-    "Stream partial transcripts into the composer with Smallest.ai Live. Choose a microphone and supply vocabulary hints for coding. Filter token history to a conversation or project, compare adjacent periods and export daily counts to CSV.",
+    "Live dictation and usage filters",
+    {
+      Added: [
+        "Stream partial English transcripts with Smallest.ai Live. Select the default or communications microphone.",
+        "Add up to twelve vocabulary hints to Coding or Live. Retry a failed upload once within 60 seconds.",
+        "Filter history by provider, project or conversation. Compare adjacent periods and export daily totals and recorded amounts as CSV.",
+        "Resize Overview and collapse individual sections. Preferences persist across sessions.",
+      ],
+      Changed: [
+        "Pulse Pro handles general English. Coding boosts technical vocabulary. Audio preprocessing trims near-silence and limits gain.",
+        "Interrupted Live transcripts can be recovered as unsent drafts.",
+      ],
+      Removed: [
+        "Removed non-English dictation modes. Existing language selections fall back to English Pulse Pro.",
+      ],
+    },
   ],
   [
     "v2.7.0-vulcan.10.1",
-    "Jump between prompts",
+    "2026-12-29",
     "650aaa1a",
-    "Preview nearby requests from the conversation timeline and jump with Ctrl+Alt+[ or Ctrl+Alt+]. The workspace gained a collapsible Overview with access to tools, subagents and active tasks.",
+    "Conversation navigation",
+    {
+      Added: [
+        "Preview nine nearby prompts on the left rail. Use Ctrl+Alt+[ and Ctrl+Alt+] to jump or search all messages.",
+        "Open the collapsible Overview for workspace tools, subagents and tasks.",
+      ],
+      Changed: [
+        "Refreshed the sidebar and composer. Available thinking traces start expanded in each timeline preset.",
+        "Improved audio capture and dictation controls.",
+      ],
+    },
   ],
   [
     "v2.7.0",
-    "OpenCode 2.7 lands in Vulcan",
+    "2026-12-29",
     "79509db0",
-    "Integrated the stable engine update and reconciled Vulcan’s desktop customizations. Code Mode now handles fetch requests. Review the upstream permission and Home folder changes before migrating an older configuration.",
+    "OpenCode 2.7 integration",
+    {
+      Added: [
+        "Code Mode scripts can call allowlisted OpenCode API routes under the opencode_api permission.",
+      ],
+      Changed: [
+        "Migrated to the upstream Home folder setting. Git project IDs are normalized and existing sessions migrate automatically.",
+      ],
+      Removed: [
+        "The standalone webfetch tool was replaced by fetch() inside Code Mode. Review custom agent instructions that explicitly request webfetch.",
+      ],
+    },
   ],
   [
     "v2.6.7-vulcan.7.1",
-    "Dictation in the Windows composer",
+    "2026-12-29",
     "4bfee4ca",
-    "Record a prompt with the microphone button or Ctrl+Shift+M. Smallest.ai transcribes the take using your own key, stored in Windows Credential Manager.",
+    "Windows voice input",
+    {
+      Added: [
+        "Connect Smallest.ai with a personal key in Windows Credential Manager.",
+        "Use the mic button or Ctrl+Shift+M to dictate into the composer. Edit the transcript before submitting.",
+      ],
+    },
   ],
   [
     "v2.6.7-vulcan.6.1",
-    "A shared visual language",
+    "2026-12-29",
     "1baa7fd8",
-    "Updated the welcome wordmark, navigation and conversation surfaces so drafts and existing sessions share the same visual treatment.",
+    "Desktop identity",
+    {
+      Changed: [
+        "Unified the Vulcan welcome wordmark, project navigation, drafts and active conversation surfaces.",
+      ],
+    },
   ],
   [
     "v2.6.7",
-    "Project-first navigation",
+    "2026-12-28",
     "d8a21354",
-    "Group conversations by project in the sidebar and return to top tabs through Layout preferences. Adjusted Markdown height estimates for the wider conversation column.",
+    "Project-first desktop",
+    {
+      Changed: [
+        "The sidebar groups conversations by project. Top tabs are available under Layout.",
+        "Windows releases now follow the upstream public version with separate Vulcan build numbers.",
+      ],
+      Fixed: ["Adjusted Markdown line estimates to match the wider conversation column."],
+    },
   ],
   [
     "vulcan-2.1",
-    "A separate Windows installation",
+    "2026-12-28",
     "521b3a3a",
-    "Vulcan gained a dedicated profile, installer identity, background service and URL scheme so it can run alongside OpenCode. Moving from this build requires running the current installer once.",
+    "Separate Windows installation",
+    {
+      Added: [
+        "Introduced a dedicated Start menu entry, vulcan:// links, profile and background service.",
+        "Bundled the versioned OpenCode backend and monochrome Vulcan icons.",
+      ],
+      Changed: [
+        "Paid providers need to be connected in the new profile. Run the latest installer once to move from this release.",
+      ],
+    },
   ],
   [
     "vulcan-1.1",
-    "Verified Windows releases",
+    "2026-12-28",
     "d569c946",
-    "Introduced stable upstream synchronization and GitHub build provenance for Windows downloads.",
+    "Usage history and verified releases",
+    {
+      Added: [
+        "Shipped Windows x64 installer and portable packages with GitHub provenance and stable release synchronization.",
+        "Inspect daily usage as tiles, bars or a line. Filter by year and model and compare model shares in a donut chart.",
+        "Hover totals to inspect input, cache reads, cache writes, output and reasoning.",
+        "Track cache rate, estimated lifetime, CPU and RAM under the composer. Added token history and resource meters to the terminal interface.",
+      ],
+    },
   ],
-]
+] as const
 ---
 
 <Page
   label="Changelog"
-  title="What changed."
-  description="Release notes for Vulcan on Windows. Each entry links to the code and the files that shipped."
+  title="Release notes"
+  description="Windows builds, migration notes and engine updates. Each entry links to the code that shipped."
 >
-  {notes.map(([tag, title, sha, body]) => (
-    <article class="row">
-      <div>
-        <small>{tag}</small>
-        <h2>{title}</h2>
-      </div>
-      <div>
-        <p>{body}</p>
-        <p>
-          <a href={releases + "/tag/" + tag}>Release files ↗</a> ·{" "}
-          <a href={repo + "/commit/" + sha}>Source {sha} ↗</a>
-          {tag === "v2.7.0" && (
-            <>
-              {" "}
-              · <a href="https://github.com/anomalyco/opencode/releases/tag/v2.7.0">Upstream notes ↗</a>
-            </>
+  <div class="filters">
+    {["All", "Added", "Changed", "Fixed", "Removed"].map((t, i) => (
+      <button aria-pressed={i === 0}>{t}</button>
+    ))}
+  </div>
+  {builds.map(([tag, date, sha, title, notes]) => {
+    const engine = upstream[tag as keyof typeof upstream]
+    return (
+      <article class="row">
+        <div>
+          <small>{date}</small>
+          <h2>{title}</h2>
+          <p>{tag}</p>
+          <p>
+            <a href={repo + "/commit/" + sha}>Source ↗</a>{" "}
+            {tag.startsWith("v") && <a href={releases + "/tag/" + tag}>Downloads ↗</a>}
+          </p>
+        </div>
+        <div>
+          {Object.entries(notes).map(([type, items]) => (
+            <section data-type={type}>
+              <b>{type}</b>
+              <ul>
+                {items.map((item: string) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {engine && (
+            <details>
+              <summary>
+                OpenCode {tag} · {engine.length} upstream changes
+              </summary>
+              <p>
+                From <a href="https://opencode.ai/changelog">OpenCode’s changelog</a>. Includes terminal and
+                server changes outside Vulcan’s Windows interface.
+              </p>
+              {["features", "improved", "fixed"].map((group) => (
+                <div>
+                  <h3>{group}</h3>
+                  <ul>
+                    {engine
+                      .filter((i) => i.group === group)
+                      .map((i) => (
+                        <li>
+                          {i.body}{" "}
+                          {i.prs.map((pr) => (
+                            <a href={"https://github.com/anomalyco/opencode/pull/" + pr}>#{pr} </a>
+                          ))}
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              ))}
+            </details>
           )}
-        </p>
-      </div>
-    </article>
-  ))}
-  <a href={releases}>All builds on GitHub ↗</a>
+        </div>
+      </article>
+    )
+  })}
+  <a href={releases}>Browse all releases ↗</a>
 </Page>
+<script>
+  const filters = document.querySelectorAll<HTMLButtonElement>(".filters button")
+  filters.forEach(
+    (b) =>
+      (b.onclick = () => {
+        filters.forEach((f) => f.setAttribute("aria-pressed", String(b === f)))
+        const all = b.textContent === "All"
+        document.querySelectorAll("article").forEach((row) => {
+          row
+            .querySelectorAll("section")
+            .forEach((section) => (section.hidden = !all && section.dataset.type !== b.textContent))
+          row.querySelectorAll("details").forEach((detail) => (detail.hidden = !all))
+          row.hidden = !row.querySelector("section:not([hidden])")
+        })
+      }),
+  )
+</script>
+<style>
+  .filters {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 38px;
+    flex-wrap: wrap;
+  }
+  .filters button,
+  b {
+    background: var(--soft);
+    padding: 7px 15px;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  button[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  h2 {
+    margin: 15px 0;
+  }
+  h3 {
+    text-transform: capitalize;
+  }
+  section {
+    margin: 10px 0 30px;
+  }
+  b {
+    color: var(--accent);
+  }
+  [data-type="Removed"] b {
+    color: var(--paper);
+  }
+  ul {
+    list-style: disc;
+    padding-left: 20px;
+    margin: 20px 0;
+  }
+  li {
+    line-height: 1.6;
+    margin-bottom: 10px;
+    color: var(--muted);
+  }
+  a {
+    margin-right: 10px;
+  }
+</style>

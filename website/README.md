@@ -20,4 +20,10 @@ in the browser so new builds appear without redeploying. If GitHub is unavailabl
 keeps the static build data. If the build cannot reach GitHub either, it uses src/snapshot.json.
 Refresh that snapshot from published Vulcan releases when changing the packaging format.
 
-The sample workspace runs in the browser. It uses synthetic daily totals and edits CSS locally. Update the editorial changelog when publishing a new build.
+The root route mirrors packages/desktop/apps/desktop/src/shell/view/home.rs and
+shell/navigation/list.rs. Home uses local sample sessions, the desktop wordmark
+and the bundled Inter font. No provider calls or desktop runtime are needed.
+
+Update src/pages/changelog.astro for each desktop release. Group user-visible changes by
+Added, Changed, Fixed and Removed. Keep the matching OpenCode notes in src/upstream.json,
+sourced from https://opencode.ai/changelog.json and keyed by the engine tag.

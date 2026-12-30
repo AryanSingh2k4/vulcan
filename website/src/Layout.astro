@@ -1,4 +1,5 @@
 ---
+import artwork from "./wordmark.svg?raw"
 import Moon from "@lucide/astro/icons/moon"
 import Sun from "@lucide/astro/icons/sun"
 import Menu from "@lucide/astro/icons/menu"
@@ -7,6 +8,7 @@ import ArrowUpRight from "@lucide/astro/icons/arrow-up-right"
 import ArrowDownToLine from "@lucide/astro/icons/arrow-down-to-line"
 import { repo } from "./releases"
 import "./style.css"
+const logo = artwork.replace(/<style>[\s\S]*?<\/style>/, "")
 const {
   title,
   description = "An independent Windows desktop for OpenCode with project conversations, token history, cache insights and English dictation.",
@@ -24,12 +26,12 @@ const nav = [
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#fcf7ee" />
+    <meta name="theme-color" content="#1b1b1b" />
     <link rel="icon" href="/icon.svg" />
     <title>{title} · Vulcan</title>
     <script is:inline>
       try {
-        if (localStorage.getItem("vulcan-theme") === "dark") document.documentElement.dataset.theme = "dark"
+        if (localStorage.getItem("vulcan-theme") === "light") document.documentElement.dataset.theme = "light"
       } catch {}
     </script>
   </head>
@@ -40,11 +42,7 @@ const nav = [
     <header class:list={{ overlay: Astro.url.pathname === "/" }}>
       <div class="wrap flex items-center justify-between">
         <a class="brand" href="/" aria-label="Vulcan home">
-          <svg width="37" height="32" viewBox="0 0 38 30" aria-hidden="true">
-            <path fill="var(--accent)" d="M0 0H11L17 13L12 24Z M14 0H23L18.5 9Z" />
-            <path fill="currentColor" d="M13 30L27 0H38L24 30Z" />
-          </svg>
-          Vulcan
+          <span set:html={logo} />
         </a>
         <nav id="nav" aria-label="Main">
           {nav.map(([name, url]) => (
@@ -88,23 +86,39 @@ const nav = [
     </main>
     <footer class="wrap">
       <div>
-        <b>Vulcan</b>
+        <a href="/" class="brand">
+          <span set:html={logo} />
+        </a>
         <p>
-          Independent Windows build of <a href="https://opencode.ai">OpenCode ↗</a>
+          Independent Windows desktop built on <a href="https://opencode.ai">OpenCode</a>.
         </p>
       </div>
-      <div class="flex flex-wrap gap-6">
-        <a href="/docs/">Docs</a>
-        <a href="/roadmap/">Roadmap</a>
+      <div>
+        <b>Product</b>
+        <a href="/">Workspace</a>
+        <a href="/features/">Features</a>
+        <a href="/download/">Download</a>
+        <a href="/changelog/">Changelog</a>
+      </div>
+      <div>
+        <b>Resources</b>
+        <a href="/docs/">Documentation</a>
+        <a href="/docs/#Troubleshooting">Troubleshooting</a>
         <a href="/privacy/">Privacy</a>
+        <a href="/roadmap/">Roadmap</a>
+      </div>
+      <div>
+        <b>Community</b>
         <a href={repo}>GitHub ↗</a>
+        <a href={repo + "/issues"}>Report a bug ↗</a>
+        <a href={repo + "/releases"}>Releases ↗</a>
       </div>
     </footer>
     <script>
       import { endpoint, parse, links } from "./releases"
       document.querySelector("#theme")!.addEventListener("click", () => {
         const root = document.documentElement
-        root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"
+        root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light"
         try {
           localStorage.setItem("vulcan-theme", root.dataset.theme)
         } catch {}

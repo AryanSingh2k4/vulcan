@@ -5,200 +5,346 @@ import { repo } from "../releases"
 
 <Page
   label="Docs"
-  title="Getting started."
+  title="Vulcan handbook"
   description="From a fresh Windows install to your first project, conversation and usage report."
 >
-  <label class="search">
-    Find a topic <input type="search" placeholder="Try cache, microphone or sign-in" />
-  </label>
-  <p id="empty" hidden>
-    No matching topic. Clear the search to see every guide.
-  </p>
-  <div class="doclinks" role="navigation" aria-label="On this page">
-    {[
-      "Setup",
-      "Models",
-      "Navigation",
-      "Dictation",
-      "Usage",
-      "Updates",
-      "Verification",
-      "Troubleshooting",
-    ].map((name) => (
-      <a href={"#" + name}>{name}</a>
-    ))}
-  </div>
-  <section id="Setup" class="row">
-    <h2>01 &nbsp; Setup</h2>
+  <div class="handbook">
+    <aside>
+      <label class="search">
+        Find a topic <input type="search" placeholder="Try cache, microphone or sign-in" />
+      </label>
+      <p id="empty" hidden>
+        No matching topic. Clear the search to see every guide.
+      </p>
+      <div class="doclinks" role="navigation" aria-label="On this page">
+        {[
+          "Setup",
+          "Models",
+          "Navigation",
+          "Dictation",
+          "Usage",
+          "Updates",
+          "Verification",
+          "Troubleshooting",
+          "Playground",
+          "Extensions",
+          "Permissions",
+          "CodeMode",
+          "Shortcuts",
+        ].map((name) => (
+          <a href={"#" + name}>{name}</a>
+        ))}
+      </div>
+    </aside>
     <div>
-      <p>
-        Choose the <a href="/download/">Windows installer or portable ZIP</a>. Verify the file, then run the
-        installer or extract the full archive and open Vulcan. The profile lives in{" "}
-        <code>%APPDATA%\Vulcan</code>.
-      </p>
-      <p>
-        Use the folder button in the sidebar to open a trusted project. Pick a model, then try asking “Where
-        does this project start?” Review requests for permissions before allowing actions.
-      </p>
-      <h3>Keep an existing install</h3>
-      <p>
-        Vulcan uses its own Start menu entry, service and <code>vulcan://</code> links. Installed and portable
-        Vulcan builds share a profile. Project files, local configuration and environment variables may also
-        be visible to OpenCode. Back up project changes before trying a new agent.
-      </p>
-    </div>
-  </section>
-  <section id="Models" class="row">
-    <h2>02 &nbsp; Models</h2>
-    <p>
-      Choose an available free model from the model picker or connect a provider with your credentials.
-      OpenCode manages provider and MCP sign-in. A new Vulcan profile starts with separate credentials. See{" "}
-      <a href="https://opencode.ai/docs/providers/">OpenCode providers</a> for configuration.
-    </p>
-  </section>
-  <section id="Navigation" class="row">
-    <h2>03 &nbsp; Navigation</h2>
-    <div>
-      <p>
-        Browse project conversations in the sidebar. Hover over the dots beside a conversation to preview up
-        to nine prompts. Use <kbd>Ctrl+Alt+[</kbd> and <kbd>Ctrl+Alt+]</kbd> to move between them.
-      </p>
-      <p>
-        On wide windows, toggle Overview in the upper right. Collapse individual sections or cycle the width.
-        To switch back to top tabs, open Settings → Preferences → Layout.
-      </p>
-      <h3>Follow a change</h3>
-      <p>
-        Open a conversation and select a nearby prompt in the dot rail. Choose Search all messages for older
-        requests. Use Review to inspect edits before committing. Opening a tool can take over the right-hand
-        space. Close the tool to return to Overview.
-      </p>
-    </div>
-  </section>
-  <section id="Dictation" class="row">
-    <h2>04 &nbsp; Dictation</h2>
-    <div>
-      <p>
-        Open Settings → Preferences → Dictation · Smallest.ai. Save your API key, choose your microphone and
-        select Pulse Pro, Coding or Live. All three use English. Coding and Live accept up to twelve custom
-        terms.
-      </p>
-      <p>
-        Hold <kbd>Ctrl+Shift+M</kbd> and release to transcribe, or toggle the mic button. Review the result
-        before sending. <kbd>Esc</kbd> discards the take. <kbd>Enter</kbd> during recording requests
-        transcription and submission. <a href="/privacy/">Check what leaves your device</a>.
-      </p>
-      <h3>Choose when to send audio</h3>
-      <p>
-        Pulse Pro uploads when you finish. Coding adds vocabulary hints to the completed recording. Live
-        streams while you speak and can show partial words. Esc cannot recall audio already transmitted.
-        Recording stops after five minutes.
-      </p>
-      <p>
-        Enter hints as comma-separated terms, for example <code>PostgreSQL, Vite, TypeScript</code>. Hints
-        appear in request URLs. Keep secrets out. Leave the key field empty when changing modes to keep your
-        saved key. Remove deletes it and restores Hex if installed.
-      </p>
-    </div>
-  </section>
-  <section id="Usage" class="row">
-    <h2>05 &nbsp; Usage</h2>
-    <div>
-      <p>
-        Enter <code>/tokens</code> or open Settings → Token history. Choose a time range and filter by
-        provider or model. Within a session you can narrow the results to that conversation or project. Export
-        CSV saves daily totals and recorded costs.
-      </p>
-      <p>
-        Hover over a total for input, cache reads and writes, output and reasoning. Cache expiry is an
-        estimate. CPU and RAM reflect the desktop machine. Read the{" "}
-        <a href={repo + "/blob/main/packages/desktop/docs/token-history.md"}>meter definitions</a>.
-      </p>
-      <h3>Check a total</h3>
-      <p>
-        History adds uncached input, cache reads, cache writes, output and reasoning reported across steps. A
-        single step with 3,483 fresh input, 1,792 cache reads, 10 output and 1 reasoning token totals 5,286.
-        The header shows the current context. After more turns or compaction, it can differ substantially from
-        your daily usage.
-      </p>
-      <h3>Read the cache meter</h3>
-      <p>
-        In that example, 1,792 divided by 5,275 prompt tokens gives a 34% hit rate. Expiry uses reported write
-        tiers when available, then the requested lifetime or model configuration. TTL ? means the lifetime is
-        unknown. Changing a prompt prefix or provider eviction can cause an earlier miss.
-      </p>
-      <p>
-        Use Models to inspect share by model. Other combines smaller contributions. Unattributed means the
-        recorded usage had no model metadata. Recorded costs may reflect catalog pricing and can differ from a
-        subscription bill.
-      </p>
-    </div>
-  </section>
-  <section id="Updates" class="row">
-    <h2>06 &nbsp; Updates</h2>
-    <p>
-      For verified updates on quit, use the installer and sign in to the latest GitHub CLI installed in
-      Program Files. Enable automatic checks and install on quit in Settings. You can always{" "}
-      <a href="/download/">download a release manually</a>.
-    </p>
-  </section>
-  <section id="Verification" class="row">
-    <h2>07 &nbsp; Verify a download</h2>
-    <div>
-      <p>
-        Download the installer or ZIP and SHA256SUMS from the same <a href={repo + "/releases"}>release</a>.
-        Different Vulcan builds can share a filename. Keep them in separate folders.
-      </p>
-      <p>
-        In PowerShell, switch to the download folder. Replace the example filename with the exact one you
-        downloaded.
-      </p>
-      <pre>Get-FileHash .\Vulcan-2.7.0-windows-x64-setup.exe -Algorithm SHA256
+      <section id="Setup" class="row">
+        <h2>01 &nbsp; Setup</h2>
+        <div>
+          <p>
+            Choose the <a href="/download/">Windows installer or portable ZIP</a>. Verify the file, then run
+            the installer or extract the full archive and open Vulcan. The profile lives in{" "}
+            <code>%APPDATA%\Vulcan</code>.
+          </p>
+          <p>
+            Use the folder button in the sidebar to open a trusted project. Pick a model, then try asking
+            “Where does this project start?” Review requests for permissions before allowing actions.
+          </p>
+          <h3>Keep an existing install</h3>
+          <p>
+            Vulcan uses its own Start menu entry, service and <code>vulcan://</code> links. Installed and
+            portable Vulcan builds share a profile. Project files, local configuration and environment
+            variables may also be visible to OpenCode. Back up project changes before trying a new agent.
+          </p>
+        </div>
+      </section>
+      <section id="Models" class="row">
+        <h2>02 &nbsp; Models</h2>
+        <p>
+          Choose an available free model from the model picker or connect a provider with your credentials.
+          OpenCode manages provider and MCP sign-in. A new Vulcan profile starts with separate credentials.
+          See <a href="https://opencode.ai/docs/providers/">OpenCode providers</a> for configuration.
+        </p>
+      </section>
+      <section id="Navigation" class="row">
+        <h2>03 &nbsp; Navigation</h2>
+        <div>
+          <p>
+            Browse project conversations in the sidebar. Hover over the dots beside a conversation to preview
+            up to nine prompts. Use <kbd>Ctrl+Alt+[</kbd> and <kbd>Ctrl+Alt+]</kbd> to move between them.
+          </p>
+          <p>
+            On wide windows, toggle Overview in the upper right. Collapse individual sections or cycle the
+            width. To switch back to top tabs, open Settings → Preferences → Layout.
+          </p>
+          <h3>Follow a change</h3>
+          <p>
+            Open a conversation and select a nearby prompt in the dot rail. Choose Search all messages for
+            older requests. Use Review to inspect edits before committing. Opening a tool can take over the
+            right-hand space. Close the tool to return to Overview.
+          </p>
+        </div>
+      </section>
+      <section id="Dictation" class="row">
+        <h2>04 &nbsp; Dictation</h2>
+        <div>
+          <p>
+            Open Settings → Preferences → Dictation · Smallest.ai. Save your API key, choose your microphone
+            and select Pulse Pro, Coding or Live. All three use English. Coding and Live accept up to twelve
+            custom terms.
+          </p>
+          <p>
+            Hold <kbd>Ctrl+Shift+M</kbd> and release to transcribe, or toggle the mic button. Review the
+            result before sending. <kbd>Esc</kbd> discards the take. <kbd>Enter</kbd> during recording
+            requests transcription and submission. <a href="/privacy/">Check what leaves your device</a>.
+          </p>
+          <h3>Choose when to send audio</h3>
+          <p>
+            Pulse Pro uploads when you finish. Coding adds vocabulary hints to the completed recording. Live
+            streams while you speak and can show partial words. Esc cannot recall audio already transmitted.
+            Recording stops after five minutes.
+          </p>
+          <p>
+            Enter hints as comma-separated terms, for example <code>PostgreSQL, Vite, TypeScript</code>. Hints
+            appear in request URLs. Keep secrets out. Leave the key field empty when changing modes to keep
+            your saved key. Remove deletes it and restores Hex if installed.
+          </p>
+        </div>
+      </section>
+      <section id="Usage" class="row">
+        <h2>05 &nbsp; Usage</h2>
+        <div>
+          <p>
+            Enter <code>/tokens</code> or open Settings → Token history. Choose a time range and filter by
+            provider or model. Within a session you can narrow the results to that conversation or project.
+            Export CSV saves daily totals and recorded costs.
+          </p>
+          <p>
+            Hover over a total for input, cache reads and writes, output and reasoning. Cache expiry is an
+            estimate. CPU and RAM reflect the desktop machine. Read the{" "}
+            <a href={repo + "/blob/main/packages/desktop/docs/token-history.md"}>meter definitions</a>.
+          </p>
+          <h3>Check a total</h3>
+          <p>
+            History adds uncached input, cache reads, cache writes, output and reasoning reported across
+            steps. A single step with 3,483 fresh input, 1,792 cache reads, 10 output and 1 reasoning token
+            totals 5,286. The header shows the current context. After more turns or compaction, it can differ
+            substantially from your daily usage.
+          </p>
+          <h3>Read the cache meter</h3>
+          <p>
+            In that example, 1,792 divided by 5,275 prompt tokens gives a 34% hit rate. Expiry uses reported
+            write tiers when available, then the requested lifetime or model configuration. TTL ? means the
+            lifetime is unknown. Changing a prompt prefix or provider eviction can cause an earlier miss.
+          </p>
+          <p>
+            Use Models to inspect share by model. Other combines smaller contributions. Unattributed means the
+            recorded usage had no model metadata. Recorded costs may reflect catalog pricing and can differ
+            from a subscription bill.
+          </p>
+        </div>
+      </section>
+      <section id="Updates" class="row">
+        <h2>06 &nbsp; Updates</h2>
+        <p>
+          For verified updates on quit, use the installer and sign in to the latest GitHub CLI installed in
+          Program Files. Enable automatic checks and install on quit in Settings. You can always{" "}
+          <a href="/download/">download a release manually</a>.
+        </p>
+      </section>
+      <section id="Verification" class="row">
+        <h2>07 &nbsp; Verify a download</h2>
+        <div>
+          <p>
+            Download the installer or ZIP and SHA256SUMS from the same{" "}
+            <a href={repo + "/releases"}>release</a>. Different Vulcan builds can share a filename. Keep them
+            in separate folders.
+          </p>
+          <p>
+            In PowerShell, switch to the download folder. Replace the example filename with the exact one you
+            downloaded.
+          </p>
+          <pre>Get-FileHash .\Vulcan-2.7.0-windows-x64-setup.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS</pre>
-      <p>
-        Compare all 64 characters of the hash with the corresponding line. Letter case does not matter. Stop
-        if the values differ. Matching checksums help detect damaged files. For build provenance, use an
-        authenticated GitHub CLI and check the repository on the attestation.
-      </p>
-      <pre>gh attestation verify .\Vulcan-2.7.0-windows-x64-setup.exe --repo AryanSingh2k4/vulcan</pre>
-      <p>
-        Windows may still warn about an unknown publisher because the files lack an Authenticode signature.
-      </p>
+          <p>
+            Compare all 64 characters of the hash with the corresponding line. Letter case does not matter.
+            Stop if the values differ. Matching checksums help detect damaged files. For build provenance, use
+            an authenticated GitHub CLI and check the repository on the attestation.
+          </p>
+          <pre>gh attestation verify .\Vulcan-2.7.0-windows-x64-setup.exe --repo AryanSingh2k4/vulcan</pre>
+          <p>
+            Windows may still warn about an unknown publisher because the files lack an Authenticode
+            signature.
+          </p>
+        </div>
+      </section>
+      <section id="Troubleshooting" class="row">
+        <h2>08 &nbsp; Troubleshooting</h2>
+        <div>
+          <h3>History is empty</h3>
+          <p>
+            Confirm the active server and profile. A fresh Vulcan profile has separate history. Reset filters
+            to All projects, All providers and All models. Set Last 365 days and press Refresh after a
+            completed reply. Check the UTC date if the reply was near midnight. An older remote server may
+            lack the daily usage endpoint.
+          </p>
+          <h3>The model picker changed</h3>
+          <p>
+            Free models depend on the provider’s current catalog. Reconnect the provider from Vulcan if you
+            previously signed in through another desktop app. Check available models before changing any
+            project configuration.
+          </p>
+          <h3>Dictation failed</h3>
+          <p>
+            Check Windows microphone privacy settings and the selected input. If the waveform moves, check
+            network access, the saved key and remaining credits. For a failed upload, use the retry arrow
+            within 60 seconds. A second request may incur a charge. Recover interrupted Live previews as
+            unsent drafts.
+          </p>
+          <h3>Overview disappeared</h3>
+          <p>
+            Close an open side tool, widen the window and use the right layout control. The Extensions menu
+            contains MCP, plugins and skills. It is separate from Overview.
+          </p>
+        </div>
+      </section>
+      <section id="Playground" class="row">
+        <h2>09 &nbsp; Home preview</h2>
+        <p>
+          Open <a href="/">Vulcan Home</a> to explore example sessions. Search by title or filter by project.
+          Select a conversation to read a sample exchange. Use the Home icon to return to the list.
+        </p>
+        <p>
+          Choose New conversation to draft a prompt. Drafts stay in this tab and disappear on refresh. The
+          preview has no access to your files, providers or desktop history.{" "}
+          <a href="/download/">Install Vulcan</a> to run a prompt against a model.
+        </p>
+      </section>
+      <section class="row" id="Extensions">
+        <h2>10 &nbsp; Extensions</h2>
+        <h3>Find the right scope</h3>
+        <p>
+          Settings → Extensions shows the selected server’s MCPs, Plugins and Skills. Confirm which server
+          you’re looking at before changing anything. Project-level configuration follows a repository. Global
+          configuration applies across your projects on that server.
+        </p>
+        <h3>Connect an MCP tool</h3>
+        <p>
+          Start with one trusted server. Follow its documentation for a local command or remote URL. For a
+          remote service, the following is a configuration template. Replace the example URL with your
+          provider’s endpoint and merge the entry into your existing <code>opencode.json</code>.
+        </p>
+        <pre>{JSON.stringify({mcp:{docs:{type:"remote",url:"https://example.com/mcp",enabled:true}}},null,2)}</pre>
+        <p>
+          Open the MCPs tab and check the connection. If the service requests sign-in, review its permissions
+          in the browser. Test with a read-only question before enabling changes. Turn the server off when you
+          no longer need its tools.
+        </p>
+        <h3>Plugins or skills?</h3>
+        <p>
+          Plugins run code. Review the package, publisher and requested access before adding one. A skill
+          supplies reusable instructions. For a project skill, create{" "}
+          <code>.opencode/skills/review/SKILL.md</code> and describe exactly when the agent should use it.
+        </p>
+        <pre>---
+name: review
+description: Review a patch before merging
+---
+
+Summarize the changed behavior.
+Flag missing tests and risky migrations.
+Report the files and lines that need attention.</pre>
+        <p>
+          On stable builds, the normal Plugins list hides healthy bundled components. A disabled or failed
+          component can reappear for recovery. These controls are separate from adding a plugin in your
+          configuration.
+        </p>
+      </section>
+      <section class="row" id="Permissions">
+        <h2>11 &nbsp; Permissions</h2>
+        <p>
+          Use a fresh branch and inspect the working tree before letting an agent edit. Choose Plan to
+          investigate, then switch to Build after you agree on scope. Review permission requests even when you
+          trust the selected model.
+        </p>
+        <h3>Start with a narrow task</h3>
+        <pre>Trace the timeout from the UI to the client.
+Identify the source file and the current duration.
+Do not edit files or run commands yet.</pre>
+        <p>
+          Ask for a patch to the identified file and a verification command. Review both the command and its
+          working directory. Where available, approve once for a one-off action. Deny an unexpected request
+          and ask why it is needed.
+        </p>
+        <h3>Inspect before committing</h3>
+        <pre>git status --short
+git diff --stat
+git diff</pre>
+        <p>
+          Git diff shows unstaged changes to tracked files. Inspect new files separately and use{" "}
+          <code>git diff --cached</code> to see staged changes. Check that local configuration and keys stay
+          out of the commit.
+        </p>
+      </section>
+      <section class="row" id="CodeMode">
+        <h2>12 &nbsp; Code Mode</h2>
+        <p>
+          Code Mode lets the model combine tool operations in a JavaScript runtime. For example, a script can
+          read several tool results, filter them to the files containing timeouts and return a short table.
+          The selected provider still receives the context needed to answer.
+        </p>
+        <h3>Migrating from older instructions</h3>
+        <p>
+          OpenCode 2.7 removed the standalone <code>webfetch</code> tool. Update skills that name it to
+          request <code>fetch()</code> inside Code Mode. Calls to allowlisted internal API routes use{" "}
+          <code>opencode:///api/...</code> and the separate <code>opencode_api</code> permission. Inspect the
+          route and action before granting access.
+        </p>
+        <p>
+          When a tool seems missing, check the connected server version, agent permissions and extension
+          status. Changing the model alone cannot make a server expose a disabled tool.
+        </p>
+      </section>
+      <section class="row" id="Shortcuts">
+        <h2>13 &nbsp; Keyboard reference</h2>
+        {[
+          ["Ctrl + Alt + [", "Previous user prompt"],
+          ["Ctrl + Alt + ]", "Next user prompt"],
+          ["Ctrl + Shift + M", "Hold to dictate, release to transcribe"],
+          ["Esc", "Discard the active recording"],
+          ["Enter", "Request submission while recording"],
+          ["/tokens", "Open token history"],
+          ["/btw", "Ask a side question"],
+          ["@", "Mention a file or context item"],
+        ].map(([key, action]) => (
+          <p>
+            <kbd>{key}</kbd>　{action}
+          </p>
+        ))}
+        <p>
+          For customized bindings, check Settings → Shortcuts. Slash commands go in the composer. The
+          website’s local sandbox has a shorter command list available through <code>/</code>.
+        </p>
+      </section>
     </div>
-  </section>
-  <section id="Troubleshooting" class="row">
-    <h2>08 &nbsp; Troubleshooting</h2>
-    <div>
-      <h3>History is empty</h3>
-      <p>
-        Confirm the active server and profile. A fresh Vulcan profile has separate history. Reset filters to
-        All projects, All providers and All models. Set Last 365 days and press Refresh after a completed
-        reply. Check the UTC date if the reply was near midnight. An older remote server may lack the daily
-        usage endpoint.
-      </p>
-      <h3>The model picker changed</h3>
-      <p>
-        Free models depend on the provider’s current catalog. Reconnect the provider from Vulcan if you
-        previously signed in through another desktop app. Check available models before changing any project
-        configuration.
-      </p>
-      <h3>Dictation failed</h3>
-      <p>
-        Check Windows microphone privacy settings and the selected input. If the waveform moves, check network
-        access, the saved key and remaining credits. For a failed upload, use the retry arrow within 60
-        seconds. A second request may incur a charge. Recover interrupted Live previews as unsent drafts.
-      </p>
-      <h3>Overview disappeared</h3>
-      <p>
-        Close an open side tool, widen the window and use the right layout control. The Extensions menu
-        contains MCP, plugins and skills. It is separate from Overview.
-      </p>
-    </div>
-  </section>
+  </div>
 </Page>
 <script>
   const field = document.querySelector<HTMLInputElement>(".search input")!
   const sections = [...document.querySelectorAll<HTMLElement>(".article section")]
+  const watch = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries)
+        if (entry.isIntersecting) {
+          document
+            .querySelectorAll(".doclinks a")
+            .forEach((a) =>
+              a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + entry.target.id),
+            )
+        }
+    },
+    { rootMargin: "-15% 0px -60% 0px" },
+  )
+  sections.forEach((s) => watch.observe(s))
   field.oninput = () => {
     const term = field.value.trim().toLowerCase()
     sections.forEach((section) => {
@@ -210,25 +356,87 @@ Get-Content .\SHA256SUMS</pre>
   }
 </script>
 <style>
+  .handbook {
+    display: grid;
+    grid-template-columns: 234px minmax(0, 1fr);
+    gap: 8%;
+    max-width: 1030px;
+    margin: auto;
+  }
+  aside {
+    position: sticky;
+    top: 100px;
+    align-self: start;
+    max-height: calc(100dvh - 120px);
+    overflow: auto;
+  }
   .search {
-    max-width: 550px;
-    margin: 0 auto 28px;
-    flex-wrap: wrap;
+    display: block;
+    color: var(--muted);
+    font-size: 14px;
   }
   .search input {
-    flex: 1;
-    min-width: 210px;
-    font-size: 16px;
+    display: block;
+    margin: 10px 0 18px;
     background: var(--panel);
+    width: 100%;
+    border-radius: 9px;
+    padding: 12px;
     border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 14px;
   }
-  .row > div {
-    min-width: 0;
+  .doclinks {
+    display: grid;
+  }
+  .doclinks a {
+    padding: 8px 10px;
+    border-left: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .doclinks a:hover,
+  .doclinks a[aria-current] {
+    color: var(--accent);
+    border-color: currentColor;
+  }
+  section.row {
+    display: block;
+    padding: 50px 0;
+  }
+  section:first-child {
+    padding-top: 0;
+    border: 0;
+  }
+  h2 {
+    margin-bottom: 25px;
   }
   h3 {
-    font-size: 24px;
-    margin-bottom: 10px;
+    font-size: 26px;
+    margin: 32px 0 15px;
+  }
+  p,
+  li {
+    line-height: 1.8;
+    color: var(--muted);
+  }
+  ol {
+    list-style: decimal;
+    padding-left: 22px;
+    margin-bottom: 20px;
+  }
+  li {
+    padding: 6px;
+  }
+  @media (max-width: 760px) {
+    .handbook {
+      display: block;
+    }
+    aside {
+      position: static;
+      margin-bottom: 36px;
+      max-height: none;
+    }
+    .doclinks {
+      grid-template-columns: 1fr 1fr;
+      font-size: 14px;
+    }
   }
 </style>
