@@ -1,109 +1,62 @@
 ---
 import Layout from "../Layout.astro"
 import Download from "../Download.astro"
-import Tour from "../Tour.astro"
-import { latest } from "../latest"
-import ArrowDown from "@lucide/astro/icons/arrow-down"
-import ArrowLeft from "@lucide/astro/icons/arrow-left"
-import ArrowRight from "@lucide/astro/icons/arrow-right"
-import ChevronRight from "@lucide/astro/icons/chevron-right"
-import Play from "@lucide/astro/icons/play"
-import Pause from "@lucide/astro/icons/pause"
+import Playground from "../Playground.astro"
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right"
 ---
 
-<Layout title="AI coding workspace for Windows">
-  <link slot="head" rel="preload" href="/volcano.webp" as="image" />
-  <section class="hero" aria-label="Vulcan desktop">
-    <div class="terrain" aria-hidden="true">
-      <img src="/volcano.webp" class="visible-scene" alt="" fetchpriority="high" />
-      <img data-src="/summit.webp" alt="" />
-      <img data-src="/dunes.webp" alt="" />
-      <canvas></canvas>
-    </div>
-    <div class="wrap stage">
-      <div class="pitch">
-        <a class="badge" href="/changelog/">
-          <i></i>Vulcan <span data-release="version">{latest.version}</span>
-          <ChevronRight size={14} />
-        </a>
-        <div aria-live="polite" id="message">
-          <h1>
-            Code with
-            <br />
-            clarity.
-          </h1>
-          <p>
-            A native AI coding workspace for Windows. Built on OpenCode with voice dictation, token history
-            and live cache insights.
-          </p>
-        </div>
-        <div class="flex gap-3 actions">
-          <Download />
-          <a class="action" id="demo" href="#tour">
-            <Play size={15} fill="currentColor" /> Watch demo
-          </a>
-        </div>
-      </div>
-      <div class="hero-base flex items-center justify-between">
-        <a href="#tour" class="explore flex items-center gap-3">
-          <ArrowDown size={17} /> <span>Scroll to explore</span>
-        </a>
-        <div class="controls flex items-center" role="group" aria-label="Landscape slides">
-          <button class="motion" aria-label="Pause motion">
-            <Pause size={15} />
-            <Play size={15} />
-          </button>
-          <span id="current">01</span>
-          <div class="track">
-            <i></i>
-          </div>
-          <span>03</span>
-          <button aria-label="Previous slide" class="round" id="prev">
-            <ArrowLeft size={18} />
-          </button>
-          <button aria-label="Next slide" class="round" id="next">
-            <ArrowRight size={18} />
-          </button>
-        </div>
-      </div>
-    </div>
-  </section>
-  <Tour />
-  <section class="wrap faq reveal">
-    <h2>Common questions</h2>
-    <div>
-      {[
-        [
-          "Can I keep my OpenCode installation?",
-          "Yes. Vulcan uses its own profile, Start menu entry and background service. Project files, project configuration and environment variables can still be shared.",
-        ],
-        [
-          "Do I need a Vulcan account?",
-          "No. Pick an available free model or connect a provider through OpenCode. Provider terms, costs and rate limits apply.",
-        ],
-        [
-          "What does the cache meter measure?",
-          "The percentage uses reported input and cache counts. The warm timer estimates expiry from the latest step and provider settings. Eviction or a different prompt prefix can change the next hit.",
-        ],
-        [
-          "Where does my voice go?",
-          "Smallest.ai dictation is optional and requires your own key. Pulse Pro and Coding upload audio when you finish. Live sends audio as you speak.",
-        ],
-      ].map(([question, answer]) => (
-        <details>
-          <summary>{question}</summary>
-          <p>{answer}</p>
-        </details>
+<Layout title="AI coding on Windows">
+  <div class="cover">
+    <div class="print" aria-hidden="true">
+      {[0, 1].map(() => (
+        <svg viewBox="0 0 620 800" preserveAspectRatio="none">
+          {Array.from({ length: 98 }, (_, i) => (
+            <path
+              d={`M-10 ${55 + i * 6} C ${145 + i * 1.2} ${115 + i * 2} ${72 + i * 1.8} ${326 + i * 1.6} ${260 + i * 2} ${363 + i * 3} S ${420 + i * 2} ${460 + i * 3} 640 ${560 + i * 3}`}
+            />
+          ))}
+        </svg>
       ))}
-      <a href="/docs/" class="text-link">
-        Read the docs <ArrowRight size={17} />
-      </a>
+    </div>
+    <section class="lead">
+      <h1>
+        Code in your <em>element.</em>
+      </h1>
+      <p>
+        Vulcan brings AI coding to your Windows desktop. Switch models, dictate a change and see where every
+        token goes.
+      </p>
+      <div class="flex justify-center items-center flex-wrap gap-5">
+        <Download />
+        <a class="source" href="https://github.com/AryanSingh2k4/vulcan">
+          View source <ArrowUpRight size={17} />
+        </a>
+      </div>
+    </section>
+    <Playground />
+  </div>
+  <section class="wrap article">
+    <div class="row">
+      <h2>Speak the tricky parts.</h2>
+      <p>
+        Add the names your project uses to your dictation vocabulary. Hold <kbd>Ctrl + Shift + M</kbd>, speak
+        your prompt, then release and edit. English dictation uses your Smallest.ai key.{" "}
+        <a href="/docs/#Dictation">Set up your mic ↗</a>
+      </p>
+    </div>
+    <div class="row">
+      <h2>Keep the thread.</h2>
+      <p>
+        Jump back to an earlier request with the prompt timeline. Open Overview for files, tasks and subagents
+        while you read the conversation. <a href="/docs/#Navigation">Learn the shortcuts ↗</a>
+      </p>
+    </div>
+    <div class="row">
+      <h2>Count the whole year.</h2>
+      <p>
+        Compare projects and models across 365 days of recorded usage. Inspect cache reads, writes and
+        reasoning, then export daily totals to CSV. <a href="/features/">Explore a sample week ↗</a>
+      </p>
     </div>
   </section>
-  <div class="closing">
-    <img loading="lazy" src="/dunes.webp" alt="" width="1672" height="941" />
-    <h2>Start with Vulcan.</h2>
-    <Download />
-  </div>
 </Layout>
-<script src="../landscape.ts"></script>

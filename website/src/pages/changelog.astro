@@ -1,26 +1,89 @@
 ---
 import Page from "../Page.astro"
-import { history } from "../latest"
-import { links, releases } from "../releases"
-import ArrowUpRight from "@lucide/astro/icons/arrow-up-right"
+import { releases, repo } from "../releases"
+const notes = [
+  [
+    "v2.7.0-vulcan.14.1",
+    "Website and release automation",
+    "6e774603",
+    "The first standalone Vulcan site shipped. The sync script now excludes website files, and website-only pushes skip the Windows workflow. This installer rebuild carries the same desktop features as build 12.1.",
+  ],
+  [
+    "v2.7.0-vulcan.12.1",
+    "Live English dictation and scoped usage",
+    "fe5d2e7a",
+    "Stream partial transcripts into the composer with Smallest.ai Live. Choose a microphone and supply vocabulary hints for coding. Filter token history to a conversation or project, compare adjacent periods and export daily counts to CSV.",
+  ],
+  [
+    "v2.7.0-vulcan.10.1",
+    "Jump between prompts",
+    "650aaa1a",
+    "Preview nearby requests from the conversation timeline and jump with Ctrl+Alt+[ or Ctrl+Alt+]. The workspace gained a collapsible Overview with access to tools, subagents and active tasks.",
+  ],
+  [
+    "v2.7.0",
+    "OpenCode 2.7 lands in Vulcan",
+    "79509db0",
+    "Integrated the stable engine update and reconciled Vulcan’s desktop customizations. Code Mode now handles fetch requests. Review the upstream permission and Home folder changes before migrating an older configuration.",
+  ],
+  [
+    "v2.6.7-vulcan.7.1",
+    "Dictation in the Windows composer",
+    "4bfee4ca",
+    "Record a prompt with the microphone button or Ctrl+Shift+M. Smallest.ai transcribes the take using your own key, stored in Windows Credential Manager.",
+  ],
+  [
+    "v2.6.7-vulcan.6.1",
+    "A shared visual language",
+    "1baa7fd8",
+    "Updated the welcome wordmark, navigation and conversation surfaces so drafts and existing sessions share the same visual treatment.",
+  ],
+  [
+    "v2.6.7",
+    "Project-first navigation",
+    "d8a21354",
+    "Group conversations by project in the sidebar and return to top tabs through Layout preferences. Adjusted Markdown height estimates for the wider conversation column.",
+  ],
+  [
+    "vulcan-2.1",
+    "A separate Windows installation",
+    "521b3a3a",
+    "Vulcan gained a dedicated profile, installer identity, background service and URL scheme so it can run alongside OpenCode. Moving from this build requires running the current installer once.",
+  ],
+  [
+    "vulcan-1.1",
+    "Verified Windows releases",
+    "d569c946",
+    "Introduced stable upstream synchronization and GitHub build provenance for Windows downloads.",
+  ],
+]
 ---
 
 <Page
   label="Changelog"
-  title="Release history."
-  description="Vulcan follows stable OpenCode versions. Each Windows rebuild gets its own build number. Choose a build for release notes and files."
+  title="What changed."
+  description="Release notes for Vulcan on Windows. Each entry links to the code and the files that shipped."
 >
-  <div id="builds">
-    {history.map((row) => (
-      <a class="build" href={links(row).page}>
-        <time>{row.date}</time>
-        <strong>{links(row).version}</strong>
-        <span>{row.build}</span>
-        <ArrowUpRight size={20} />
-      </a>
-    ))}
-  </div>
-  <a class="text-link mt-8" href={releases}>
-    All releases on GitHub ↗
-  </a>
+  {notes.map(([tag, title, sha, body]) => (
+    <article class="row">
+      <div>
+        <small>{tag}</small>
+        <h2>{title}</h2>
+      </div>
+      <div>
+        <p>{body}</p>
+        <p>
+          <a href={releases + "/tag/" + tag}>Release files ↗</a> ·{" "}
+          <a href={repo + "/commit/" + sha}>Source {sha} ↗</a>
+          {tag === "v2.7.0" && (
+            <>
+              {" "}
+              · <a href="https://github.com/anomalyco/opencode/releases/tag/v2.7.0">Upstream notes ↗</a>
+            </>
+          )}
+        </p>
+      </div>
+    </article>
+  ))}
+  <a href={releases}>All builds on GitHub ↗</a>
 </Page>

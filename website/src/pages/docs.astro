@@ -8,8 +8,23 @@ import { repo } from "../releases"
   title="Getting started."
   description="From a fresh Windows install to your first project, conversation and usage report."
 >
+  <label class="search">
+    Find a topic <input type="search" placeholder="Try cache, microphone or sign-in" />
+  </label>
+  <p id="empty" hidden>
+    No matching topic. Clear the search to see every guide.
+  </p>
   <div class="doclinks" role="navigation" aria-label="On this page">
-    {["Setup", "Models", "Navigation", "Dictation", "Usage", "Updates"].map((name) => (
+    {[
+      "Setup",
+      "Models",
+      "Navigation",
+      "Dictation",
+      "Usage",
+      "Updates",
+      "Verification",
+      "Troubleshooting",
+    ].map((name) => (
       <a href={"#" + name}>{name}</a>
     ))}
   </div>
@@ -24,6 +39,12 @@ import { repo } from "../releases"
       <p>
         Use the folder button in the sidebar to open a trusted project. Pick a model, then try asking “Where
         does this project start?” Review requests for permissions before allowing actions.
+      </p>
+      <h3>Keep an existing install</h3>
+      <p>
+        Vulcan uses its own Start menu entry, service and <code>vulcan://</code> links. Installed and portable
+        Vulcan builds share a profile. Project files, local configuration and environment variables may also
+        be visible to OpenCode. Back up project changes before trying a new agent.
       </p>
     </div>
   </section>
@@ -46,6 +67,12 @@ import { repo } from "../releases"
         On wide windows, toggle Overview in the upper right. Collapse individual sections or cycle the width.
         To switch back to top tabs, open Settings → Preferences → Layout.
       </p>
+      <h3>Follow a change</h3>
+      <p>
+        Open a conversation and select a nearby prompt in the dot rail. Choose Search all messages for older
+        requests. Use Review to inspect edits before committing. Opening a tool can take over the right-hand
+        space. Close the tool to return to Overview.
+      </p>
     </div>
   </section>
   <section id="Dictation" class="row">
@@ -60,6 +87,17 @@ import { repo } from "../releases"
         Hold <kbd>Ctrl+Shift+M</kbd> and release to transcribe, or toggle the mic button. Review the result
         before sending. <kbd>Esc</kbd> discards the take. <kbd>Enter</kbd> during recording requests
         transcription and submission. <a href="/privacy/">Check what leaves your device</a>.
+      </p>
+      <h3>Choose when to send audio</h3>
+      <p>
+        Pulse Pro uploads when you finish. Coding adds vocabulary hints to the completed recording. Live
+        streams while you speak and can show partial words. Esc cannot recall audio already transmitted.
+        Recording stops after five minutes.
+      </p>
+      <p>
+        Enter hints as comma-separated terms, for example <code>PostgreSQL, Vite, TypeScript</code>. Hints
+        appear in request URLs. Keep secrets out. Leave the key field empty when changing modes to keep your
+        saved key. Remove deletes it and restores Hex if installed.
       </p>
     </div>
   </section>
@@ -76,6 +114,24 @@ import { repo } from "../releases"
         estimate. CPU and RAM reflect the desktop machine. Read the{" "}
         <a href={repo + "/blob/main/packages/desktop/docs/token-history.md"}>meter definitions</a>.
       </p>
+      <h3>Check a total</h3>
+      <p>
+        History adds uncached input, cache reads, cache writes, output and reasoning reported across steps. A
+        single step with 3,483 fresh input, 1,792 cache reads, 10 output and 1 reasoning token totals 5,286.
+        The header shows the current context. After more turns or compaction, it can differ substantially from
+        your daily usage.
+      </p>
+      <h3>Read the cache meter</h3>
+      <p>
+        In that example, 1,792 divided by 5,275 prompt tokens gives a 34% hit rate. Expiry uses reported write
+        tiers when available, then the requested lifetime or model configuration. TTL ? means the lifetime is
+        unknown. Changing a prompt prefix or provider eviction can cause an earlier miss.
+      </p>
+      <p>
+        Use Models to inspect share by model. Other combines smaller contributions. Unattributed means the
+        recorded usage had no model metadata. Recorded costs may reflect catalog pricing and can differ from a
+        subscription bill.
+      </p>
     </div>
   </section>
   <section id="Updates" class="row">
@@ -86,4 +142,93 @@ import { repo } from "../releases"
       <a href="/download/">download a release manually</a>.
     </p>
   </section>
+  <section id="Verification" class="row">
+    <h2>07 &nbsp; Verify a download</h2>
+    <div>
+      <p>
+        Download the installer or ZIP and SHA256SUMS from the same <a href={repo + "/releases"}>release</a>.
+        Different Vulcan builds can share a filename. Keep them in separate folders.
+      </p>
+      <p>
+        In PowerShell, switch to the download folder. Replace the example filename with the exact one you
+        downloaded.
+      </p>
+      <pre>Get-FileHash .\Vulcan-2.7.0-windows-x64-setup.exe -Algorithm SHA256
+Get-Content .\SHA256SUMS</pre>
+      <p>
+        Compare all 64 characters of the hash with the corresponding line. Letter case does not matter. Stop
+        if the values differ. Matching checksums help detect damaged files. For build provenance, use an
+        authenticated GitHub CLI and check the repository on the attestation.
+      </p>
+      <pre>gh attestation verify .\Vulcan-2.7.0-windows-x64-setup.exe --repo AryanSingh2k4/vulcan</pre>
+      <p>
+        Windows may still warn about an unknown publisher because the files lack an Authenticode signature.
+      </p>
+    </div>
+  </section>
+  <section id="Troubleshooting" class="row">
+    <h2>08 &nbsp; Troubleshooting</h2>
+    <div>
+      <h3>History is empty</h3>
+      <p>
+        Confirm the active server and profile. A fresh Vulcan profile has separate history. Reset filters to
+        All projects, All providers and All models. Set Last 365 days and press Refresh after a completed
+        reply. Check the UTC date if the reply was near midnight. An older remote server may lack the daily
+        usage endpoint.
+      </p>
+      <h3>The model picker changed</h3>
+      <p>
+        Free models depend on the provider’s current catalog. Reconnect the provider from Vulcan if you
+        previously signed in through another desktop app. Check available models before changing any project
+        configuration.
+      </p>
+      <h3>Dictation failed</h3>
+      <p>
+        Check Windows microphone privacy settings and the selected input. If the waveform moves, check network
+        access, the saved key and remaining credits. For a failed upload, use the retry arrow within 60
+        seconds. A second request may incur a charge. Recover interrupted Live previews as unsent drafts.
+      </p>
+      <h3>Overview disappeared</h3>
+      <p>
+        Close an open side tool, widen the window and use the right layout control. The Extensions menu
+        contains MCP, plugins and skills. It is separate from Overview.
+      </p>
+    </div>
+  </section>
 </Page>
+<script>
+  const field = document.querySelector<HTMLInputElement>(".search input")!
+  const sections = [...document.querySelectorAll<HTMLElement>(".article section")]
+  field.oninput = () => {
+    const term = field.value.trim().toLowerCase()
+    sections.forEach((section) => {
+      section.hidden = !section.textContent?.toLowerCase().includes(term)
+      document.querySelector<HTMLAnchorElement>('.doclinks a[href="#' + section.id + '"]')!.hidden =
+        section.hidden
+    })
+    document.querySelector<HTMLElement>("#empty")!.hidden = sections.some((section) => !section.hidden)
+  }
+</script>
+<style>
+  .search {
+    max-width: 550px;
+    margin: 0 auto 28px;
+    flex-wrap: wrap;
+  }
+  .search input {
+    flex: 1;
+    min-width: 210px;
+    font-size: 16px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .row > div {
+    min-width: 0;
+  }
+  h3 {
+    font-size: 24px;
+    margin-bottom: 10px;
+  }
+</style>

@@ -41,7 +41,6 @@ const features = [
   label="Features"
   title="Inside Vulcan."
   description="Use OpenCode’s agents, providers and tools in a desktop workspace that keeps conversations and usage in view."
-  image="volcano"
 >
   <section class="usage">
     <div>
@@ -81,13 +80,14 @@ const features = [
         <h2>{heading}</h2>
         <p>{copy}</p>
       </div>
-      <img
-        loading="lazy"
-        src={"/" + image + ".webp"}
-        alt={heading + " Vulcan desktop with sample data."}
-        width="1536"
-        height="816"
-      />
+      <a
+        href={
+          "/docs/#" +
+          ["Navigation", "Navigation", "Usage", "Dictation"][features.findIndex((f) => f[0] === image)]
+        }
+      >
+        Read guide ↗
+      </a>
     </section>
   ))}
   <Download />
@@ -106,7 +106,7 @@ const features = [
     border: 1px solid var(--line);
     padding: 5%;
     margin-bottom: 72px;
-    background: linear-gradient(130deg, #1d1d1f, #0d0d0e);
+    background: var(--panel);
     border-radius: 24px;
   }
   .bars {
@@ -131,14 +131,14 @@ const features = [
     display: block;
     width: 100%;
     border-radius: 6px 6px 0 0;
-    background: linear-gradient(#6c6c70, #373738);
+    background: var(--muted);
     transform-origin: bottom;
     transition:
       filter 0.4s,
       transform 0.4s;
   }
   button[aria-pressed="true"] span {
-    background: linear-gradient(#eee, #949498);
+    background: var(--accent);
   }
   button:hover span {
     filter: brightness(1.3);

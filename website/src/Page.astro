@@ -1,10 +1,10 @@
 ---
 import Layout from "./Layout.astro"
-const { label, title, description, image = "summit" } = Astro.props
+const { label, title, description } = Astro.props
 ---
 
 <Layout title={label} description={description}>
-  <div class="banner" style={{ backgroundImage: "url(/" + image + ".webp)" }}>
+  <div class="banner">
     <div class="wrap">
       <small>Vulcan / {label}</small>
       <h1>{title}</h1>

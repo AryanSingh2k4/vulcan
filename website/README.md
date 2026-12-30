@@ -20,6 +20,4 @@ in the browser so new builds appear without redeploying. If GitHub is unavailabl
 keeps the static build data. If the build cannot reach GitHub either, it uses src/snapshot.json.
 Refresh that snapshot from published Vulcan releases when changing the packaging format.
 
-The desktop screenshots are WebP copies from packages/desktop/docs with sample data.
-The three landscapes are original generated artwork. No external fonts, video or tracking scripts
-are required. This directory is excluded from the upstream patch and Windows-only release checks.
+The sample workspace runs in the browser. It uses synthetic daily totals and edits CSS locally. Update the editorial changelog when publishing a new build.
