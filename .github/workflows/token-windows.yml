@@ -4,6 +4,7 @@ on:
     - cron: '17 */6 * * *'
   push:
     branches: [main]
+    paths-ignore: ['website/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,6 +35,12 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == schedule && "$sha" == "$GITHUB_SHA" ]]; then
             released=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .target_commitish || true)
             if [[ "$released" == "$sha" ]]; then exit 0; fi
+            # A site-only push also changes HEAD for the next scheduled check.
+            if [[ "$released" =~ ^[a-f0-9]{40}$ ]] &&
+               git fetch --no-tags --depth=1 origin "$released" &&
+               git diff --quiet "$released" "$sha" -- . ':!website'; then
+              exit 0
+            fi
           fi
           echo 'build=yes' >> "$GITHUB_OUTPUT"
           mkdir "$RUNNER_TEMP/candidate"

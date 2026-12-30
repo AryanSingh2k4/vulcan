@@ -1,0 +1,143 @@
+---
+import Menu from "@lucide/astro/icons/menu"
+import X from "@lucide/astro/icons/x"
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right"
+import ArrowDownToLine from "@lucide/astro/icons/arrow-down-to-line"
+import { repo } from "./releases"
+import "./style.css"
+const {
+  title,
+  description = "An independent Windows desktop for OpenCode with project conversations, token history, cache insights and English dictation.",
+} = Astro.props
+const nav = [
+  ["Features", "/features/"],
+  ["Docs", "/docs/"],
+  ["Changelog", "/changelog/"],
+]
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0b0b0c" />
+    <link rel="icon" href="/icon.svg" />
+    <title>{title} · Vulcan</title>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#content">
+      Skip to content
+    </a>
+    <header class:list={{ overlay: Astro.url.pathname === "/" }}>
+      <div class="wrap flex items-center justify-between">
+        <a class="brand" href="/" aria-label="Vulcan home">
+          <svg width="37" height="32" viewBox="0 0 38 30" aria-hidden="true">
+            <path fill="#aaa" d="M0 0H11L17 13L12 24Z M14 0H23L18.5 9Z" />
+            <path fill="#f1f1ef" d="M13 30L27 0H38L24 30Z" />
+          </svg>
+          Vulcan
+        </a>
+        <nav id="nav" aria-label="Main">
+          {nav.map(([name, url]) => (
+            <a href={url} aria-current={Astro.url.pathname === url ? "page" : undefined}>
+              {name}
+            </a>
+          ))}
+          <a href={repo} class="mobile">
+            GitHub ↗
+          </a>
+        </nav>
+        <div class="flex items-center gap-7">
+          <a class="github flex items-center gap-2" href={repo}>
+            <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38l-.01-1.49c-2.23.48-2.69-.95-2.69-.95-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.22.83 1.22.83.71 1.22 1.87.87 2.32.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.96 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 014 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.08-1.87 3.75-3.65 3.95.29.25.54.74.54 1.49l-.01 2.22c0 .21.15.46.55.38A8 8 0 008 0Z" />
+            </svg>
+            GitHub <ArrowUpRight size={14} />
+          </a>
+          <a class="action small" href="/download/">
+            Download <ArrowDownToLine size={16} />
+          </a>
+          <button
+            class="mobile"
+            id="menu"
+            aria-label="Toggle navigation"
+            aria-controls="nav"
+            aria-expanded="false"
+          >
+            <Menu />
+            <X />
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="content">
+      <slot />
+    </main>
+    <footer class="wrap">
+      <div>
+        <b>Vulcan</b>
+        <p>
+          Independent Windows build of <a href="https://opencode.ai">OpenCode ↗</a>
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-6">
+        <a href="/docs/">Docs</a>
+        <a href="/roadmap/">Roadmap</a>
+        <a href="/privacy/">Privacy</a>
+        <a href={repo}>GitHub ↗</a>
+      </div>
+    </footer>
+    <script>
+      import { endpoint, parse, links } from "./releases"
+      const menu = document.querySelector<HTMLButtonElement>("#menu")!
+      const nav = document.querySelector("#nav")!
+      function toggle(open: boolean) {
+        menu.setAttribute("aria-expanded", String(open))
+        nav.classList.toggle("open", open)
+      }
+      menu.onclick = () => toggle(!nav.classList.contains("open"))
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && nav.classList.contains("open")) {
+          toggle(false)
+          menu.focus()
+        }
+      })
+      document.addEventListener("click", (e) => {
+        if (!(e.target as Element).closest("header")) toggle(false)
+      })
+      if (document.querySelector("[data-release], #builds")) {
+        fetch(endpoint, { referrerPolicy: "no-referrer", signal: AbortSignal.timeout(5000) })
+          .then((r) => r.json())
+          .then(parse)
+          .then((rows) => {
+            if (!rows.length) return
+            const current = links(rows[0])
+            document.querySelectorAll<HTMLAnchorElement>("[data-release]").forEach((el) => {
+              const key = el.dataset.release as keyof typeof current
+              if (key === "version") el.textContent = current.version
+              else el.href = current[key]
+            })
+            const list = document.querySelector("#builds")
+            if (!list) return
+            const template = list.querySelector("a")!
+            list.replaceChildren(
+              ...rows.map((row) => {
+                const entry = template.cloneNode(true) as HTMLAnchorElement
+                entry.href = links(row).page
+                entry.querySelector("time")!.textContent = row.date
+                entry.querySelector("strong")!.textContent = links(row).version
+                entry.querySelector("span")!.textContent = row.build
+                return entry
+              }),
+            )
+          })
+          .catch(() => {
+            /* Keep the static links when GitHub is unavailable. */
+          })
+      }
+    </script>
+  </body>
+</html>

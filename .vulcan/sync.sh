@@ -11,7 +11,7 @@ if [[ "$latest" != "$current" ]]; then
   next=$(git rev-parse "$latest^{commit}")
   patch=$(mktemp)
   trap 'rm -f "$patch"' EXIT
-  git diff --binary --no-renames "$previous" "$next" -- . ':!.github/workflows' ':!.vulcan' >"$patch"
+  git diff --binary --no-renames "$previous" "$next" -- . ':!.github/workflows' ':!.vulcan' ':!website' >"$patch"
   if [[ -s "$patch" ]]; then
     git apply --3way --index "$patch" || {
       echo "::error::Upstream conflict. Resolve the listed paths manually. Nothing has been pushed."

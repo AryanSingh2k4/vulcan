@@ -1,0 +1,42 @@
+---
+import Page from "../Page.astro"
+---
+
+<Page
+  label="Privacy"
+  title="Your data."
+  description="Where information goes when you browse the site, connect a model or dictate a prompt."
+  image="dunes"
+>
+  <section class="row">
+    <h2>Website</h2>
+    <p>
+      The site serves fonts and imagery locally and uses no advertising or analytics scripts. The host
+      receives web requests. Pages with release links request public build metadata from GitHub, which
+      receives your IP address and browser request details. Downloads come from GitHub.
+    </p>
+  </section>
+  <section class="row">
+    <h2>Workspace</h2>
+    <p>
+      Vulcan keeps a separate desktop profile. Your connected OpenCode server supplies conversations and
+      recorded usage. Code context and prompts may go to configured providers and tools. Review their policies
+      before sharing sensitive material. Projects, configuration files and environment variables can be shared
+      with other tools.
+    </p>
+  </section>
+  <section class="row">
+    <h2>Voice</h2>
+    <div>
+      <p>
+        Smallest.ai dictation stores your key in Windows Credential Manager. Recordings stay in memory while
+        in use. Pulse Pro and Coding upload audio when you finish. Live streams while you speak. Cancelling
+        cannot recall audio that has already left your device.
+      </p>
+      <p>
+        Vocabulary hints are plain preferences sent in the request URL for Coding and Live. Keep secrets out
+        of hints. Remove your key in dictation settings to disable this integration.
+      </p>
+    </div>
+  </section>
+</Page>

@@ -1,0 +1,26 @@
+---
+import Page from "../Page.astro"
+import { history } from "../latest"
+import { links, releases } from "../releases"
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right"
+---
+
+<Page
+  label="Changelog"
+  title="Release history."
+  description="Vulcan follows stable OpenCode versions. Each Windows rebuild gets its own build number. Choose a build for release notes and files."
+>
+  <div id="builds">
+    {history.map((row) => (
+      <a class="build" href={links(row).page}>
+        <time>{row.date}</time>
+        <strong>{links(row).version}</strong>
+        <span>{row.build}</span>
+        <ArrowUpRight size={20} />
+      </a>
+    ))}
+  </div>
+  <a class="text-link mt-8" href={releases}>
+    All releases on GitHub ↗
+  </a>
+</Page>

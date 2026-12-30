@@ -1,0 +1,34 @@
+---
+import Page from "../Page.astro"
+import { repo } from "../releases"
+---
+
+<Page
+  label="Roadmap"
+  title="Following OpenCode."
+  description="Vulcan tracks stable upstream releases while maintaining its independent Windows experience."
+>
+  <section class="row">
+    <h2>Available now</h2>
+    <p>
+      Project conversations, English dictation, prompt navigation and scoped token analytics are in the{" "}
+      <a href="/changelog/">Windows releases</a>.
+    </p>
+  </section>
+  <section class="row">
+    <h2>Ongoing work</h2>
+    <p>
+      The <a href={repo + "/actions/workflows/token-windows.yml"}>release workflow</a> checks upstream every
+      six hours. Conflicts stop publication until resolved. The{" "}
+      <a href={repo + "/blob/main/packages/desktop/docs/vulcan-compatibility.md"}>compatibility checklist</a>{" "}
+      covers navigation, models, usage reporting and updates.
+    </p>
+  </section>
+  <section class="row">
+    <h2>Suggestions</h2>
+    <p>
+      Visit <a href={repo + "/issues"}>GitHub issues</a> to follow requests or describe a change. Include your
+      Windows version and Vulcan build when reporting problems.
+    </p>
+  </section>
+</Page>

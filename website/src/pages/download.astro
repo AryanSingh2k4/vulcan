@@ -1,0 +1,64 @@
+---
+import Page from "../Page.astro"
+import Download from "../Download.astro"
+import { latest } from "../latest"
+import FileArchive from "@lucide/astro/icons/file-archive"
+---
+
+<Page
+  label="Download"
+  title="Get Vulcan."
+  description="Available for Windows x64. Install alongside OpenCode or take the portable build with you."
+  image="dunes"
+>
+  <div class="flex flex-wrap gap-3 mb-8">
+    <Download />
+    <a class="action" href={latest.portable} data-release="portable">
+      <FileArchive size={18} />
+      Portable ZIP
+    </a>
+  </div>
+  <p class="mb-12">
+    Windows x64 ·{" "}
+    <a href={latest.page} data-release="page">
+      Release <span data-release="version">{latest.version}</span>
+    </a>{" "}
+    ·{" "}
+    <a href={latest.checksums} data-release="checksums">
+      SHA256 checksums
+    </a>
+  </p>
+  <section class="row">
+    <h2>Before you install</h2>
+    <div>
+      <p>
+        Vulcan publishes GitHub build attestations. The Windows binaries have no Authenticode signature, so
+        Windows may warn you about the publisher. Check the{" "}
+        <a href={latest.page} data-release="page">
+          release assets
+        </a>{" "}
+        and verify your download before opening it.
+      </p>
+      <p>
+        Use the installer for the Start menu shortcut and optional updates on quit. For the portable build,
+        extract the entire ZIP first. Both builds use the same Vulcan profile.
+      </p>
+    </div>
+  </section>
+  <section class="row">
+    <h2>First run</h2>
+    <p>
+      Open a project folder and choose a model. Your existing OpenCode login stays in its own profile.{" "}
+      <a href="/docs/">Follow the setup guide</a>.
+    </p>
+  </section>
+</Page>
+<script>
+  const platform = navigator.platform
+  if (/Mac|iPhone|iPad|Linux|Android/.test(platform)) {
+    const note = document.createElement("p")
+    note.textContent =
+      "This device appears to be running another operating system. Both downloads require Windows x64."
+    document.querySelector(".banner p")!.after(note)
+  }
+</script>

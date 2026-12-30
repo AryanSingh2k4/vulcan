@@ -1,0 +1,202 @@
+---
+import Page from "../Page.astro"
+import Download from "../Download.astro"
+const days = [
+  [4200, 11500, 400, 1900, 820],
+  [8700, 29000, 1300, 3500, 1700],
+  [2300, 5200, 800, 1200, 490],
+  [9300, 36000, 2600, 5300, 2800],
+  [5500, 22000, 1800, 2900, 980],
+  [1200, 3000, 700, 600, 260],
+  [3200, 10600, 850, 1300, 730],
+]
+const labels = ["Uncached input", "Cache reads", "Cache writes", "Output", "Reasoning"]
+const sum = (items: number[]) => items.reduce((total, i) => total + i, 0)
+const max = Math.max(...days.map(sum))
+const features = [
+  [
+    "vulcan-home",
+    "Find a conversation.",
+    "Browse history across projects from Home. Pin the work you want to keep close, or switch back to top tabs in layout preferences.",
+  ],
+  [
+    "vulcan-prompts",
+    "Revisit a prompt.",
+    "Hover over the timeline dots to preview recent prompts. Jump directly to the turn you need or search the full conversation.",
+  ],
+  [
+    "models",
+    "Compare models.",
+    "Inspect the share of tokens by model. Filter by provider, project or session and export a CSV for your own analysis.",
+  ],
+  [
+    "vulcan-draft",
+    "Dictate in English.",
+    "Use Smallest.ai with your own key. Choose Pulse Pro, boost coding terms or follow a live transcript. Edit the result before sending.",
+  ],
+]
+---
+
+<Page
+  label="Features"
+  title="Inside Vulcan."
+  description="Use OpenCode’s agents, providers and tools in a desktop workspace that keeps conversations and usage in view."
+  image="volcano"
+>
+  <section class="usage">
+    <div>
+      <small>Sample data · 7 days</small>
+      <h2>Follow the tokens.</h2>
+      <p>
+        Choose a day to inspect the breakdown. In Vulcan, open <code>/tokens</code> for up to 365 days of
+        activity.
+      </p>
+      <div class="bars">
+        {days.map((day, i) => (
+          <button
+            aria-label={"Day " + (i + 1) + ", " + sum(day) + " tokens"}
+            aria-pressed={i === 3}
+            data-counts={day.join(",")}
+          >
+            <span style={{ height: (sum(day) / max) * 100 + "%" }}></span>
+            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i]}
+          </button>
+        ))}
+      </div>
+    </div>
+    <div class="totals" aria-live="polite">
+      <small>Thursday · Total tokens</small>
+      <h2>{sum(days[3]).toLocaleString("en-US")}</h2>
+      {labels.map((label, i) => (
+        <div class="stat">
+          {label}
+          <span>{days[3][i].toLocaleString("en-US")}</span>
+        </div>
+      ))}
+    </div>
+  </section>
+  {features.map(([image, heading, copy]) => (
+    <section class="feature">
+      <div>
+        <h2>{heading}</h2>
+        <p>{copy}</p>
+      </div>
+      <img
+        loading="lazy"
+        src={"/" + image + ".webp"}
+        alt={heading + " Vulcan desktop with sample data."}
+        width="1536"
+        height="816"
+      />
+    </section>
+  ))}
+  <Download />
+</Page>
+<style>
+  .usage,
+  .feature {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 8%;
+    padding: 60px 0;
+    border-top: 1px solid var(--line);
+  }
+  .usage {
+    border: 1px solid var(--line);
+    padding: 5%;
+    margin-bottom: 72px;
+    background: linear-gradient(130deg, #1d1d1f, #0d0d0e);
+    border-radius: 24px;
+  }
+  .bars {
+    display: flex;
+    gap: 3%;
+    height: 170px;
+    margin-top: 32px;
+  }
+  button {
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    width: 12%;
+    font:
+      12px "Geist Mono Variable",
+      monospace;
+  }
+  button span {
+    display: block;
+    width: 100%;
+    border-radius: 6px 6px 0 0;
+    background: linear-gradient(#6c6c70, #373738);
+    transform-origin: bottom;
+    transition:
+      filter 0.4s,
+      transform 0.4s;
+  }
+  button[aria-pressed="true"] span {
+    background: linear-gradient(#eee, #949498);
+  }
+  button:hover span {
+    filter: brightness(1.3);
+    transform: scaleY(1.04);
+  }
+  .totals h2 {
+    font-variant-numeric: tabular-nums;
+    font-size: 56px;
+  }
+  .stat {
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+    padding: 10px 0;
+    color: var(--muted);
+  }
+  .stat span {
+    font-family: "Geist Mono Variable", monospace;
+    color: var(--paper);
+  }
+  .feature {
+    grid-template-columns: 1fr 1.5fr;
+  }
+  .feature img {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    transition: transform 0.5s;
+  }
+  .feature:hover img {
+    transform: scale(1.025);
+  }
+  @media (max-width: 760px) {
+    .usage,
+    .feature {
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+    .usage {
+      padding: 26px 16px;
+    }
+  }
+</style>
+<script>
+  const bars = [...document.querySelectorAll<HTMLButtonElement>(".bars button")]
+  const totals = document.querySelector(".totals")!
+  bars.forEach((bar, i) => {
+    function select() {
+      bars.forEach((b) => b.setAttribute("aria-pressed", String(b === bar)))
+      const counts = bar.dataset.counts!.split(",").map(Number)
+      const name = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][i]
+      totals.querySelector("small")!.textContent = name + " · Total tokens"
+      totals.querySelector("h2")!.textContent = counts.reduce((a, b) => a + b, 0).toLocaleString("en-US")
+      totals
+        .querySelectorAll(".stat span")
+        .forEach((value, j) => (value.textContent = counts[j].toLocaleString("en-US")))
+    }
+    bar.onmouseenter = select
+    bar.onclick = select
+    bar.onfocus = select
+  })
+</script>

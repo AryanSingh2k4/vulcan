@@ -1,0 +1,89 @@
+---
+import Page from "../Page.astro"
+import { repo } from "../releases"
+---
+
+<Page
+  label="Docs"
+  title="Getting started."
+  description="From a fresh Windows install to your first project, conversation and usage report."
+>
+  <div class="doclinks" role="navigation" aria-label="On this page">
+    {["Setup", "Models", "Navigation", "Dictation", "Usage", "Updates"].map((name) => (
+      <a href={"#" + name}>{name}</a>
+    ))}
+  </div>
+  <section id="Setup" class="row">
+    <h2>01 &nbsp; Setup</h2>
+    <div>
+      <p>
+        Choose the <a href="/download/">Windows installer or portable ZIP</a>. Verify the file, then run the
+        installer or extract the full archive and open Vulcan. The profile lives in{" "}
+        <code>%APPDATA%\Vulcan</code>.
+      </p>
+      <p>
+        Use the folder button in the sidebar to open a trusted project. Pick a model, then try asking “Where
+        does this project start?” Review requests for permissions before allowing actions.
+      </p>
+    </div>
+  </section>
+  <section id="Models" class="row">
+    <h2>02 &nbsp; Models</h2>
+    <p>
+      Choose an available free model from the model picker or connect a provider with your credentials.
+      OpenCode manages provider and MCP sign-in. A new Vulcan profile starts with separate credentials. See{" "}
+      <a href="https://opencode.ai/docs/providers/">OpenCode providers</a> for configuration.
+    </p>
+  </section>
+  <section id="Navigation" class="row">
+    <h2>03 &nbsp; Navigation</h2>
+    <div>
+      <p>
+        Browse project conversations in the sidebar. Hover over the dots beside a conversation to preview up
+        to nine prompts. Use <kbd>Ctrl+Alt+[</kbd> and <kbd>Ctrl+Alt+]</kbd> to move between them.
+      </p>
+      <p>
+        On wide windows, toggle Overview in the upper right. Collapse individual sections or cycle the width.
+        To switch back to top tabs, open Settings → Preferences → Layout.
+      </p>
+    </div>
+  </section>
+  <section id="Dictation" class="row">
+    <h2>04 &nbsp; Dictation</h2>
+    <div>
+      <p>
+        Open Settings → Preferences → Dictation · Smallest.ai. Save your API key, choose your microphone and
+        select Pulse Pro, Coding or Live. All three use English. Coding and Live accept up to twelve custom
+        terms.
+      </p>
+      <p>
+        Hold <kbd>Ctrl+Shift+M</kbd> and release to transcribe, or toggle the mic button. Review the result
+        before sending. <kbd>Esc</kbd> discards the take. <kbd>Enter</kbd> during recording requests
+        transcription and submission. <a href="/privacy/">Check what leaves your device</a>.
+      </p>
+    </div>
+  </section>
+  <section id="Usage" class="row">
+    <h2>05 &nbsp; Usage</h2>
+    <div>
+      <p>
+        Enter <code>/tokens</code> or open Settings → Token history. Choose a time range and filter by
+        provider or model. Within a session you can narrow the results to that conversation or project. Export
+        CSV saves daily totals and recorded costs.
+      </p>
+      <p>
+        Hover over a total for input, cache reads and writes, output and reasoning. Cache expiry is an
+        estimate. CPU and RAM reflect the desktop machine. Read the{" "}
+        <a href={repo + "/blob/main/packages/desktop/docs/token-history.md"}>meter definitions</a>.
+      </p>
+    </div>
+  </section>
+  <section id="Updates" class="row">
+    <h2>06 &nbsp; Updates</h2>
+    <p>
+      For verified updates on quit, use the installer and sign in to the latest GitHub CLI installed in
+      Program Files. Enable automatic checks and install on quit in Settings. You can always{" "}
+      <a href="/download/">download a release manually</a>.
+    </p>
+  </section>
+</Page>

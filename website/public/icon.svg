@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Vulcan</title>
+  <defs>
+    <linearGradient id="graphite" x1="0" y1="0" x2=".25" y2="1">
+      <stop stop-color="#393939"/><stop offset="1" stop-color="#1a1a1a"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#616161"/><stop offset="1" stop-color="#303030"/>
+    </linearGradient>
+    <linearGradient id="silver" x1=".8" y1="0" x2=".3" y2="1">
+      <stop stop-color="#eeeeee"/><stop offset="1" stop-color="#c5c5c5"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="10" width="492" height="492" rx="116" fill="url(#graphite)" stroke="url(#edge)" stroke-width="6"/>
+  <path fill="#a3a3a3" d="M70 136h103l63 119-51 98z"/>
+  <path fill="url(#silver)" d="M194 371 325 121h112L286 404h-75z"/>
+  <path fill="#dedede" d="M198 136h73l-36 69z"/>
+</svg>
