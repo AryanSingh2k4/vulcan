@@ -78,6 +78,9 @@ fn toolbar_button(host: &dyn DictationHost, p: &Pal) -> Option<(El, bool)> {
             .label_static(opencode_i18n::t!("rune.dictation.finishing"))
             .fill(p.layer2)
             .child(activity_ring_sized(p, 14.0)),
+        Phase::Listening { rec, .. } if rec.retry => b
+            .label_static("Retry transcription").help("Resend this take to Smallest.ai")
+            .fill(p.layer2).child(text("↻").font(UI_SMALL).color(p.text)),
         // iOS's stop.fill in a tertiary fill; the same square as the run's Stop.
         Phase::Starting { .. } | Phase::Listening { .. } => b
             .label_static(opencode_i18n::t!("rune.dictation.stop"))
@@ -153,15 +156,20 @@ fn overlay_inner(host: &dyn DictationHost, p: &Pal, ops: &dyn overlay_ops::Overl
     let max_w = notice_max_w();
     let anchor = host.dictation_notice_anchor();
     match &host.dictation().phase {
+        Phase::Listening { rec, .. } if rec.retry => {
+            let tip = notice_surface(p, "voice-retry", max_w)
+                .child(text("Upload failed. Click ↻ within 60s to resend or Esc to discard.").font(UI_SMALL).color(p.text).wrap());
+            vec![anchored_notice(tip, anchor)]
+        }
         Phase::Listening { rec, .. } if rec.level.is_some() => {
-            let (seconds, level) = rec.level.unwrap_or_default();
+            let (seconds, _) = rec.level.unwrap_or_default();
             let caption = if seconds >= 300 {
                 "5:00 · Stop to transcribe or Esc to discard".to_owned()
             } else {
                 format!("Smallest.ai   {}:{:02}", seconds / 60, seconds % 60)
             };
-            let meter = row().center_y().gap(2.0).children((0..8u8).map(|i| {
-                el().size(3.0, 12.0).radius(1.5).fill(if i < level { p.text } else { p.layer3 })
+            let meter = row().h(18.0).center_y().gap(2.0).children(rec.waveform.into_iter().map(|sample| {
+                el().size(2.0, 2.0 + 2.0 * f32::from(sample)).radius(1.0).fill(if sample > 0 { p.text } else { p.faint })
             }));
             let tip = notice_surface(p, "voice-input", max_w)
                 .child(text(caption).font(UI_SMALL).color(p.text))

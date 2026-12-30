@@ -139,7 +139,7 @@ pub(in crate::model) fn read_compaction(r: &mut R<'_>, strict: bool) -> Option<C
 pub(in crate::model) fn write_assistant_core(w: &mut W, a: &Assistant, lossless_cold: bool) {
     let Assistant { id, completed, parts, cost, tokens, created, first_token, streamed, model, agent, cold } = a;
     let empty_cold;
-    let AssistantCold { text_phases, error, failure, retry, changed, tokens_overflow: _ } = match cold.as_deref() {
+    let AssistantCold { cache, text_phases, error, failure, retry, changed, tokens_overflow: _ } = match cold.as_deref() {
         Some(c) => c,
         None => { empty_cold = AssistantCold::default(); &empty_cold }
     };
@@ -162,6 +162,15 @@ pub(in crate::model) fn write_assistant_core(w: &mut W, a: &Assistant, lossless_
     w.i(*created); w.oi(first_token.get()); w.oi(streamed.get());
     write_model(w, model.as_deref()); w.os(agent.as_deref());
     w.n(changed.len()); for c in changed { w.s(c); }
+    // Only in-memory cold chunks carry this extension. Keep persisted preview formats compatible.
+    if lossless_cold {
+        w.b(cache.is_some());
+        if let Some(e) = cache {
+            for value in [e.input, e.read, e.write, e.requested_ms].into_iter().chain(e.tiers) { w.u64(value); }
+            w.b(e.savings.is_some());
+            if let Some(value) = e.savings { w.f(value); }
+        }
+    }
 }
 
 pub(in crate::model) fn read_assistant_core(
@@ -197,7 +206,14 @@ pub(in crate::model) fn read_assistant_core(
         read_model(r)?, opt_str_slice(r)?.map(intern_agent),
     );
     let changed = (0..r.n()?).map(|_| r.s()).collect::<Option<Vec<_>>>()?;
-    let mut cold = AssistantCold { text_phases, error, failure, retry, changed, tokens_overflow: None };
+    let cache = if preview_version.is_none() && r.b()? {
+        Some(crate::model::CacheEvidence {
+            input: r.u64()?, read: r.u64()?, write: r.u64()?, requested_ms: r.u64()?,
+            tiers: [r.u64()?, r.u64()?, r.u64()?, r.u64()?],
+            savings: if r.b()? { Some(r.f()?) } else { None },
+        })
+    } else { None };
+    let mut cold = AssistantCold { cache, text_phases, error, failure, retry, changed, tokens_overflow: None };
     let tokens = PackedTokens::pack_with_cold(raw_tokens, &mut cold);
     Some(Assistant { id, completed, parts, cost, tokens, created, first_token, streamed, model, agent, cold: Assistant::box_cold(cold) })
 }

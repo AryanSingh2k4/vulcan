@@ -165,6 +165,7 @@ impl DictationTarget<'_> {
 /// Host state and callbacks required by Hex voice dictation in the composer.
 pub trait DictationHost: opencode_kernel::AppEnv {
     fn dictation(&self) -> &Dictation;
+    fn voice_input(&self) -> (bool, String) { Default::default() }
     fn dictation_mut(&mut self) -> &mut Dictation;
     /// A toolbar click explicitly targets the composer, even from another editor.
     fn focus_dictation_prompt(&mut self, tx: &mut Tx) -> bool;
@@ -486,6 +487,8 @@ fn run(host: &mut dyn DictationHost, event: Event) -> bool {
             {
                 drop(host.dictation().waker.set(wake));
             }
+            #[cfg(windows)]
+            let voice_input = host.voice_input();
             let d = host.dictation_mut();
             if let Some(Backend::Hex { file, support, .. }) = d.backend.get() {
                 let (cmd, rx) = mpsc::channel();
@@ -506,7 +509,7 @@ fn run(host: &mut dyn DictationHost, event: Event) -> bool {
                         }
                     };
                     #[cfg(windows)]
-                    if smallest::run(&store, &rx, &mut report) {
+                    if smallest::run(&store, voice_input, &rx, &mut report) {
                         return;
                     }
                     hex_client::dictate(&file, &support, SOURCE, &rx, &mut report);

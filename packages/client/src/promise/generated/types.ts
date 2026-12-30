@@ -2842,7 +2842,9 @@ export type SessionStatsInfo = {
   activeDays: number
   streak: number
   activity: Array<SessionStatsActivity>
-  dailyUsage?: Array<{ date: string; providerID?: string; modelID?: string; tokens: TokenUsageInfo }>
+  sessionID?: string
+  projectID?: string
+  dailyUsage?: Array<{ date: string; providerID?: string; modelID?: string; cost?: number; tokens: TokenUsageInfo }>
   dailyTokens?: Array<{ date: string; tokens: number }>
   models: Array<SessionStatsModelUsage>
 }
@@ -4556,6 +4558,7 @@ export type ExperimentalSessionStatsInput = {
   readonly from?: number | undefined
   readonly to?: number | undefined
   readonly project?: string | undefined
+  readonly session?: string | undefined
   readonly timezone?: string | undefined
   readonly tools?: "none" | "summary" | "detail" | undefined
 }

@@ -420,7 +420,7 @@ fn sessions_column(s: &App, p: &Pal, selected: Option<&model::Project>, tier: Ti
     column
         .children((window_h > 540.0).then(|| {
             row().w_full().justify_center().pt(32.0)
-                .child(opencode_ui::vulcan::wordmark((width / 234.0).clamp(0.5, 1.15), p))
+                .child(opencode_ui::vulcan::wordmark((width / 234.0).clamp(0.5, 1.3), p))
         }))
         .child(header)
         .children(inline_new.then(|| super::sidebar::new_conversation(p, "new-session")))
@@ -564,7 +564,7 @@ fn no_server_home(s: &App, p: &Pal) -> El {
         .pr(6.0)
         .gap(8.0)
         .center_y()
-        .radius(6.0)
+        .radius(opencode_ui::vulcan::CONTROL)
         .fill(p.bg_base)
         .box_shadow(Pal::ring_out(p.ring))
         .child(text(SERVE_CMD).font(CODE).color(p.text).grow(1.0).shrink().truncate_fade())
@@ -596,7 +596,7 @@ fn no_server_home(s: &App, p: &Pal) -> El {
         .h(30.0)
         .px(12.0)
         .center()
-        .radius(6.0)
+        .radius(opencode_ui::vulcan::CONTROL)
         .fill(p.bg_base)
         .box_shadow(Pal::ring_out(p.ring))
         .hover(if checking { p.bg_base } else { p.hover })

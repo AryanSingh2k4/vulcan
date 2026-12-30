@@ -527,6 +527,7 @@ dependencies = [
  "harness-log",
  "net-trust",
  "serde_json",
+ "tungstenite",
  "ureq",
  "ureq-web",
  "web-time",

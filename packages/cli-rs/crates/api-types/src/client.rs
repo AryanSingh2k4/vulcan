@@ -540,6 +540,9 @@ pub fn experimental_session_stats(input: &ExperimentalSessionStatsInput) -> Call
     if let Some(value) = &input.project {
         call.query("project", value);
     }
+    if let Some(value) = &input.session {
+        call.query("session", value);
+    }
     if let Some(value) = &input.timezone {
         call.query("timezone", value);
     }
@@ -2881,6 +2884,7 @@ pub fn probe(name: &str, input: &serde_json::Value) -> Option<Result<Call<serde_
                 from: field(input, "from")?,
                 to: field(input, "to")?,
                 project: field(input, "project")?,
+                session: field(input, "session")?,
                 timezone: field(input, "timezone")?,
                 tools: field(input, "tools")?,
             })

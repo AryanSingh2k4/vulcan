@@ -78,3 +78,35 @@ export const add = (a: Recorded, b: Recorded): Recorded => ({
     },
   },
 })
+
+// Persist numeric evidence only, never request bodies, credentials or provider responses.
+// A write tier is observed. Its expiry is still an estimate, even after a successful read.
+export function cacheEvidence(
+  usage: Usage | undefined,
+  key: string,
+  ttl: string | undefined,
+  costs: Model.Info["cost"],
+) {
+  if (!usage || (usage.cacheReadInputTokens === undefined && usage.cacheWriteInputTokens === undefined)) return
+  const billed = tokens(usage)
+  const data = usage.native?.[key]
+  const count = (object: unknown, field: string) => {
+    if (!object || typeof object !== "object") return 0
+    const n = Reflect.get(object, field)
+    return typeof n === "number" && Number.isSafeInteger(n) && n > 0 ? n : 0
+  }
+  const writes = data?.cache_creation
+  const details = data?.input_tokens_details
+  const tiers = [
+    count(writes, "ephemeral_5m_input_tokens"),
+    count(writes, "ephemeral_1h_input_tokens"),
+    count(details, "ttl_30m_tokens"),
+    count(details, "ttl_12h_tokens"),
+  ]
+  const total = billed.input + billed.cache.read + billed.cache.write
+  const fresh = { ...billed, input: total, cache: { read: 0, write: 0 } }
+  const full = calculateCost(costs, fresh, usage.contextTokens)
+  const cached = calculateCost(costs, billed, usage.contextTokens)
+  const savings = full > 0 && (billed.cache.read || billed.cache.write) ? full - cached : undefined
+  return { ttl, tiers, savings, input: billed.input, read: billed.cache.read, write: billed.cache.write }
+}

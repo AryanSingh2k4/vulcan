@@ -336,12 +336,13 @@ fn advanced(s: &dyn SettingsHost, ops: &dyn TimelineOps, p: &Pal, d: &Detail, cu
         .child(el().grow(1.0))
         .child(row().w(72.0).center().child(text(t!("settings.timeline.group")).font(LINE).color(p.muted)))
         .child(row().w(88.0).pl(8.0).center().child(text(t!("settings.timeline.collapse")).font(LINE).color(p.muted)));
-    let n = Category::ALL.len();
-    let list = Category::ALL.iter().enumerate().fold(
+    let n = Category::ALL.len() - 1;
+    let list = Category::ALL.iter().filter(|c| **c != Category::Thinking).enumerate().fold(
         col().key("timeline-detail-list").w_full().mt(8.0).radius(8.0).fill(p.layer2).border(0.5, p.border).border_layout(),
         |l, (i, c)| l.child(category(ops, p, d, *c, i + 1 == n)),
     );
-    c = c.child(columns).child(list);
+    c = c.child(columns).child(list)
+        .child(text("Available thinking traces start expanded in every preset.").font(LINE).color(p.muted).wrap());
     c
 }
 

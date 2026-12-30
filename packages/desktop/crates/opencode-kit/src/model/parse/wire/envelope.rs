@@ -99,6 +99,7 @@ fn visit_env_map<'de, A: MapAccess<'de>>(
         let mut retry: Option<Retry> = None;
         let mut asst_content: Option<AssistantContent> = None;
         let mut comp_native = false;
+        let mut cache = None;
         let mut text: Option<String> = None;
         let mut status: Option<Cow<'de, str>> = None;
         let mut reason: Option<Cow<'de, str>> = None;
@@ -125,7 +126,11 @@ fn visit_env_map<'de, A: MapAccess<'de>>(
                 "error" => error = map.next_value::<WireOptEnvError>()?.0,
                 "retry" => retry = map.next_value::<WireRetry>()?.0,
                 "content" => asst_content = Some(map.next_value::<AssistantContent>()?),
-                "native" => comp_native = map.next_value::<WireCompactionNative>()?.0,
+                "native" => {
+                    let value = map.next_value::<WireCompactionNative>()?;
+                    comp_native = value.0;
+                    cache = value.1;
+                }
                 "text" => text = map.next_value::<Atom<'de>>()?.into_string(),
                 "status" => status = atom_into_cow(map.next_value::<Atom<'de>>()?),
                 "reason" => reason = atom_into_cow(map.next_value::<Atom<'de>>()?),
@@ -183,6 +188,7 @@ fn visit_env_map<'de, A: MapAccess<'de>>(
                     _ => (None, None),
                 };
                 let mut cold = AssistantCold {
+                    cache,
                     text_phases,
                     error: err_msg,
                     failure,

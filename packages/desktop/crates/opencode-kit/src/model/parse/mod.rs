@@ -187,6 +187,7 @@ pub(super) fn assistant_of(
         }
     }
     let mut cold = AssistantCold {
+        cache: crate::model::CacheEvidence::parse(&m["native"]["vulcanCache"]),
         text_phases,
         error: m["error"]["message"].as_str().map(str::to_owned),
         failure: StepError::parse(&m["error"]),

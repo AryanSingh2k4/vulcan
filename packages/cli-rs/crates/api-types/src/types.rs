@@ -2932,6 +2932,7 @@ pub struct ExperimentalSessionStatsInput {
     pub from: Option<f64>,
     pub to: Option<f64>,
     pub project: Option<ProjectID>,
+    pub session: Option<SessionID>,
     pub timezone: Option<String>,
     pub tools: Option<ExperimentalSessionStatsInputTools>,
 }
@@ -3084,6 +3085,8 @@ pub struct SessionStatsInfoDailyUsageItem {
     pub provider_id: Option<String>,
     #[serde(rename = "modelID", default, skip_serializing_if = "Option::is_none")]
     pub model_id: Option<String>,
+    #[serde(default, serialize_with = "crate::ser::option_number", skip_serializing_if = "Option::is_none")]
+    pub cost: Option<f64>,
     pub tokens: TokenUsageInfo,
 }
 
@@ -3118,6 +3121,10 @@ pub struct SessionStatsInfo {
     pub active_days: i64,
     pub streak: i64,
     pub activity: Vec<SessionStatsActivity>,
+    #[serde(rename = "sessionID", default, skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
+    #[serde(rename = "projectID", default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<String>,
     #[serde(rename = "dailyUsage", default, skip_serializing_if = "Option::is_none")]
     pub daily_usage: Option<Vec<SessionStatsInfoDailyUsageItem>>,
     #[serde(rename = "dailyTokens", default, skip_serializing_if = "Option::is_none")]

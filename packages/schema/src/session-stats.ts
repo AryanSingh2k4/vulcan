@@ -63,11 +63,14 @@ export const Info = Schema.Struct({
   activeDays: NonNegativeInt,
   streak: NonNegativeInt,
   activity: Schema.Array(Activity),
+  sessionID: Schema.String.pipe(optional),
+  projectID: Schema.String.pipe(optional),
   dailyUsage: Schema.Array(
     Schema.Struct({
       date: Schema.String,
       providerID: Schema.String.pipe(optional),
       modelID: Schema.String.pipe(optional),
+      cost: Schema.Finite.pipe(optional),
       tokens: TokenUsage.Info,
     }),
   ).pipe(optional),

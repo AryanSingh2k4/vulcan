@@ -77,17 +77,20 @@ pub(in crate::model) fn hash64_u64_i64(a: u64, b: i64) -> u64 {
 }
 
 #[derive(Default)]
-pub(super) struct WireCompactionNative(pub(super) bool);
-map_visitor!('de, WireCompactionNative, WireCompactionNative(false), |map| {
+pub(super) struct WireCompactionNative(pub(super) bool, pub(super) Option<crate::model::CacheEvidence>);
+map_visitor!('de, WireCompactionNative, WireCompactionNative(false, None), |map| {
+    let mut cache = None;
     let mut has = false;
     while let Some(k) = map.next_key::<KeyStr<'de>>()? {
-        if &*k == "messages" {
+        if &*k == "vulcanCache" {
+            cache = crate::model::CacheEvidence::parse(&map.next_value::<serde_json::Value>()?);
+        } else if &*k == "messages" {
             has = !map.next_value::<Atom<'de>>()?.is_null();
         } else {
             map.next_value::<IgnoredAny>()?;
         }
     }
-    Ok(WireCompactionNative(has))
+    Ok(WireCompactionNative(has, cache))
 });
 
 #[derive(Default)]

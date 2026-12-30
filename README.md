@@ -20,21 +20,29 @@ Desktop previews using OpenCode’s sample data · [Recent prompts](packages/des
 - **Updates.** GitHub checks for stable upstream releases every six hours. A conflict or failure stops publication. For optional verified updates on quit, use the installer and sign in to the latest GitHub CLI installed in Program Files. Enable automatic checks and install on quit in Settings.
 - **History.** Click the strip below the composer or open Settings → Token history. Counts come from the connected backend. A fresh Vulcan profile starts with empty history.
 
+[Desktop compatibility checklist](packages/desktop/docs/vulcan-compatibility.md)
+
 ## Desktop navigation
 
-Hover over the dots at the left of a conversation to preview up to nine recent prompts. Select a dot or a preview to jump to that message. The keyboard shortcuts **Ctrl+Alt+[** and **Ctrl+Alt+]** move between messages.
+Hover over the dots along the left edge of a conversation to preview up to nine nearby prompts. Select one to jump, or choose **Search all messages** for earlier history. **Ctrl+Alt+[** and **Ctrl+Alt+]** move between prompts. Available thinking traces start expanded in every timeline preset.
 
-On wide windows, Overview shows available panel shortcuts and up to three direct subagents. It makes room for a panel when one opens. The project sidebar includes quick access to plugin settings, back, forward, search and Home.
+On wide windows, use the top-right Overview button to show or hide the panel. The width button cycles through automatic, wide and compact sizes. Section headings collapse workspace tools, subagents and active tasks. Vulcan remembers these preferences, and makes room when you open a side panel. Collapse the project sidebar to keep a compact shortcut rail in desktop conversations.
 
 ## Voice dictation on Windows
 
-1. Open **Settings → Preferences → Dictation · Smallest.ai**. Choose a language, paste your Smallest.ai API key and select **Save**. Vulcan stores it in Windows Credential Manager for this Windows account. The first transcription checks whether the service accepts the key.
-2. Click the composer microphone to start. Click again to insert the transcript at the cursor. You can also hold **Ctrl+Shift+M** to talk and release to finish. Press **Esc** while recording to discard audio before upload. Pressing **Enter** while recording requests transcription and sends the prompt.
-3. To switch languages, choose another and save with the key field blank. **Remove** deletes the stored credential and restores Hex if installed.
+Open **Settings → Preferences → Dictation · Smallest.ai**, choose an English mode and save your key. To change modes with an existing key, leave the key field blank. Previous language selections default to English Pulse Pro. **Remove** deletes the key from Windows Credential Manager and restores Hex if installed.
 
-Vulcan uses [Pulse Pro for English and Pulse for multilingual speech](https://docs.smallest.ai/models/speech-to-text/quickstart). For developer vocabulary, choose **English · Coding (Pulse)**. This mode uses [keyword boosting](https://docs.smallest.ai/models/speech-to-text/features/keyword-boosting) with a fixed list of technical terms. It sends no project or prompt text. For Hindi mixed with English, choose **Hindi + English & North Indian**. Options marked **India** use Smallest’s India endpoint. Other options use its default endpoint.
+| English mode | When audio leaves the device | Best used for |
+|---|---|---|
+| [Pulse Pro](https://docs.smallest.ai/models/speech-to-text/pre-recorded/quickstart) | When you finish | General English dictation |
+| Coding | When you finish | Technical terms and product names |
+| [Live](https://docs.smallest.ai/models/speech-to-text/realtime-web-socket/quickstart) | While you speak | Partial transcripts in the composer |
 
-Audio stays in memory until you finish. A level meter and timer show microphone activity. At five minutes, the mic stops and the recording waits for you to press Stop to transcribe or Esc to discard. Before upload Vulcan filters low-frequency rumble, trims near-silent edges and raises quiet levels by up to 12 dB. Vulcan sends one 16 kHz mono WAV directly to Smallest.ai for transcription. Text appears after the request completes. Cancelling after upload cannot retract audio. Internet access and Smallest.ai credits may be required. There is no local speech model or always-on audio stream.
+Choose the Windows default or communications microphone. Coding and Live send [keyword hints](https://docs.smallest.ai/models/speech-to-text/features/keyword-boosting) including up to twelve comma-separated terms you save. Vocabulary is stored as plain preferences and included in the request URL. Do not put secrets there. Vulcan does not extract keywords from your code.
+
+Click the mic to start and again to insert the transcript for editing. You can also hold **Ctrl+Shift+M** and release to finish. **Enter** during recording requests transcription and prompt submission. **Esc** discards the take but cannot recall audio already transmitted. The timer and waveform show input activity.
+
+Recordings stay in memory. The mic stops at five minutes. Live finalizes automatically. Other modes wait for Stop to upload a mono 16 kHz WAV, with rumble filtering, near-silence trimming and up to 12 dB gain. On a network or server error, click the retry arrow within 60 seconds to resend once. A retry may incur another charge. Interrupted Live previews can be recovered as unsent drafts. All modes require internet access and may consume Smallest.ai credits.
 
 ## Upstream OpenCode documentation
 

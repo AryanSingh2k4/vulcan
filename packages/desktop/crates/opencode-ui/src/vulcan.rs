@@ -56,27 +56,34 @@ pub fn reveal(k: f32, p: &Pal, progress: f32) -> El {
 }
 
 /// The service is independent of OpenCode credentials, projects, and plugin namespaces.
-/// Its account is a language code and its password is the API key.
+/// Its account is an English transcription mode and its password is the API key.
 pub const VOICE_SERVICE: &str = "io.github.aryansingh2k4.vulcan/smallest-dictation";
 
 pub const VOICE_MODES: &[(&str, &str)] = &[
     ("en", "English · Pulse Pro"),
     ("en-code", "English · Coding (Pulse)"),
-    ("hi", "Hindi"),
-    ("north_indic", "Hindi + English & North Indian · India"),
-    ("multi-south-indic", "South Indian + English · India"),
-    ("multi-eu", "European + English"),
-    ("multi-asian", "East Asian + English"),
-    ("bn", "Bengali · India"), ("bg", "Bulgarian"), ("zh", "Chinese"),
-    ("cs", "Czech"), ("da", "Danish"), ("nl", "Dutch"), ("et", "Estonian"),
-    ("fi", "Finnish"), ("fr", "French"), ("de", "German"), ("gu", "Gujarati · India"),
-    ("hu", "Hungarian"), ("it", "Italian"), ("ja", "Japanese"), ("kn", "Kannada · India"),
-    ("ko", "Korean"), ("lv", "Latvian"), ("lt", "Lithuanian"), ("ml", "Malayalam · India"),
-    ("mt", "Maltese"), ("mr", "Marathi · India"), ("or", "Odia · India"), ("pl", "Polish"),
-    ("pt", "Portuguese"), ("ro", "Romanian"), ("ru", "Russian"), ("sk", "Slovak"),
-    ("es", "Spanish"), ("sv", "Swedish"), ("ta", "Tamil · India"), ("te", "Telugu · India"),
-    ("uk", "Ukrainian"),
+    ("en-live", "English · Live (Pulse)"),
 ];
+
+/// Previous releases stored a language code alongside the key. Keep the same secret
+/// and interpret retired modes as English accuracy, never as live upload consent.
+pub fn voice_index(account: &str) -> usize {
+    VOICE_MODES.iter().position(|m| m.0 == account).unwrap_or(0)
+}
+
+/// Shared geometry, independent of the user's color and contrast theme.
+pub const CONTROL: f32 = 9.0;
+pub const MENU_ROW: f32 = 8.0;
+pub const FLOATING: f32 = 14.0;
+
+pub static COMMANDS: Icon = Icon {
+    name: "vulcan-commands", view: 20.0,
+    body: r#"<path d="M3 5l5 5-5 5M10 15h7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>"#,
+};
+pub static WIDTH: Icon = Icon {
+    name: "vulcan-width", view: 20.0,
+    body: r#"<path d="M2 4v12M18 4v12M5 10h10M8 7l-3 3 3 3M12 7l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>"#,
+};
 
 /// The same thin rim sits around dialogs, navigation flyouts and inspector cards.
 pub fn surface(body: El, p: &Pal, radius: f32) -> El {
@@ -86,7 +93,7 @@ pub fn surface(body: El, p: &Pal, radius: f32) -> El {
 pub fn tool(p: &Pal, key: &'static str, glyph: &'static Icon, label: &'static str, selected: bool) -> El {
     use crate::focus::FocusExt;
     row().key(key).role("button").label_static(label).help(label)
-        .size(30.0, 30.0).center().radius(9.0).focus_inset(p)
+        .size(30.0, 30.0).center().radius(CONTROL).focus_inset(p)
         .fill(if selected { p.layer3 } else { rune::Color::TRANSPARENT })
         .hover(p.hover).press(p.pressed).hover_group_focus()
         .child(icon(glyph, 16.0).color(p.muted).group_color(p.text))

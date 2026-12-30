@@ -210,8 +210,19 @@ describe("SessionStats", () => {
         mode: "detail",
         totals: { calls: 3, succeeded: 1, failed: 1, unfinished: 1 },
       })
+      const only = yield* SessionStats.get({
+        from: Date.UTC(2026, 0, 1),
+        to: Date.UTC(2026, 1, 1),
+        sessionID: usageOnlyID,
+        tools: "none",
+      })
+      expect(only.sessionID).toBe(usageOnlyID)
+      expect(only.cost).toBe(0.25)
+      expect(only.dailyUsage).toHaveLength(1)
+      expect(only.dailyUsage[0]?.cost).toBe(0.25)
       expect(stats.dailyUsage).toHaveLength(4)
       expect(stats.dailyUsage.find((item) => !item.modelID)).toEqual({
+        cost: 0.25,
         date: "2026-01-02",
         tokens: { input: 2, output: 2, reasoning: 2, cache: { read: 2, write: 2 } },
       })

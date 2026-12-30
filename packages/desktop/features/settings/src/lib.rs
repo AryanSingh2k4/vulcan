@@ -96,6 +96,10 @@ pub struct Settings {
     pub record_glitches: bool,
     /// One side panel open state for every session tab instead of one per tab (`general.sharedSidePanel`, #64950).
     pub shared_side_panel: bool,
+    pub overview_hidden: bool,
+    pub overview_width: u16,
+    pub overview_folds: u8,
+    pub voice_input: (bool, String),
     /// Appearance › Smooth timeline motion (`smoothTimelineV2`, default true). Read [`Settings::smooth_timeline`].
     pub smooth_timeline: Option<bool>,
     /// High-readability timeline (`readability`, default false): calibrated contrast, prose measure, and tuned typography.
@@ -218,6 +222,10 @@ impl Default for Settings {
             font_size: FONT_SIZE_DEFAULT,
             record_glitches: false,
             shared_side_panel: false,
+            overview_hidden: false,
+            overview_width: 0,
+            overview_folds: 0,
+            voice_input: Default::default(),
             smooth_timeline: None,
             readability: None,
             styled_menus: None,
@@ -318,6 +326,10 @@ impl Settings {
         m.insert("terminalFontName".into(), json!(self.terminal_font_name));
         m.insert("fontSize".into(), json!(self.font_size.clamp(FONT_SIZE_MIN, FONT_SIZE_MAX)));
         m.insert("developer".into(), json!({ "rewind": self.record_glitches }));
+        m.insert("overviewHidden".into(), json!(self.overview_hidden));
+        m.insert("voiceInput".into(), json!(self.voice_input));
+        m.insert("overviewWidth".into(), json!(self.overview_width));
+        m.insert("overviewFolds".into(), json!(self.overview_folds));
         m.insert("sharedSidePanel".into(), json!(self.shared_side_panel));
         m.insert("terminal".into(), json!({ "optionAsMeta": self.terminal_option_meta, "marks": self.terminal_marks, "leaderKey": self.terminal_leader_key }));
         m.insert("language".into(), json!(self.language));
@@ -375,6 +387,10 @@ impl Settings {
                 .filter(|n| n.is_finite())
                 .map_or(FONT_SIZE_DEFAULT, clamp_font_size),
             record_glitches: v["developer"]["rewind"].as_bool().unwrap_or(d.record_glitches),
+            overview_hidden: v["overviewHidden"].as_bool().unwrap_or(false),
+            voice_input: serde_json::from_value(v["voiceInput"].clone()).unwrap_or_default(),
+            overview_width: v["overviewWidth"].as_u64().unwrap_or(0).min(400) as u16,
+            overview_folds: v["overviewFolds"].as_u64().unwrap_or(0).min(7) as u8,
             shared_side_panel: v["sharedSidePanel"].as_bool().unwrap_or(false),
             smooth_timeline: v["smoothTimelineV2"].as_bool(),
             readability: v["readability"].as_bool(),

@@ -4,6 +4,7 @@ import { DateTime, Effect, Option, Schema, type Types } from "effect"
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm"
 import { Model } from "@opencode/schema/model"
 import { Money } from "@opencode/schema/money"
+import type { Session } from "@opencode/schema/session"
 import { Project } from "@opencode/schema/project"
 import { Provider } from "@opencode/schema/provider"
 import { Event } from "@opencode/schema/event"
@@ -19,6 +20,7 @@ type Input = {
   readonly from?: number
   readonly to?: number
   readonly projectID?: Project.ID
+  readonly sessionID?: Session.ID
   readonly timezone?: string
   readonly tools?: ToolMode
 }
@@ -83,7 +85,11 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
   const to = input.to ?? Date.now()
   if (input.from !== undefined && input.from >= to) return yield* new InvalidRangeError({ from: input.from, to })
   const projectID = input.projectID || undefined
-  const project = projectID === undefined ? sql`` : sql`AND session.project_id = ${projectID}`
+  const sessionID = input.sessionID
+  const project = sql`
+    ${projectID ? sql`AND session.project_id = ${projectID}` : sql``}
+    ${sessionID ? sql`AND session.id = ${sessionID}` : sql``}
+  `
   const from =
     input.from ??
     (yield* db
@@ -106,15 +112,18 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
   const subagents = new Set<string>()
   const activity = new Map<string, number>()
   const daily = new Map<string, number>()
-  const breakdown = new Map<string, { date: string; providerID?: string; modelID?: string; tokens: Tokens }>()
-  function record(day: string, tokens: TokenUsage.Info, provider?: string | null, model?: string | null) {
+  const breakdown = new Map<string, { date: string; providerID?: string; modelID?: string; tokens: Tokens; cost?: number }>()
+  function record(day: string, tokens: TokenUsage.Info, cost: number | null, provider?: string | null, model?: string | null) {
     daily.set(day, (daily.get(day) ?? 0) + TokenUsage.total(tokens))
     const key = JSON.stringify([day, provider ?? null, model ?? null])
     const item = breakdown.get(key) ?? {
       date: day,
       ...(provider && model ? { providerID: provider, modelID: model } : {}),
       tokens: emptyTokens(),
+      cost: 0,
     }
+    if (cost === null || item.cost === undefined) delete item.cost
+    else item.cost += cost
     addTokens(item.tokens, tokens)
     breakdown.set(key, item)
   }
@@ -175,7 +184,7 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
                 addTokens(totals.tokens, tokens)
                 totals.cost += row.cost ?? 0
                 const day = dateKey(row.timeCreated)
-                record(day, tokens, row.providerID, row.modelID)
+                record(day, tokens, row.cost, row.providerID, row.modelID)
                 activity.set(day, (activity.get(day) ?? 0) + 1)
                 if (!row.providerID || !row.modelID) return
                 const key = `${row.providerID}/${row.modelID}#${row.variant ?? ""}`
@@ -324,7 +333,12 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
   const ids = yield* db
     .select({ id: SessionTable.id })
     .from(SessionTable)
-    .where(projectID === undefined ? undefined : eq(SessionTable.project_id, projectID))
+    .where(
+      and(
+        projectID ? eq(SessionTable.project_id, projectID) : undefined,
+        sessionID ? eq(SessionTable.id, sessionID) : undefined,
+      ),
+    )
     .all()
     .pipe(Effect.orDie)
   const events = (yield* Effect.forEach(
@@ -357,7 +371,7 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
     const decoded = decodeUsage(row.data)
     if (Option.isNone(decoded)) return
     const day = dateKey(row.created)
-    record(day, decoded.value.tokens)
+    record(day, decoded.value.tokens, decoded.value.cost)
     addTokens(totals.tokens, decoded.value.tokens)
     totals.cost += decoded.value.cost
   })
@@ -392,6 +406,8 @@ export const get = Effect.fn("SessionStats.get")(function* (input: Input = {}) {
             },
     activeDays: days.length,
     streak: longestStreak(days.map(([date]) => date)),
+    ...(sessionID ? { sessionID } : {}),
+    ...(projectID ? { projectID } : {}),
     dailyUsage: [...breakdown.values()].sort((a, b) => a.date.localeCompare(b.date)),
     dailyTokens: [...daily].sort(([a], [b]) => a.localeCompare(b)).map(([date, tokens]) => ({ date, tokens })),
     activity: days.map(([date, steps]) => ({ date, steps })),

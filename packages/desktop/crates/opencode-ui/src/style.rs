@@ -19,15 +19,15 @@ pub const HOVER_FADE: Anim = Anim::INSTANT;
 pub const UI: TextStyle = TextStyle::new(13.0, 440.0).lh(16.0).tracking(-0.04);
 pub const UI_MED: TextStyle = TextStyle::new(13.0, 530.0).lh(16.0).tracking(-0.04);
 pub const UI_SMALL: TextStyle = TextStyle::new(12.0, 440.0).lh(16.0);
-pub const MD: TextStyle = TextStyle::new(14.0, 440.0).lh(22.4);
-pub const BUBBLE: TextStyle = TextStyle::new(14.0, 440.0).lh(21.0);
+pub const MD: TextStyle = TextStyle::new(14.5, 440.0).lh(23.5);
+pub const BUBBLE: TextStyle = TextStyle::new(14.5, 440.0).lh(22.0);
 pub const H1: TextStyle = TextStyle::new(17.0, 600.0).lh(24.0);
 pub const H2: TextStyle = TextStyle::new(15.0, 600.0).lh(24.0);
 pub const H3: TextStyle = TextStyle::new(13.0, 600.0).lh(20.0);
 // Reply headings (`markdown.css`): line-height 150%; h4 to h6 share one, in the muted colour.
 pub const MD_H: [TextStyle; 4] = [
-    TextStyle::new(17.0, 600.0).lh(25.5),
-    TextStyle::new(15.0, 600.0).lh(22.5),
+    TextStyle::new(18.0, 600.0).lh(26.0),
+    TextStyle::new(16.0, 600.0).lh(24.0),
     TextStyle::new(14.0, 670.0).lh(21.0),
     TextStyle::new(14.0, 530.0).lh(21.0),
 ];

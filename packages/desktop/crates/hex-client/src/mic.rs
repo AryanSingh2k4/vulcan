@@ -58,13 +58,17 @@ struct Heard {
 impl Mic {
     /// Opens the default microphone and starts recording, or says why it can't.
     pub fn open() -> Result<Mic, Problem> {
+        Self::for_input(false)
+    }
+
+    pub fn for_input(communications: bool) -> Result<Mic, Problem> {
         let stop = Arc::new(AtomicBool::new(false));
         let heard = Arc::new(Mutex::new(Heard::default()));
         let (ready, opened) = mpsc::sync_channel(1);
         let (s, h) = (stop.clone(), heard.clone());
         let worker = std::thread::Builder::new()
             .name("hex-mic".into())
-            .spawn(move || record(&s, &h, &ready))
+            .spawn(move || record(&s, &h, &ready, communications))
             .map_err(|e| Problem::of(format!("Couldn't start the microphone: {e}")))?;
         let mic = Mic { stop, worker: Some(worker), heard };
         match opened.recv_timeout(OPEN_WAIT) {
@@ -168,7 +172,7 @@ impl Drop for BufferGuard<'_> {
 }
 
 /// The capture thread: opens, says so, then records until `stop`.
-fn record(stop: &AtomicBool, heard: &Mutex<Heard>, ready: &SyncSender<Result<(), Problem>>) {
+fn record(stop: &AtomicBool, heard: &Mutex<Heard>, ready: &SyncSender<Result<(), Problem>>, communications: bool) {
     // Declared first so every COM interface in `open()` and `opened` drops before `CoUninitialize`.
     let _com = match ComGuard::init() {
         Ok(guard) => guard,
@@ -177,7 +181,7 @@ fn record(stop: &AtomicBool, heard: &Mutex<Heard>, ready: &SyncSender<Result<(),
             return;
         }
     };
-    let opened = match open() {
+    let opened = match open(communications) {
         Ok(o) => o,
         Err(p) => {
             ready.send(Err(p)).ok();
@@ -232,14 +236,15 @@ fn denied() -> bool {
 
 /// The default capture endpoint, started: 16 kHz mono float if the engine converts, else its
 /// mix format.
-fn open() -> Result<Opened, Problem> {
+fn open(communications: bool) -> Result<Opened, Problem> {
     if denied() {
         return Err(Problem::of(MIC_BLOCKED));
     }
     // SAFETY: Caller (`record`) initialized COM on this thread before calling `open`.
     let enumerator: IMMDeviceEnumerator = unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }.map_err(failed)?;
+    let role = if communications { windows::Win32::Media::Audio::eCommunications } else { eConsole };
     // SAFETY: `enumerator` is a live `IMMDeviceEnumerator` on this thread's COM apartment.
-    let device = unsafe { enumerator.GetDefaultAudioEndpoint(eCapture, eConsole) }.map_err(failed)?;
+    let device = unsafe { enumerator.GetDefaultAudioEndpoint(eCapture, role) }.map_err(failed)?;
     let want = Format { tag: WAVE_FORMAT_IEEE_FLOAT, channels: 1, rate: STREAM_RATE, bits: 32, block: 4 };
     let converted = want.wave();
     let auto = AUDCLNT_STREAMFLAGS_EVENTCALLBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;

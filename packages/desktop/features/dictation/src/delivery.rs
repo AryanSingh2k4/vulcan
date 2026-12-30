@@ -29,6 +29,9 @@ pub(super) fn deliver(host: &mut dyn DictationHost, tx: &mut Tx) -> bool {
             // Only the origin comes from the preview. The final transcript owns the sent text.
             host.submit_prompt(kind, (dictation_only && preview_drawn).then_some(view::HEARD_KEY), tx);
         }
+        Delivery::Interrupted => {
+            host.dictation_mut().fail(Problem::of("Live dictation interrupted. Check the recovered draft."), tx.clock());
+        }
         Delivery::TimedOut => {
             let says = if text.is_empty() {
                 opencode_i18n::t!("rune.dictation.timedOutEmpty")

@@ -107,3 +107,17 @@ test("records billed-accurate cost while storing context-sized tokens for fallba
   })
   expect(longContext.cost).toBeCloseTo(0.3825, 10)
 })
+
+test("keeps cache tier counts and raw billing separate from resized context", () => {
+  const usage = new Usage({
+    contextTokens: 800,
+    nonCachedInputTokens: 50,
+    cacheReadInputTokens: 400,
+    cacheWriteInputTokens: 100,
+    native: { anthropic: { cache_creation: { ephemeral_5m_input_tokens: 30, ephemeral_1h_input_tokens: 70 } } },
+  })
+  const evidence = SessionUsage.cacheEvidence(usage, "anthropic", "1h", costs)
+  expect(evidence).toMatchObject({ ttl: "1h", tiers: [30, 70, 0, 0], input: 50, read: 400, write: 100 })
+  expect(evidence?.savings).toBeCloseTo(0.0005, 7)
+  expect(SessionUsage.cacheEvidence(undefined, "anthropic", "1h", costs)).toBeUndefined()
+})

@@ -140,6 +140,8 @@ fn dock_visible(s: &App) -> bool {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl DictationHost for App {
+    fn voice_input(&self) -> (bool, String) { self.settings.voice_input.clone() }
+
     fn dictation(&self) -> &Dictation {
         self.kernel.slots.get(&DICTATION)
     }

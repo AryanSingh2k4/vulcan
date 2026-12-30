@@ -54,6 +54,7 @@ pub(crate) enum Delivery {
     Final { send: Option<SubmitKind>, preview_drawn: bool },
     /// The finish deadline expired. Recover the partial as a draft only.
     TimedOut,
+    Interrupted,
 }
 
 /// Words so far: `stable` won't change, `tentative` may.
@@ -79,6 +80,8 @@ pub(crate) struct Rec {
     pub(crate) target: Box<DictationTarget<'static>>,
     pub(crate) since: f64,
     pub(crate) level: Option<(u16, u8)>,
+    pub(crate) retry: bool,
+    pub(crate) waveform: [u8; 16],
     pub(crate) covered_until: Option<f64>,
     pub(crate) backend: RecBackend,
     /// Remains zero if the partial and final transcript arrived before a preview was drawn.
@@ -188,6 +191,8 @@ pub(crate) fn step(d: &mut Dictation, event: Event) -> (bool, Option<Effect>) {
                 attempt,
                 since: now,
                 level: None,
+                waveform: [0; 16],
+                retry: false,
                 covered_until: None,
                 target,
                 preview: rune::Live::new([0.0; 4]),
@@ -204,6 +209,7 @@ pub(crate) fn step(d: &mut Dictation, event: Event) -> (bool, Option<Effect>) {
         (Phase::Starting { rec, .. }, Event::Stop { now }) => finish(d, rec, None, now, None),
         (Phase::Listening { rec, heard, .. }, Event::Stop { now }) => finish(d, rec, heard, now, None),
         (Phase::Starting { rec, .. }, Event::Submit { now, kind }) => finish(d, rec, None, now, Some(kind)),
+        (Phase::Listening { rec, heard, .. }, Event::Submit { now, .. }) if rec.retry => finish(d, rec, heard, now, None),
         (Phase::Listening { rec, heard, .. }, Event::Submit { now, kind }) => finish(d, rec, heard, now, Some(kind)),
         // A hold past `HOLD` was push-to-talk, so the recording finishes as the key comes up.
         (Phase::Starting { rec, hold: Some(Hold { at, .. }), .. }, Event::Release { now }) if now - at >= HOLD => finish(d, rec, None, now, None),
@@ -331,6 +337,8 @@ fn hear(d: &mut Dictation, phase: Phase, h: Heard, now: f64) -> (bool, Option<Ef
         (Phase::Starting { rec, hold, .. }, Heard::Ready) => Phase::Listening { rec, heard: None, hold },
         (Phase::Listening { mut rec, hold, heard }, Heard::Level { seconds, bars }) => {
             rec.level = Some((seconds, bars));
+            rec.waveform.rotate_left(1);
+            rec.waveform[15] = bars;
             Phase::Listening { rec, heard, hold }
         }
         (Phase::Listening { rec, hold, .. }, Heard::Partial { stable, tentative }) => {
@@ -343,6 +351,10 @@ fn hear(d: &mut Dictation, phase: Phase, h: Heard, now: f64) -> (bool, Option<Ef
             }
             Phase::Finishing { heard: rec.partial(stable, tentative), rec, stopped, send }
         }
+        (Phase::Finishing { mut rec, .. }, Heard::RetryAvailable) => {
+            rec.retry = true;
+            Phase::Listening { rec, hold: None, heard: None }
+        }
         (Phase::Finishing { rec, send, .. }, Heard::Words(words)) => {
             let [_, _, w, h] = rec.preview.get();
             let delivery = Delivery::Final { send, preview_drawn: w > 0.0 && h > 0.0 };
@@ -351,6 +363,12 @@ fn hear(d: &mut Dictation, phase: Phase, h: Heard, now: f64) -> (bool, Option<Ef
         (Phase::Starting { rec, .. } | Phase::Listening { rec, .. }, Heard::Words(words)) => {
             let delivery = Delivery::Final { send: None, preview_drawn: false };
             Phase::Ready { target: rec.target, words, delivery }
+        }
+        // Keep an interrupted live transcript editable. Never submit partial text.
+        (Phase::Listening { rec, heard: Some(mut words), .. }
+        | Phase::Finishing { rec, heard: Some(mut words), .. }, Heard::Failed(_)) if rec.level.is_some() => {
+            words.stable.push_str(&words.tentative);
+            Phase::Ready { target: rec.target, words: words.stable, delivery: Delivery::Interrupted }
         }
         (_, Heard::Failed(problem)) => {
             let until = problem.fix.is_none().then_some(now + ERROR_TIMEOUT);

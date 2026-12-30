@@ -756,7 +756,7 @@ pub fn kit(p: &Pal) -> Arc<Kit> {
 /// (scroll-view.css): an overlay hidden at rest and shown while the pointer is over the area or it
 /// scrolls, a 4 point `border_muted` pill that turns `border_strong` under the pointer.
 pub fn scroll_bar(p: &Pal) -> ScrollBarStyle {
-    ScrollBarStyle::scroll_view(&kit(p)).thumb(p.border_muted).thumb_hover(p.q.border_strong)
+    ScrollBarStyle::scroll_view(&kit(p)).thumb(p.faint.alpha(0.38)).thumb_hover(p.muted.alpha(0.72))
 }
 
 fn kit_from(p: &Pal) -> Kit {

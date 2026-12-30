@@ -1,4 +1,4 @@
-//! Smallest.ai settings. Only the selected language and status return from the OS store.
+//! Smallest.ai settings. Only the selected mode and status return from the OS store.
 use std::sync::Arc;
 
 use crate::{SettingsJob, host::SettingsHost};
@@ -14,6 +14,7 @@ use rune::{El, SecretInput, Tx, col, credentials::Credentials, edit::SecretStrin
 #[derive(Default)]
 pub struct State {
     pub(super) input: SecretInput,
+    words: rune::TextEdit,
     mode: usize,
     saved: Option<usize>,
     phase: Phase,
@@ -45,7 +46,7 @@ const STORE_ERROR: &str = "Windows Credential Manager is unavailable. Check your
 const KEY_ERROR: &str = "Paste just your Smallest.ai API key, without spaces or a Bearer prefix.";
 
 impl Request {
-    /// Runs on a worker. A language-only change reuses the stored key without exposing it in the UI.
+    /// Runs on a worker. A mode-only change reuses the stored key without exposing it in the UI.
     pub fn execute(self) -> Result<(Option<usize>, &'static str), &'static str> {
         if !self.store.is_persistent() {
             return Err(STORE_ERROR);
@@ -54,10 +55,7 @@ impl Request {
         match self.op {
             Operation::Load => match read()? {
                 Some(item) => {
-                    let index = VOICE_MODES
-                        .iter()
-                        .position(|m| m.0 == item.account())
-                        .ok_or("Unknown language. Save your key again.")?;
+                    let index = opencode_ui::vulcan::voice_index(item.account());
                     Ok((Some(index), "Smallest.ai is enabled. Remove the key to return to Hex."))
                 }
                 None => Ok((None, "Using Hex if installed. Save a key to enable cloud dictation.")),
@@ -119,6 +117,8 @@ fn dispatch(host: &mut dyn SettingsHost, op: Operation) {
 }
 
 pub(super) fn load(host: &mut dyn SettingsHost) {
+    let words = rune::TextEdit::new(&host.settings().voice_input.1);
+    host.settings_pages_mut().dictation.words = words;
     dispatch(host, Operation::Load);
 }
 
@@ -128,11 +128,27 @@ fn save(host: &mut dyn SettingsHost) {
     dispatch(host, op);
 }
 
+fn vocabulary(host: &mut dyn SettingsHost, _: &mut Tx) {
+    let state = &mut host.settings_pages_mut().dictation;
+    let words = state.words.text.trim().to_owned();
+    let entries = words.split(',').map(str::trim).filter(|w| !w.is_empty());
+    if entries.clone().count() > 12 || entries.clone().any(|word| {
+        word.len() > 32 || !word.bytes().all(|c| c.is_ascii_alphanumeric() || b" ._+-".contains(&c))
+    }) {
+        state.phase = Phase::Error("Use up to 12 English terms, each up to 32 letters, numbers, spaces or . _ + -");
+        return;
+    }
+    let words = entries.collect::<Vec<_>>().join(", ");
+    state.words = rune::TextEdit::new(&words);
+    state.phase = Phase::Notice("Vocabulary saved for Coding and Live.");
+    crate::change_settings(host, |s| s.voice_input.1 = words);
+}
+
 fn pick(host: &mut dyn SettingsHost, id: &str, _: &mut Tx) {
     let state = &mut host.settings_pages_mut().dictation;
     if let Some(index) = VOICE_MODES.iter().position(|item| item.0 == id) {
         state.mode = index;
-        state.phase = Phase::Notice("Choose Save to use this language.");
+        state.phase = Phase::Notice("Choose Save to use this mode.");
     }
 }
 
@@ -140,7 +156,7 @@ pub(super) fn section<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> 
     let state = &s.settings_pages().dictation;
     let busy = matches!(state.phase, Phase::Busy);
     let (message, ink) = match state.phase {
-        Phase::Idle => ("Choose a language and enter a Smallest.ai API key.", p.muted),
+        Phase::Idle => ("Choose a mode and enter a Smallest.ai API key.", p.muted),
         Phase::Busy => ("Accessing Windows Credential Manager…", p.muted),
         Phase::Notice(msg) => (msg, p.muted),
         Phase::Error(msg) => (msg, p.danger),
@@ -149,7 +165,7 @@ pub(super) fn section<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> 
         s,
         p,
         "voice-mode",
-        "Dictation language",
+        "Dictation mode",
         VOICE_MODES
             .iter()
             .map(|&(key, title)| (key.to_owned(), title.to_owned()))
@@ -223,12 +239,30 @@ pub(super) fn section<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> 
                 dispatch(host, Operation::Remove);
             })
         }));
+    let microphone = super::select(
+        s, p, "voice-input-device", "Microphone",
+        vec![("default".into(), "Windows default".into()), ("calls".into(), "Communications device".into())],
+        if s.settings().voice_input.0 { "calls" } else { "default" },
+        |host, id, _| crate::change_settings(host, |s| s.voice_input.0 = id == "calls"),
+    );
+    let words = super::filter_input_face(p, "voice-words", "Comma-separated terms", &state.words)
+        .on_edit(|host: &mut H| &mut host.settings_pages_mut().dictation.words)
+        .on_submit(|host: &mut H, tx: &mut Tx| vocabulary(host, tx));
     let card = col().w_full().padding(16.0).gap(12.0).radius(14.0).fill(p.layer1).box_shadow(Pal::ring_in(p.border_muted))
-        .child(text("With a saved key, stopping sends audio to Smallest.ai. Press Esc while recording to discard it. The mic stops after 5 minutes. Choose Stop to transcribe.").font(UI).color(p.muted).wrap())
+        .child(text("Pulse Pro and Coding send audio to Smallest.ai when you finish. Live sends audio as you speak. Esc cancels but cannot recall audio already sent. Limit 5 minutes.").font(UI).color(p.muted).wrap())
         .child(row().w_full().center_y().justify_between().flex_wrap().gap(8.0)
-            .child(text("Language").font(UI_MED).color(p.text)).child(mode))
-        .child(text("Pulse Pro for general English. Coding boosts names like GitHub, TypeScript and Vulcan.").font(UI_SMALL).color(p.muted).wrap())
+            .child(text("English transcription").font(UI_MED).color(p.text)).child(mode))
+        .child(text("Use Pulse Pro for accuracy, Coding for developer vocabulary or Live for immediate previews. Click Stop to edit before sending.").font(UI_SMALL).color(p.muted).wrap())
+        .child(row().w_full().center_y().justify_between().flex_wrap().gap(8.0)
+            .child(text("Microphone").font(UI_MED).color(p.text)).child(microphone))
         .child(actions)
+        .children((state.mode != 0).then(|| col().w_full().gap(6.0)
+            .child(text("Optional vocabulary · Sent to Smallest.ai with every Coding and Live request. Leave out secrets.").font(UI_SMALL).color(p.muted).wrap())
+            .child(row().w_full().gap(8.0).center_y()
+                .child(row().grow(1.0).shrink().min_w(0.0).h(36.0).px(10.0).center_y().radius(9.0).fill(p.bg_base)
+                    .box_shadow(Pal::ring_in(if state.words.focused { p.v2.border_focus } else { p.border })).child(words))
+                .child(button("voice-vocabulary", "Save terms").on_press(|h: &mut H, tx: &mut Tx| vocabulary(h, tx))))))
+
         .child(text(message).font(UI).color(ink).wrap().role("status"));
     super::section(p, "settings-dictation", Some("Dictation · Smallest.ai"), card)
 }

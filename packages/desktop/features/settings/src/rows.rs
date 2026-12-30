@@ -163,8 +163,8 @@ pub(crate) fn input_lift(p: &Pal) -> [Shadow; 4] {
     }
     [
         Shadow::default(),
-        Pal::ring_out(Color::WHITE.alpha(0x29 as f32 / 255.0)),
-        Shadow { y: -0.5, color: Color::WHITE.alpha(0x0f as f32 / 255.0), ..Shadow::default() },
+        Pal::ring_out(p.border),
+        Shadow::default(),
         Shadow::default(),
     ]
 }
@@ -184,7 +184,7 @@ fn dialog_close_button_face(p: &Pal, key: &'static str) -> El {
         .size(20.0, 20.0)
         .mt(-2.0)
         .mr(-2.0)
-        .radius(4.0)
+        .radius(opencode_ui::vulcan::CONTROL)
         .center()
         .focus_default(p)
         .hover(p.hover)
@@ -214,7 +214,7 @@ fn count_fold_trigger_face(p: &Pal, key: &'static str, title: &'static str, coun
         .pr(8.0)
         .gap(4.0)
         .center_y()
-        .radius(4.0)
+        .radius(opencode_ui::vulcan::CONTROL)
         .self_start()
         .focus_default(p)
         .hover(p.layer2)

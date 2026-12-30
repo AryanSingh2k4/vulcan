@@ -405,17 +405,25 @@ export const make = Effect.gen(function* () {
           const usage = record.finish ? SessionUsage.record(record.finish.usage, input.model.cost) : undefined
           if (usage) yield* Effect.annotateCurrentSpan("opencode.usage.cost_usd", usage.cost)
           if (record.failure) yield* publisher.publishStepFailure({ ...usage, snapshot, files })
-          if (record.finish && usage && !record.failure)
+          if (record.finish && usage && !record.failure) {
+            const policy = input.prepared.request.cache
+            const evidence = SessionUsage.cacheEvidence(
+              record.finish.usage,
+              metadataKey,
+              typeof policy === "object" ? policy.ttl : undefined,
+              input.model.cost,
+            )
             yield* bus.publish(SessionEvent.Step.Ended, {
               sessionID: input.sessionID,
               assistantMessageID: yield* publisher.startAssistant(),
               finish: record.finish.finish,
               rawFinish: record.finish.rawFinish,
-              native: record.finish.native,
+              native: evidence ? { ...record.finish.native, vulcanCache: evidence } : record.finish.native,
               ...usage,
               snapshot,
               files,
             })
+          }
         }
 
         if (llmError && retry?.retry && tools.interactions.length === 0 && !tools.interrupted)

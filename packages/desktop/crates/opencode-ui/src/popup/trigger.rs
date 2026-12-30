@@ -76,7 +76,7 @@ fn dots_menu_button_face_inner(p: &Pal, anchor: &str, label: String, size: f32, 
         .expanded(open)
         .size(size, size)
         .center()
-        .radius(if size > 24.0 { 6.0 } else { 4.0 })
+        .radius(if size > 24.0 { crate::vulcan::CONTROL } else { 6.0 })
         .focus_default(p)
         .fill(if open { p.pressed } else { Color::TRANSPARENT })
         .hover(if open { p.pressed } else { p.hover })

@@ -373,7 +373,7 @@ fn close_button_face(p: &Pal) -> El {
         .label_static(opencode_i18n::t!("ui.common.dismiss"))
         .help(opencode_i18n::t!("ui.common.dismiss"))
         .size(20.0, 20.0)
-        .radius(4.0)
+        .radius(crate::vulcan::MENU_ROW)
         .center()
         .hover(p.hover)
         .press(p.pressed)
@@ -600,7 +600,7 @@ fn frame_base(p: &Pal, title: &str, body: El, progress: Option<f32>) -> El {
     col()
         .role("group")
         .label(title)
-        .radius(8.0)
+        .radius(crate::vulcan::FLOATING)
         .fill(p.layer1)
         .elevate(p.floating)
         .transition(Transition::none())
@@ -658,7 +658,7 @@ fn toast_button_face(p: &Pal, key: &str, label: Cow<'_, str>, secondary: bool) -
         .label(label.into_owned())
         .h(24.0)
         .px(9.0)
-        .radius(4.0)
+        .radius(crate::vulcan::MENU_ROW)
         .center();
     let styled = if secondary {
         base

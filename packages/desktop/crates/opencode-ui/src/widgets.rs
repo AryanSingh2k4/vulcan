@@ -2,7 +2,7 @@
 //! the overlay dialog over its scrim, `Badge`, the loader's status row, provider marks and the
 //! MCP status dot.
 
-use rune::{Color, El, Icon, MotionIntent, Shadow, Spring, TextStyle, Transition, col, el, icon, row, text};
+use rune::{Color, El, Icon, MotionIntent, Spring, TextStyle, Transition, col, el, icon, row, text};
 use rune_kit::{Badge, Button, ButtonVariant};
 use crate::focus::FocusExt;
 use crate::palette::{Elevate as _, Pal, kit};
@@ -237,25 +237,7 @@ pub fn submit_ink(p: &Pal, surface: Color, live: bool) -> Color {
 pub fn submit_surface(base: El, p: &Pal, live: bool) -> El {
     let a = if live { 1.0 } else { 0.4 };
     let dim = |c: Color| c.alpha(c.a * a);
-    let shadow = |y: f32, blur: f32, spread: f32, color: Color, inset: bool| Shadow { y, blur, spread, color: dim(color), inset, ..Shadow::default() };
-    let (white, black) = (Color::WHITE, Color::BLACK);
-    let elevation = if p.dark {
-        vec![
-            shadow(1.0, 2.0, 0.0, black.alpha(0.4), false),
-            shadow(0.0, 0.0, 0.5, p.q.submit_ring, false),
-            shadow(-0.5, 0.0, 0.0, white.alpha(0.3), false),
-        ]
-    } else {
-        vec![
-            shadow(1.0, 1.5, 0.0, black.alpha(0.2), false),
-            shadow(0.0, 0.0, 0.5, p.q.submit_ring, false),
-            shadow(1.0, 2.0, 0.0, white.alpha(0.14), true),
-            shadow(-1.0, 2.0, 0.0, black.alpha(0.06), true),
-        ]
-    };
-    let b = elevation
-        .into_iter()
-        .fold(base.fill(dim(p.q.submit)), El::box_shadow)
+    let b = base.fill(dim(p.q.submit))
         .box_shadow(Pal::ring_in(dim(p.q.submit_ring)))
         .motion(Spring::NONE)
         .motion_intent(MotionIntent::CUT);
@@ -264,7 +246,7 @@ pub fn submit_surface(base: El, p: &Pal, live: bool) -> El {
         // (`packages/ui/src/actions/submit.css:79`; Desktop's cursor reset leaves `:disabled` alone).
         return not_allowed(b.disabled(true).focusable(false), true);
     }
-    let (hover, pressed) = if p.dark { (black.alpha(0.08), black.alpha(0.4)) } else { (white.alpha(0.12), white.alpha(0.24)) };
+    let (hover, pressed) = (p.bg_base.alpha(0.09), p.bg_base.alpha(0.25));
     b.hover(hover).press(pressed).focus_default(p)
 }
 

@@ -1239,6 +1239,14 @@
             "required": false
           },
           {
+            "name": "session",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Session.ID"
+            },
+            "required": false
+          },
+          {
             "name": "timezone",
             "in": "query",
             "schema": {
@@ -31453,6 +31461,53 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SessionStats.Activity"
+            }
+          },
+          "sessionID": {
+            "type": "string"
+          },
+          "projectID": {
+            "type": "string"
+          },
+          "dailyUsage": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "providerID": {
+                  "type": "string"
+                },
+                "modelID": {
+                  "type": "string"
+                },
+                "cost": {
+                  "type": "number"
+                },
+                "tokens": {
+                  "$ref": "#/components/schemas/TokenUsage.Info"
+                }
+              },
+              "required": ["date", "tokens"],
+              "additionalProperties": false
+            }
+          },
+          "dailyTokens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "tokens": {
+                  "type": "number"
+                }
+              },
+              "required": ["date", "tokens"],
+              "additionalProperties": false
             }
           },
           "models": {

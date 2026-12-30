@@ -106,33 +106,78 @@ pub(super) fn view(s: &App, p: &Pal, id: Option<&str>) -> El {
     }
     strip = strip.child(count);
     if let Some((a, k)) = usage {
-        let input = k.input + k.cache_read + k.cache_write;
-        let rate = (input > 0).then(|| 100.0 * k.cache_read as f32 / input as f32);
-        strip = strip.child(meter(p, "Cache", rate, compact));
-        let ttl = a.model.as_ref().and_then(|model| {
-            let key = format!("{}:{}", model.provider, model.id);
-            s.composer_ext
-                .pickers
-                .catalog_untracked()
-                .models
-                .cache_ms(&key)
-                .or_else(|| (model.provider == "anthropic").then_some(300_000))
-        });
-        let age = now.saturating_sub(a.created).max(0) as u64;
-        let (label, remaining) = match ttl {
-            _ if k.cache_read == 0 && k.cache_write == 0 => ("No hit".into(), None),
-            Some(ms) if a.created > 0 && age < ms => {
-                let left = (ms - age).div_ceil(1000);
-                (
-                    format!("~Warm {}:{:02}", left / 60, left % 60),
-                    Some(100.0 * (ms - age) as f32 / ms as f32),
-                )
+        let evidence = a.cold.as_ref().and_then(|cold| cold.cache);
+        let (fresh, read, write) = evidence.map_or((k.input, k.cache_read, k.cache_write), |e| (e.input, e.read, e.write));
+        let input = fresh.saturating_add(read).saturating_add(write);
+        let rate = (input > 0 && (evidence.is_some() || read > 0 || write > 0))
+            .then(|| 100.0 * read as f32 / input as f32);
+        let key = a.model.as_ref().map(|m| format!("{}:{}", m.provider, m.id));
+        let mut detail = format!(
+            "{}\nLatest request · {} fresh · {} read · {} written",
+            key.as_deref().unwrap_or("Unknown model"), fresh, read, write
+        );
+        if let Some(e) = evidence {
+            if let Some(delta) = e.savings {
+                let label = if delta < 0.0 { "extra cost" } else { "savings" };
+                detail.push_str(&format!("\nEstimated {label} at catalog rates  ${:.5}", delta.abs()));
             }
-            Some(_) if a.created > 0 => ("~Expired".into(), Some(0.0)),
-            _ if k.cache_read > 0 => ("Hit · TTL ?".into(), None),
+            if e.requested_ms > 0 {
+                detail.push_str(&format!("\nRequested lifetime  {}s", e.requested_ms / 1000));
+            }
+        } else if rate.is_none() {
+            detail.push_str("\nNo cache counters available for this step.");
+        }
+        let age = now.saturating_sub(a.created).max(0) as u64;
+        let mut tiers = [0u64; 4];
+        if let Some(e) = evidence {
+            tiers = e.tiers;
+        }
+        let mut observed = None;
+        let mut partial = false;
+        for (count, ms) in tiers.into_iter().zip([300_000_u64, 3_600_000, 1_800_000, 43_200_000]) {
+            if count == 0 { continue; }
+            let left = ms.saturating_sub(age).div_ceil(1000);
+            detail.push_str(&format!("\nReported {} min tier · {} tokens", ms / 60000, count));
+            if a.created > 0 {
+                detail.push_str(&format!(" · ~{}:{:02} left", left / 60, left % 60));
+            }
+            if age < ms {
+                observed = Some(observed.map_or(ms, |old: u64| old.min(ms)));
+            } else {
+                partial = true;
+            }
+        }
+        let ttl = if tiers.iter().any(|n| *n > 0) {
+            observed.or(Some(0))
+        } else if let Some(e) = evidence.filter(|e| e.requested_ms > 0) {
+            Some(e.requested_ms)
+        } else {
+            let configured = key.as_ref().and_then(|key| s.composer_ext.pickers.catalog_untracked().models.cache_ms(key));
+            if configured.is_some() {
+                detail.push_str("\nLifetime from model settings");
+                configured
+            } else if a.model.as_ref().is_some_and(|m| m.provider.as_str() == "anthropic") {
+                detail.push_str("\nAssuming Anthropic's default 5 min lifetime");
+                Some(300_000)
+            } else {
+                None
+            }
+        };
+        let (label, remaining) = match ttl {
+            _ if read == 0 && write == 0 && rate.is_none() => ("Unknown".into(), None),
+            _ if read == 0 && write == 0 => ("No hit".into(), None),
+            Some(ms) if a.created > 0 && now >= a.created && age < ms => {
+                let left = (ms - age).div_ceil(1000);
+                let state = if partial { "Partial" } else { "Warm" };
+                (format!("~{state} {}:{:02}", left / 60, left % 60), Some(100.0 * (ms - age) as f32 / ms as f32))
+            }
+            Some(_) if a.created > 0 && now >= a.created => ("~Cold".into(), Some(0.0)),
+            _ if read > 0 => ("Hit · TTL ?".into(), None),
             _ => ("Write · TTL ?".into(), None),
         };
-        strip = strip.child(text(label).font(UI_SMALL).color(p.muted));
+        detail.push_str("\nTiming is estimated from step start. Providers can evict or refresh prefixes.");
+        strip = strip.child(meter(p, "Cache", rate, compact).help(detail.clone()))
+            .child(text(label).font(UI_SMALL).color(p.muted).help(detail));
         if let Some(value) = remaining
             && !compact
         {

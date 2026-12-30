@@ -8,9 +8,39 @@ use super::{
     Tokens,
 };
 
+/// Billing counters can differ from the context-sized token counts on the same step.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CacheEvidence {
+    pub input: u64,
+    pub read: u64,
+    pub write: u64,
+    pub requested_ms: u64,
+    pub tiers: [u64; 4],
+    pub savings: Option<f64>,
+}
+
+impl CacheEvidence {
+    pub fn parse(v: &serde_json::Value) -> Option<Self> {
+        let input = v["input"].as_u64()?;
+        let read = v["read"].as_u64()?;
+        let write = v["write"].as_u64()?;
+        input.checked_add(read)?.checked_add(write)?;
+        let requested_ms = v["ttl"].as_str().and_then(|s| {
+            let (n, unit) = s.split_at(s.find(|c: char| !c.is_ascii_digit() && c != '.')?);
+            let scale = match unit {
+                "ms" => 1, "s" => 1000, "m" => 60000, "h" => 3600000, "d" => 86400000, _ => return None,
+            };
+            Some((n.parse::<f64>().ok()? * f64::from(scale)) as u64)
+        }).unwrap_or_default();
+        let tiers = std::array::from_fn(|i| v["tiers"][i].as_u64().unwrap_or_default());
+        Some(Self { input, read, write, requested_ms, tiers, savings: v["savings"].as_f64() })
+    }
+}
+
 /// Sparse per-step fields boxed behind [`Assistant::cold`] (`None` on most healthy steps).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AssistantCold {
+    pub cache: Option<CacheEvidence>,
     /// Optional provider `native.phase` labels by `parts` index (empty unless the provider sent one).
     pub text_phases: Vec<(usize, TextPhase)>,
     pub error: Option<String>,
@@ -26,7 +56,7 @@ pub struct AssistantCold {
 
 impl AssistantCold {
     pub fn is_empty(&self) -> bool {
-        self.text_phases.is_empty()
+        self.cache.is_none() && self.text_phases.is_empty()
             && self.error.is_none()
             && self.failure.is_none()
             && self.retry.is_none()
@@ -104,6 +134,12 @@ impl Assistant {
     #[inline]
     pub fn tokens(&self) -> Option<Tokens> {
         self.tokens.get(self.cold.as_deref())
+    }
+
+    pub(super) fn set_cache(&mut self, v: &serde_json::Value) {
+        if let Some(cache) = CacheEvidence::parse(v) {
+            self.cold_mut().cache = Some(cache);
+        }
     }
 
     pub fn set_tokens(&mut self, tokens: Option<Tokens>) {

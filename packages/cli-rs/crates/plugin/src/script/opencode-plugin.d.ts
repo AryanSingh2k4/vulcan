@@ -4105,6 +4105,19 @@ declare module "opencode:plugin" {
     activeDays: number
     streak: number
     activity: SessionStatsActivity[]
+    sessionID?: string
+    projectID?: string
+    dailyUsage?: Array<{
+      date: string
+      providerID?: string
+      modelID?: string
+      cost?: number
+      tokens: TokenUsageInfo
+    }>
+    dailyTokens?: Array<{
+      date: string
+      tokens: number
+    }>
     models: SessionStatsModelUsage[]
   }
 
@@ -5489,6 +5502,7 @@ declare module "opencode:plugin" {
           from?: number
           to?: number
           project?: string
+          session?: string
           timezone?: string
           tools?: "none" | "summary" | "detail"
         }) => Promise<SessionStatsInfo>

@@ -13,6 +13,7 @@ web-time = "1.1"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ureq.workspace = true
+tungstenite = { version = "0.28", default-features = false, features = ["handshake", "__rustls-tls"] }
 
 # A browser asks through the page (ureq-web); Hex itself isn't reachable from one, so its discovery
 # file is never found there.

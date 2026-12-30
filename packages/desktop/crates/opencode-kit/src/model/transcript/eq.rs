@@ -63,6 +63,7 @@ fn assistant_cold_eq(a: Option<&AssistantCold>, b: Option<&AssistantCold>) -> bo
         (None, None) => true,
         (Some(c), None) | (None, Some(c)) => {
             let AssistantCold {
+                cache,
                 text_phases,
                 error,
                 failure,
@@ -70,7 +71,7 @@ fn assistant_cold_eq(a: Option<&AssistantCold>, b: Option<&AssistantCold>) -> bo
                 changed,
                 tokens_overflow: _,
             } = c;
-            text_phases.is_empty()
+            cache.is_none() && text_phases.is_empty()
                 && error.is_none()
                 && failure.is_none()
                 && retry.is_none()
@@ -78,6 +79,7 @@ fn assistant_cold_eq(a: Option<&AssistantCold>, b: Option<&AssistantCold>) -> bo
         }
         (
             Some(AssistantCold {
+                cache: ac,
                 text_phases: atp,
                 error: ae,
                 failure: af,
@@ -86,6 +88,7 @@ fn assistant_cold_eq(a: Option<&AssistantCold>, b: Option<&AssistantCold>) -> bo
                 tokens_overflow: _,
             }),
             Some(AssistantCold {
+                cache: bc,
                 text_phases: btp,
                 error: be,
                 failure: bf,
@@ -93,7 +96,7 @@ fn assistant_cold_eq(a: Option<&AssistantCold>, b: Option<&AssistantCold>) -> bo
                 changed: bch,
                 tokens_overflow: _,
             }),
-        ) => atp == btp && ae == be && af == bf && ar == br && ach == bch,
+        ) => ac == bc && atp == btp && ae == be && af == bf && ar == br && ach == bch,
     }
 }
 

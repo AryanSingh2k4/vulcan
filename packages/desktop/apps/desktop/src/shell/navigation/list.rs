@@ -297,6 +297,9 @@ pub fn view(s: &App, p: &Pal) -> El {
             .child(crate::view::sidebar::new_conversation(p, "nav-new"))
             .child(automations.on_press(|s: &mut App, tx: &mut Tx| crate::automations::toggle(s, tx)))
             .child(plugins.on_press(App::open_plugins_page))
+            .child(action_btn(p, "nav-commands", &opencode_ui::vulcan::COMMANDS, "Commands", false)
+                .help_keys(crate::keymap::Bind::Palette.keycaps())
+                .on_press(App::open_command_search))
     });
 
     let shelf_idx = settings.running_tray().then_some(list_view.shelf_idx).flatten();

@@ -500,6 +500,7 @@ export type ExperimentalSessionStatsInput = {
   readonly from?: number | undefined
   readonly to?: number | undefined
   readonly project?: Project.ID | undefined
+  readonly session?: Session.ID | undefined
   readonly timezone?: string | undefined
   readonly tools?: "none" | "summary" | "detail" | undefined
 }
@@ -547,11 +548,14 @@ export type ExperimentalSessionStatsOutput = {
   readonly activeDays: number
   readonly streak: number
   readonly activity: ReadonlyArray<{ readonly date: string; readonly steps: number }>
+  readonly sessionID?: string | undefined
+  readonly projectID?: string | undefined
   readonly dailyUsage?:
     | ReadonlyArray<{
         readonly date: string
         readonly providerID?: string | undefined
         readonly modelID?: string | undefined
+        readonly cost?: number | undefined
         readonly tokens: {
           readonly input: number
           readonly output: number

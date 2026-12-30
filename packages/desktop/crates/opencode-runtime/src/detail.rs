@@ -92,10 +92,10 @@ use Placement::{Grouped as G, Hidden as H, Separate as S};
 /// The presets, quietest last (`timelinePresets`): Everything, Detailed, Compact, Quiet, Messages only.
 pub const PRESETS: [(&str, opencode_i18n::Key, Detail); 5] = [
     ("everything", opencode_i18n::key!("settings.timeline.preset.everything"), Detail([a(S, true), a(S, true), a(S, true), a(S, false), a(S, false), a(S, false), a(S, false)])),
-    ("detailed", opencode_i18n::key!("settings.timeline.preset.detailed"), Detail([a(S, true), a(S, true), a(G, false), a(S, false), a(G, false), a(G, false), a(S, false)])),
-    ("compact", opencode_i18n::key!("settings.timeline.preset.compact"), Detail([a(G, false), a(G, false), a(G, false), a(S, false), a(G, false), a(G, false), a(S, false)])),
-    ("quiet", opencode_i18n::key!("settings.timeline.preset.quiet"), Detail([a(H, false), a(G, false), a(H, false), a(S, false), a(H, false), a(H, false), a(S, false)])),
-    ("text-only", opencode_i18n::key!("settings.timeline.preset.text-only"), Detail([a(H, false), a(H, false), a(H, false), a(H, false), a(H, false), a(H, false), a(S, false)])),
+    ("detailed", opencode_i18n::key!("settings.timeline.preset.detailed"), Detail([a(S, true), a(S, true), a(S, true), a(S, false), a(G, false), a(G, false), a(S, false)])),
+    ("compact", opencode_i18n::key!("settings.timeline.preset.compact"), Detail([a(G, false), a(G, false), a(S, true), a(S, false), a(G, false), a(G, false), a(S, false)])),
+    ("quiet", opencode_i18n::key!("settings.timeline.preset.quiet"), Detail([a(H, false), a(G, false), a(S, true), a(S, false), a(H, false), a(H, false), a(S, false)])),
+    ("text-only", opencode_i18n::key!("settings.timeline.preset.text-only"), Detail([a(H, false), a(H, false), a(S, true), a(H, false), a(H, false), a(H, false), a(S, false)])),
 ];
 
 /// What each preset shows, as Settings says it (`settings.timeline.description.*`).
@@ -123,7 +123,7 @@ impl Detail {
     }
 
     pub fn set(&mut self, c: Category, v: Activity) {
-        self.0[c as usize] = v;
+        self.0[c as usize] = if c == Category::Thinking { a(S, true) } else { v };
     }
 
     pub fn placement(&self, c: Category) -> Placement {
